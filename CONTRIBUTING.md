@@ -19,7 +19,7 @@ export PAPER_HOME=/path/to/paper-26.2
 
 | 文件 | 用途 |
 | --- | --- |
-| `LensUI-<version>.jar` | 放进 Paper 的 `plugins/`，已嵌入三份官方包 |
+| `LensUI-<version>.jar` | 和 PacketEvents 2.15.1 一起放进服务端的 `plugins/`，已嵌入三份官方包 |
 | `augments.zip`、`profile.zip`、`skills.zip` | 单独安装、替换或恢复官方包 |
 | `lensui-design.zip` | 设计 Skill、Schema、校验脚本和官方包源码 |
 | `LensUI-26.2.zip` | 基础着色器构建产物；不替代服务器生成的完整资源包 |

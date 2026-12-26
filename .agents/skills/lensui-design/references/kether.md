@@ -45,13 +45,19 @@
 | `lens-replace review` | 替换当前页，不把当前页加入历史。 |
 | `lens-reset home` | 清空返回历史后进入指定页。 |
 | `lens-retry rank` | 重试会话中已失败的 rank 数据源，不重复提交进行中的查询。 |
-| `lens-emit depart` | 主线程发送 `LensActionEvent`，再调用尚有效的会话回调。不执行交易。 |
+| `lens-emit depart` | 玩家所属线程发送 `LensActionEvent`，再调用尚有效的会话回调。不执行交易。 |
 | `lens-close` | 结束当前会话并恢复场景。 |
 
 使用 `&ui_session_depth`、`&ui_session_canBack`、`&ui_load_rank_ready` 等读取[运行状态](runtime.md)。一次脚本最多选择导航、重试、emit、close 之一。LensUI 写操作在脚本完成后提交；其他 Kether 原生副作用不在这个提交范围。动作允许 `wait 1s` 等异步等待；同一组件同名等待中的点击去重，值变化以最新调用为准，每会话最多 16 个未完成任务，等待上限 600 tick。切页、关闭或重载成功会取消旧任务。等待期间不要假设玩家数据、价格或权限保持不变。
 
 ## 验收与权限
 
-Schema 与离线 `validateLensUi` 只检查结构、事件、脚本引用与资源；Kether 必须由真实 Paper 运行时编译。先部署到隔离测试实例，运行 `/lensui reload`，确认没有脚本错误，再试 `/lensui open kether`。测试未勾选拒绝、撤销输入、修改后返回、连续点击与延迟期间关闭。只接受可信服主维护的配置。Kether 不是沙盒；禁止把玩家输入拼进命令或二次求值。LensUI 在自身 Kether 解析中拒绝 JS、JEXL、动态内联求值及外部命名空间，不更改其他插件的注册表。
+Schema 与离线 `validateLensUi` 只检查结构、事件、脚本引用与资源；Kether 必须由真实服务端运行时编译。先部署到隔离测试实例，运行 `/lensui reload`，确认没有脚本错误，再试 `/lensui open kether`。测试未勾选拒绝、撤销输入、修改后返回、连续点击与延迟期间关闭。只接受可信服主维护的配置。Kether 不是沙盒；禁止把玩家输入拼进命令或二次求值。LensUI 在自身 Kether 解析中拒绝 JS、JEXL、动态内联求值及外部命名空间，不更改其他插件的注册表。
 
 LensUI 使用 TabooLib 的 Kether 解释器，不加载其原生计分板模块。`scoreboard` 不可用；需要计分板等外部功能时，通过 `emit` 交给业务插件。
+
+### Folia 运行约束
+
+- 保持 Kether 语法：`command "..." as player` 在玩家所属区域执行，`command "..." as console` 在全局线程执行，后续动作回到该会话的实体 tick。控制台命令本身必须支持 Folia；不要将用户输入拼接进命令。禁止 `as op`。
+- `wait`、`delay`、`sleep` 按会话 tick 等待，切页或关闭时丢弃未执行的延迟动作。已执行的命令不回滚。同步条件和关闭钩子不使用等待或控制台命令。
+- 跨区域传送优先用 `lens-emit` 交给业务插件，在玩家所属线程检查权限、关闭旧会话，再用 `teleportAsync`；不要在区域线程同步等待。其他 Kether 动作、外部命令与占位符并不因此自动获得线程安全保证。

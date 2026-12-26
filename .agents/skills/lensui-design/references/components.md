@@ -53,7 +53,7 @@
 | checkbox | `checked` 默认 false；可写 `text`、文字样式和背景。 |
 | tooltip | 独立节点 `target` 引用同页节点，`text` 必填，可带文字样式和背景；也可直接在目标上写 `tooltip: '说明'`。停留 5 tick 后在目标上方或下方显示，避让画布边缘，同一目标内移动不会反复跟随指针；不要放关键操作。 |
 
-目标节点的 `tooltipItem` 接受指向运行时 `ItemStack` 的单个绑定，显示 Paper 生成的普通模式物品提示。物品节点自身可绑定 `tooltipItem`，让提示只在悬停物品时出现。文本节点设置 `translate: true` 时，`text` 作为 Minecraft 翻译键交给客户端本地语言渲染。目标节点的 `tooltip` 也可绑定运行时 Adventure `Component`，支持换行和样式，与 `tooltipItem` 并用时追加在物品行之后。动态 `icon.src` 可绑定当前已加载的位图 ID，例如 `pack-name:icon-name`；空值、缺失资源和九宫格资源会隐藏图标。
+目标节点的 `tooltipItem` 接受指向运行时 `ItemStack` 的单个绑定，优先显示 Paper 的普通模式物品提示；Spigot 等缺少该 API 的平台仅组合名称、可见附魔及 lore。物品节点自身可绑定 `tooltipItem`，让提示只在悬停物品时出现。文本节点设置 `translate: true` 时，`text` 作为 Minecraft 翻译键交给客户端本地语言渲染。目标节点的 `tooltip` 也可绑定运行时 Adventure `Component`，支持换行和样式，与 `tooltipItem` 并用时追加在物品行之后。动态 `icon.src` 可绑定当前已加载的位图 ID，例如 `pack-name:icon-name`；空值、缺失资源和九宫格资源会隐藏图标。
 
 ### scroll 专用字段
 
@@ -63,7 +63,7 @@
 
 滚动条滑块单击后进入抓取移动状态，再次单击释放；这是有意采用的原版兼容交互，因为纯原版输入没有可靠的左键松开通知。点击轨道执行位置跳转。每个 `scroll` 区域独立维护偏移、平滑动画、抓取状态和自动隐藏计时器，不会串到同页其他列表。
 
-`action` 支持 `close`、`back`、`replace:页名`、`reset:页名`、`retry:源名`、`page:页名`、`emit:意图名`、`select`、`next:网格ID`、`prev:网格ID`、`focus:输入框ID`、`clear:输入框ID`。详见[动态模板](bindings.md)。切页保留各页选择、滚动位置和表单；普通行内 `emit` 选中当前项并在主线程派发 `LensActionEvent`，含 screenId、pageId、componentId、action（去前缀）及全部表单键值快照（字符串）。`scroll.onEnd` 的 emit 是无行的继续加载意图，不带 `itemId`。不会自动发货、持久化或执行命令。业务方重新检查权限和输入。
+`action` 支持 `close`、`back`、`replace:页名`、`reset:页名`、`retry:源名`、`page:页名`、`emit:意图名`、`select`、`next:网格ID`、`prev:网格ID`、`focus:输入框ID`、`clear:输入框ID`。详见[动态模板](bindings.md)。切页保留各页选择、滚动位置和表单；普通行内 `emit` 选中当前项并在玩家所属线程派发 `LensActionEvent`，含 screenId、pageId、componentId、action（去前缀）及全部表单键值快照（字符串）。`scroll.onEnd` 的 emit 是无行的继续加载意图，不带 `itemId`。不会自动发货、持久化或执行命令。业务方重新检查权限和输入。
 
 ### 连续滚动的内容区块
 

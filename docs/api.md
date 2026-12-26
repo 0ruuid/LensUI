@@ -33,11 +33,11 @@
 
 ```kotlin
 dependencies {
-    compileOnly(files("libs/LensUI-0.19.0.jar"))
+    compileOnly(files("libs/LensUI-0.20.0.jar"))
 }
 ```
 
-调用方的 `plugin.yml` 声明 `depend: [LensUI]`。以下函数在 Bukkit 主线程调用，`player` 是已经进入游戏的玩家。
+调用方的 `plugin.yml` 声明 `depend: [LensUI]`。以下函数在玩家所属线程调用（Paper、Spigot 为 Bukkit 主线程，Folia 为该玩家的实体调度器，不能用全局调度器替代），`player` 是已经进入游戏的玩家。
 
 ## 打开与关闭
 
@@ -82,9 +82,9 @@ fun showOffers(player: Player) {
 ## 动态数据
 
 - `data` 提供初始字段；`session.update(map)` 适合同时替换列表、余额和状态。显式失效缓存使用 `refresh()` 或 `refresh(key)`。
-- 在主线程传入 Bukkit `ItemStack` 和 `PlayerProfile`。LensUI 读取快照；后续修改原对象时，需再次更新字段。
-- `source(id, timeoutMillis, supplier)` 的加载函数运行在工作线程。捕获 UUID 等不可变参数，不在后台读取玩家、世界或背包。结果回到主线程提交。用 `sourceState`、`retry` 和 `reloadSource` 管理可重试失败。
-- 外部异步回调应回到主线程，并检查会话仍有效、请求仍对应当前业务对象。
+- 在玩家所属线程传入 Bukkit `ItemStack` 和 `PlayerProfile`。LensUI 读取快照；后续修改原对象时，需再次更新字段。
+- `source(id, timeoutMillis, supplier)` 的加载函数运行在工作线程。捕获 UUID 等不可变参数，不在后台读取玩家、世界或背包。结果回到玩家所属线程提交。用 `sourceState`、`retry` 和 `reloadSource` 管理可重试失败。
+- 外部异步回调应回到玩家所属线程，并检查会话仍有效、请求仍对应当前业务对象。
 
 ## 延伸阅读
 
