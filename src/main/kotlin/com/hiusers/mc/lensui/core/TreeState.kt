@@ -41,15 +41,17 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     internal val canvases = CanvasState()
     private var scrollbarDrag: ScrollDrag? = null
     private val pendingEffects = ArrayDeque<Effect>()
+    var contentPasses = 0L; private set
+    val layoutMicros = MetricSamples()
     var layoutCount = 0L; private set
     var layout = arrange(); private set
 
     private fun node(id: String): Node? = layout.node(id)
 
-    private fun scrollNodes(): List<Node> = layout.layers.asSequence()
-        .map { it.node }.filter { it.type == Kind.SCROLL && layout.limits.containsKey(it.id) }.distinctBy { it.id }.toList()
+    private fun scrollNodes(): List<Node> = layout.limits.keys.mapNotNull(layout::node)
 
     private fun arrange(previous: Layout? = null): Layout {
+        val started = System.nanoTime()
         layoutCount++
         bindings.editing = field
         bindings.status["session.page"] = page
@@ -60,6 +62,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         // Layout already clamps its input while calculating boxes. Keep the state clamped too;
         // do not build a second layout just to normalize an offset.
         for ((id, limit) in next.limits) regions[id]?.clamp(limit)
+        layoutMicros.add((System.nanoTime()-started)/1000)
         return next
     }
 
@@ -68,6 +71,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     fun takePendingEffect(): Effect? = if (pendingEffects.isEmpty()) null else pendingEffects.removeFirst()
     fun clearPendingEffects() = pendingEffects.clear()
     private fun queue(effect: Effect?) { if (effect != null) pendingEffects.addLast(effect) }
+    val draggedScrollbarId get() = scrollbarDrag?.id
     val draggingScrollbar get() = scrollbarDrag != null
 
     fun scrollbarVisible(n: Node): Boolean {
@@ -92,15 +96,32 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     private data class Presented(
         val navigation: Long, val layout: Layout, val bars: Set<String>,
         val selection: String?, val item: String?, val fields: Map<String, String>,
+        val actionable: MutableMap<String,Row>,
     )
     private var navigation = 0L
     private var presented: Presented? = null
 
     /** Called after packet emission. A data refresh may prepare another layout before the next flush. */
     fun markPresented() {
-        presented = Presented(navigation, layout, layout.scrollbars.keys.filterTo(mutableSetOf()) {
+        val damage = layout.damage
+        val prior = presented
+        val bars = layout.scrollbars.keys.filterTo(mutableSetOf()) {
             layout.node(it)?.let(::scrollbarVisible) == true
-        }, selected, bindings.selectedId, values.toMap())
+        }
+        if (prior != null && prior.layout === layout && !damage.full) {
+            for (index in damage.indices) {
+                if (!damage.has(index, DirtyFlag.INTERACTION)) continue
+                val n = layout.layers[index].node
+                if (n.itemId != null && n.action != null) prior.actionable[n.id] = bindings.row(n.id, n.itemId)
+            }
+            if (bars != prior.bars) presented = prior.copy(bars = bars)
+        } else {
+            presented = Presented(navigation, layout, bars, selected, bindings.selectedId, values.toMap(),
+                layout.layers.asSequence().filter {
+                    it.node.itemId != null && it.node.action != null && !it.retired
+                }.associateTo(hashMapOf()) { it.node.id to bindings.row(it.node.id, it.node.itemId) })
+        }
+        damage.clear()
     }
 
     private fun presentedAtPointer(): Presented? = presented?.takeIf { it.navigation == navigation && !closing && field == null }
@@ -117,6 +138,11 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             then.node.action != n.action || then.node.itemId != n.itemId ||
             n.actionContext == "" || then.node.actionContext != n.actionContext) return null
         if (n.type == Kind.SLIDER && then.bounds != now.bounds) return null
+        if (n.itemId!=null && n.action!=null) {
+            val captured=shown.actionable[n.id] ?: return null
+            val actual=bindings.row(n.id,n.itemId)
+            if (captured != actual || captured.visuals()!=actual.visuals()) return null
+        }
         val action = n.action
         if ((action?.startsWith("emit:") == true || action?.startsWith("kether:") == true) &&
             (shown.fields != values || (n.itemId == null && (shown.selection != selected || shown.item != bindings.selectedId)))) return null
@@ -156,6 +182,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     }
 
     fun scrollbarAtPointer() = scrollbarHit(pointer.x,pointer.y) != null
+    fun scrollbarTarget() = scrollbarHit(pointer.x,pointer.y)?.id?.let(::node)
 
     /** The old protocol has no reliable mouse-up packet; the next click releases the capture. */
     fun focus() = if (exitTick!=null || canvases.dragging || scrollbarAtPointer()) null else layout.hit(pointer.x,pointer.y,clipItems)
@@ -194,16 +221,31 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     fun refresh(patch: Dataset?=null, key: String?=null) =
         applyUpdates(patch, if (patch == null) setOf(key) else emptySet())
 
-    fun applyUpdates(patch: Dataset?, invalidations: Set<String?>) {
+    fun applyUpdates(patch: Dataset?, invalidations: Set<String?>, edits: List<RowEdit> = emptyList(),
+                     gridPage: Pair<String, Int>? = null) {
         if (null in invalidations) bindings.refresh()
         else invalidations.forEach { bindings.refresh(it) }
-        if (patch == null) {
+        if (patch == null && edits.isEmpty()) {
             layout=arrange(if (field == null && !closing) layout else null)
             return
         }
+        if (patch!=null && edits.isNotEmpty()) bindings.validateReplacement(patch,edits)
         val anchors = captureAnchors()
         val previous = bindings.dataset.fields
-        val changed = bindings.update(patch)
+        val changed = patch?.let(bindings::update)?.toMutableSet() ?: mutableSetOf()
+        // A replacement clears the prior page. Restore the new window index
+        // before arranging so transitions never see an intermediate first page.
+        if (gridPage != null) bindings.pages[gridPage.first] = gridPage.second
+        if (edits.isNotEmpty()) {
+            changed += bindings.edit(edits, layout.visibleRows)
+            if (patch==null && invalidations.isEmpty()) {
+                if (changed.isEmpty()) return
+                if (field==null && !animations.active && bindings.contentOnly && layout.repaintRows(changed,edits)) {
+                    contentPasses++
+                    return
+                }
+            }
+        }
         val animate = !closing
         if (animate && field == null) animations.replay(screen.replays.getValue(page),previous,bindings.dataset.fields)
         val resets = bindings.takeScrollResets()
@@ -218,6 +260,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             node(id)?.let { restoreAnchor(it,anchor) }
         }
         layout=arrange(if (animate) layout else null)
+        if (changed.isNotEmpty()) layout.damage.rebuild(DirtyFlag.CHILDREN)
         for (id in rearms) regions[id]?.rearm()
         // Cancelling a search must not resurrect a pre-refresh quote or an invalid page.
         if (field != null && changed.isNotEmpty()) {
@@ -301,13 +344,21 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             layout=arrange()
             return effect
         }
-        val grid=screen.repeaters.getValue(page).firstOrNull { it.id==id } ?: return null
-        val w=bindings.window(grid)
-        val next=(w.index+by).coerceIn(0,w.pages-1)
-        if(next==w.index) return null
-        bindings.pages[id]=next; bindings.choices.remove(page)
-        layout=arrange(layout)
+        val grid = screen.repeaters.getValue(page).firstOrNull { it.id == id && it.type == Kind.GRID } ?: return null
+        val source = requireNotNull(grid.repeat).source
+        if (source in bindings.remote) bindings.turnRemote?.invoke(source,by)
+        else turnCached(grid,by)
         return null
+    }
+
+    fun turnCached(grid: Node, by: Int): Boolean {
+        val window = bindings.window(grid)
+        val next = (window.index + by).coerceIn(0,window.pages-1)
+        if (next == window.index) return false
+        bindings.pages[grid.id] = next
+        bindings.choices.remove(page)
+        layout = arrange(layout)
+        return true
     }
 
     private fun updateScrollbarDrag(): Boolean {
@@ -361,7 +412,10 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             val ticks=n.scrollSpec.scrollbar.autoHideTicks
             if(ticks<=0) continue
             val region = region(n.id)
-            if (region.age < ticks && ++region.age == ticks) dirty = true
+            if (region.age < ticks && ++region.age == ticks) {
+                layout.mark(n.id, DirtyFlag.VISIBILITY)
+                dirty = true
+            }
         }
         return dirty
     }
@@ -391,10 +445,22 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         if(!locked && hover!=target?.id) {
             resting=hit?.box; hover=target?.id; hoverAge=0; hoverLength=target?.hover?.duration ?: 0; dirty=true
         } else if(hoverAge<hoverLength) { hoverAge++; dirty=true }
-        if(pressed!=null) { pressAge++; if(pressAge>pressLength) pressed=null; dirty=true }
+        var styleChanged = false
+        pressed?.let { id ->
+            pressAge++
+            if (pressAge > pressLength) pressed = null
+            if ((node(id)?.press?.duration ?: 0) > 0) dirty = true
+            else if (pressAge == 1 || pressed == null) {
+                layout.mark(id, DirtyFlag.STYLE)
+                styleChanged = true
+            }
+        }
         val visibilityChanged = advanceScrollbarTimers()
-        if(dirty) layout=arrange()
-        return dirty || visibilityChanged
+        if (dirty) {
+            layout = arrange()
+            layout.damage.rebuild(DirtyFlag.TRANSFORM)
+        }
+        return dirty || visibilityChanged || styleChanged
     }
 
     private fun filter(id: String, value: String) {
@@ -438,7 +504,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             return
         }
         if(n.type==Kind.SLIDER && n.meter==null) {
-            values[n.id]=n.snap(values.getValue(n.id).toDouble()+by*n.step).toString(); layout=arrange(); return
+            setControl(n,n.snap(values.getValue(n.id).toDouble()+by*n.step).toString()); layout=arrange(); return
         }
         for(id in (p.parents+n.id).asReversed()) {
             if(screen.repeaters.getValue(page).any { it.id==id && it.type==Kind.GRID }) {
@@ -463,6 +529,8 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     fun navigate(mode: String, target: String = ""): Boolean {
         if(field!=null || closing) return false
         if(mode!="back") require(target in screen.pages) { "Unknown page: $target" }
+        val proposed = if (mode=="back") trail.lastOrNull() ?: return false else target
+        if (mode != "reset" && proposed == page || !allowNavigate(mode,proposed)) return false
         val destination=when(mode) {
             "back" -> if(trail.isEmpty()) return false else trail.removeLast()
             "page" -> { if(target==page) return false; if(trail.size>=32) trail.removeFirst(); trail.addLast(page); target }
@@ -478,6 +546,32 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             region.age = 0
         }
         layout=arrange(); return true
+    }
+
+    fun focusField(id: String): Effect.Edit? {
+        if (field != null || closing || id !in screen.inputs || node(id)?.enabled != true) return null
+        return editInput(id) as? Effect.Edit
+    }
+
+    fun scrollTo(id: String, value: Int): Boolean {
+        val target = node(id) ?: return false
+        if (target.type != Kind.SCROLL || closing || id !in layout.limits) return false
+        applyOffset(id,value,false,0,animate=false)
+        layout=arrange()
+        return true
+    }
+
+    fun resetWindow(id: String) {
+        regions.remove(id)
+        bindings.pages.remove(id)
+        bindings.choices[page]?.takeIf { it.startsWith(id+"/") }?.let { bindings.choices.remove(page) }
+    }
+
+    var allowNavigate: (String,String) -> Boolean = { _,_ -> true }
+    var allowClose: () -> Boolean = { true }
+    var allowValue: (Node,String?,String) -> Boolean = { _,_,_ -> true }
+    private fun setControl(n: Node, value: String) {
+        if (allowValue(n,values[n.id],value)) values[n.id]=value
     }
 
     private fun editInput(id: String, allowTarget: ((Node) -> Boolean)? = null): Effect? {
@@ -503,6 +597,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     }
 
     fun dismiss(): Effect? {
+        if (closing || !allowClose()) return null
         if (screen.exit.duration == 0) return Effect.Close
         canvases.release()
         scrollbarDrag = null
@@ -542,8 +637,8 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         when(n.type) {
             Kind.CANVAS -> return null
             Kind.INPUT -> return editInput(n.id)
-            Kind.SLIDER -> { val t=((pointer.x-p.bounds.x)/p.bounds.w).coerceIn(0.0,1.0); values[n.id]=n.snap(n.min+t*(n.max-n.min)).toString() }
-            Kind.CHECKBOX -> values[n.id]=(!values.getValue(n.id).toBoolean()).toString()
+            Kind.SLIDER -> { val t=((pointer.x-p.bounds.x)/p.bounds.w).coerceIn(0.0,1.0); setControl(n,n.snap(n.min+t*(n.max-n.min)).toString()) }
+            Kind.CHECKBOX -> setControl(n,(!values.getValue(n.id).toBoolean()).toString())
             else -> Unit
         }
         val action=n.action.orEmpty(); val arg=action.substringAfter(':')

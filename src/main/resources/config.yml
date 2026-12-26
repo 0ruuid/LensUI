@@ -1,6 +1,6 @@
 # compatible: vanilla fallback. local: use only with a verified client resource pack.
 # auto: distribute LensUI.zip for all supported clients when Xerr is absent or disabled.
-# Install ViaVersion on this Paper server for translated connections; add ViaBackwards for older clients.
+# Install ViaVersion on the same server for translated connections; add ViaBackwards for older clients.
 # With Xerr integration enabled, require its published SHA-1 or its per-player confirmation.
 renderer: auto
 pack-id: 'de5a0201-fb0e-4237-9c8f-7186dc169f31'

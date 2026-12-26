@@ -43,7 +43,11 @@ void main() {
     cylindricalVertexDistance = fog_cylindrical_distance(Position);
     if(!stage) vertexColor *= sample_lightmap(Sampler2,UV2);
 #endif
-#ifdef IS_GUI
+#ifndef IS_GUI
+    // Split text programs also draw native screen labels without IS_GUI.
+    // Suppress only the orthographic editor pass, never the display text.
+    if (ProjMat[3][3] != 0.0 && lensEditing()) gl_Position = vec4(2,2,2,1);
+#else
     if(lensStage()) {
         vec2 size=ceil(2.0/abs(vec2(ProjMat[0][0],ProjMat[1][1])));
         // Pass the HUD mask through to the fragment shader. A glyph straddling

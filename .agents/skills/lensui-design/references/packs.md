@@ -1,6 +1,6 @@
 # LensUI 界面包
 
-界面包用于在 Paper 上安装和分发一组 LensUI 界面、素材与可信 Kether 代码。安装前审查包及其依赖的脚本。Kether 在服务端执行，执行环境没有沙盒。引擎通过 Gradle 工具校验和预览目录或 ZIP。
+界面包用于在服务端安装和分发一组 LensUI 界面、素材与可信 Kether 代码。安装前审查包及其依赖的脚本。Kether 在服务端执行，执行环境没有沙盒。引擎通过 Gradle 工具校验和预览目录或 ZIP。
 
 ## 安装与命名
 
@@ -72,7 +72,7 @@ shop/
 | `/lensui reload profile` | `lensui.reload` | 重新读取 `profile`，在当前已加载的依赖集合中重新校验。 |
 | `/lensui export profile` | `lensui.reload` | 将已加载的 角色档案快照导出到 `plugins/LensUI/exports/profile.zip`。 |
 
-依赖包分别安装及导出。重载失败后继续使用之前已提交的界面与资源。`profile.zip` 供管理员放入服务端 `packs/`。独立部署分发 `plugins/LensUI/LensUI.zip`，素材变化后同步托管地址上的 ZIP 和 SHA-1。集成部署在 `/lensui reload [pack]` 重新注册变化的资源后执行 `/xerr pack`，通过 Xerr 推送或 `server.properties` 分发 Xerr 发布的联合包。[分发与验收](acceptance.md#xerr-集成验收)
+依赖包分别安装及导出。重载失败后继续使用之前已提交的界面与资源。将 `profile.zip` 放入服务端的 `packs/`。独立部署分发 `plugins/LensUI/LensUI.zip`，素材变化后同步托管地址上的 ZIP 和 SHA-1。集成部署在 `/lensui reload [pack]` 重新注册变化的资源后执行 `/xerr pack`，通过 Xerr 推送或 `server.properties` 分发 Xerr 发布的联合包。[分发与验收](acceptance.md#xerr-集成验收)
 
 ## 官方包
 

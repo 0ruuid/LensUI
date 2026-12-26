@@ -61,6 +61,17 @@ class ShaderMatrixTest {
         art.compileShaders(target)
         val assets = art.baseSnapshot()
         val contribution = art.shaderContribution(target)
+        // A modern viewer can still receive a legacy server's shield via ViaVersion.
+        val modelPath = when {
+            target.flatPrograms -> core + "rendertype_entity_solid.vsh"
+            target.oit -> core + "entity.vsh"
+            else -> "assets/lensui/shaders/include/model.glsl"
+        }
+        for (files in listOf(assets,contribution.files)) {
+            val model = files.getValue(modelPath).decodeToString()
+            assertContains(model, "view.z > -1.0")
+            assertContains(model, "lensStage() && ProjMat[3][3]!=0.0")
+        }
         val metadata = assets.getValue("pack.mcmeta").decodeToString()
         assertContains(metadata, "[${target.major},${target.minor}]")
         assertTrue(assets.containsKey(core + "rendertype_text.vsh") == target.separateText)
@@ -74,6 +85,9 @@ class ShaderMatrixTest {
                 assertFalse("#moj_import" in source || "gl_VertexID" in source || "@" in source)
                 assertContains(source, "lensStyle")
             }
+        }
+        if (target.separateText) {
+            assertContains(contribution.hooks.getValue("text.vertex"), "ProjMat[3][3] != 0.0 && lensEditing()")
         }
         if (target.oit) {
             val fragment = contribution.hooks.getValue("text.fragment")

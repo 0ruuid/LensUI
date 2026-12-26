@@ -3,8 +3,9 @@ main: com.hiusers.mc.lensui.boot.BukkitPlugin
 version: '${version}'
 api-version: '1.20'
 authors: [HiUsers]
-folia-supported: false
-softdepend: [PlaceholderAPI, Xerr, ViaVersion, packetevents]
+folia-supported: true
+depend: [packetevents]
+softdepend: [PlaceholderAPI, Xerr, ViaVersion]
 commands:
   lensui:
     description: Show LensUI help or manage screens and UI packages

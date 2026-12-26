@@ -36,13 +36,6 @@ internal object FlatPrograms {
                 json.addProperty(if (ext == "vsh") "vertex" else "fragment",name)
                 val template = original[CORE+"$shader.$ext"] ?: continue
                 var source = inline(template).replaceFirst("#version 150\n","#version 150\n$flags")
-                if (shader == "entity" && ext == "vsh") {
-                    // A 1.20 shield provides RELEASE_USE_ITEM, but has no custom item-model
-                    // component. Remove only first-person and hotbar geometry on our stage.
-                    source = source.replace("gl_Position = lensProject(view, ProjMat);",
-                        "gl_Position = view.z > -1.0 ? vec4(2,2,2,1) : lensProject(view, ProjMat);")
-                        .replace("if(lensEditing() && ProjMat[3][3]!=0.0)", "if(lensStage() && ProjMat[3][3]!=0.0)")
-                }
                 if (shader.startsWith("rendertype_text_background") && ext == "fsh") {
                     // The tooltip text is baseline-corrected, but its shared quad still
                     // has one extra bottom row. Trim it without rescaling the glyphs.

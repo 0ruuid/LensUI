@@ -4,14 +4,15 @@ import java.io.File
 
 internal object TreeParser {
     private val id = Regex("[a-z][a-z0-9_-]{0,47}")
+    private val columnName = Regex("[a-zA-Z_][a-zA-Z0-9_.-]{0,63}")
     private val common = "blockInput id type x y w h anchor pivot z grow tooltip tooltipItem actionContext selectOnEmit layoutTransition stateTransition contentTransition tooltipTransition enter leave sharedKey keyframes replayOn visible enabled hover press loop states surface on condition denied cooldown"
     private val caption = "text font size color align bold translate"
     private fun keys(k: Kind) = when(k) {
         Kind.STACK -> "background children padding clip fitContent action"
         Kind.PANEL -> "background children padding clip action"
         Kind.FLEX -> "background children padding clip gap direction fitContent"
-        Kind.GRID -> "background children padding clip gap columns rows items template filter match sort descending"
-        Kind.SCROLL -> "background children padding gap direction items template filter match sort descending rowHeight itemWidth smoothTicks snapToItems onEnd scrollbar fitContent resetOn"
+        Kind.GRID -> "background children padding clip gap columns rows items template filter searchFields match sort sortType descending"
+        Kind.SCROLL -> "background children padding gap direction items template filter searchFields match sort sortType descending rowHeight itemWidth smoothTicks snapToItems onEnd scrollbar fitContent resetOn"
         Kind.CANVAS -> "background items template capacity minZoom maxZoom focusOn focusAnchor onReset"
         Kind.TEXT -> "$caption outline"
         Kind.BUTTON -> "$caption action background"
@@ -149,7 +150,7 @@ internal object TreeParser {
     fun load(text: String): Map<*,*> = ScreenJson.parse(text)
     fun parse(raw: Map<*,*>): TreeScreen {
         val root=Fields(raw,"screen")
-        root.check("format initial pages transition scale sensitivity localSensitivity data components theme exit scripts on requiresPack fullscreen font")
+        root.check("format initial pages transition scale sensitivity localSensitivity data sources components theme exit scripts on requiresPack fullscreen font")
         val scripts = ScreenScripts.parse(raw)
         require(root.str("format")=="lensui/v1") { "expected format: lensui/v1" }
         val pages=raw["pages"] as? Map<*,*> ?: root.bad("pages")
@@ -194,6 +195,8 @@ internal object TreeParser {
                 }
                 val repeat=if ("items" in data) {
                     require(children.isEmpty()) { "$path: cannot mix items and children" }
+                    if ("sortType" in data && "sort" !in data) bad("sortType")
+                    if ("searchFields" in data && ("filter" !in data || list("searchFields").size !in 1..64 || list("searchFields").distinct().size != list("searchFields").size)) bad("searchFields")
                     val source=str("items").removePrefix("\${").removeSuffix("}")
                     require(source.matches(Regex("[a-zA-Z_][a-zA-Z0-9_.-]{0,63}"))) { "$path: invalid items" }
                     val template=node(data["template"],"$path.template",depth+1,parent=transitions)
@@ -231,9 +234,11 @@ internal object TreeParser {
                     } else null
                     RepeatSpec(source,template,rows,height, if("filter" in data) name("filter") else null,
                         if("sort" in data) name("sort") else null,
-                        directionFlag == "true" || directionFlag.startsWith("!"),match,reverseField)
+                        directionFlag == "true" || directionFlag.startsWith("!"),match,reverseField,
+                        list("searchFields").map { (it as? String)?.takeIf(columnName::matches) ?: bad("searchFields") }.toSet(),
+                        SortType.values().singleOrNull { it.name.lowercase() == str("sortType","auto") } ?: bad("sortType"))
                 } else {
-                    for (extra in listOf("template","filter","match","sort","descending","rows","rowHeight","itemWidth")) if(extra in data) bad(extra)
+                    for (extra in listOf("template","filter","searchFields","match","sort","sortType","descending","rows","rowHeight","itemWidth")) if(extra in data) bad(extra)
                     null
                 }
                 val scrollSpec=scrollSpec(type,repeat,design)
@@ -315,7 +320,8 @@ internal object TreeParser {
         val scale = if (fullscreen) FULLSCREEN_SCALE else root.num("scale",1.0,0.5..1.3)
         val screen=TreeScreen(trees, initial, root.motion("transition"), scale,
             root.num("sensitivity",5.0,1.0..16.0), root.int("localSensitivity",10,7..16),
-            defaults, root.motion("exit"), scripts, design.accent, root.bool("requiresPack") || fullscreen, fullscreen)
+            defaults, root.motion("exit"), scripts, design.accent, root.bool("requiresPack") || fullscreen, fullscreen,
+            PageDeclaration.parse(raw["sources"],trees))
         for((page,tree) in trees) {
             val nodes=tree.walk()
             require(tree.type.container && nodes.size<=128 && nodes.count { it.type==Kind.PLAYER }<=4 &&

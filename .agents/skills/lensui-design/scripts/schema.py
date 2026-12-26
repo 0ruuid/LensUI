@@ -31,9 +31,9 @@ identifier = '[a-z][a-z0-9_-]{0,47}'
 caption = 'text font size color align bold translate'
 flow = 'background children padding'
 fields = {
-    'stack': flow+' clip fitContent action', 'panel': flow+' clip action', 'flex': flow+' clip gap direction fitContent', 'grid': flow+' clip gap columns rows items template filter match sort descending',
+    'stack': flow+' clip fitContent action', 'panel': flow+' clip action', 'flex': flow+' clip gap direction fitContent', 'grid': flow+' clip gap columns rows items template filter searchFields match sort sortType descending',
     'canvas': 'background items template capacity minZoom maxZoom focusOn focusAnchor onReset',
-    'scroll': flow+' gap direction rowHeight itemWidth smoothTicks snapToItems onEnd scrollbar fitContent resetOn items template filter match sort descending', 'text': caption+' outline', 'button': caption+' action background',
+    'scroll': flow+' gap direction rowHeight itemWidth smoothTicks snapToItems onEnd scrollbar fitContent resetOn items template filter searchFields match sort sortType descending', 'text': caption+' outline', 'button': caption+' action background',
     'input': caption+' placeholder background onInput debounceTicks', 'checkbox': caption+' checked background',
     'slider': 'min max value step color background meter', 'image nine': 'src action', 'icon': 'src action text color size font',
     'item': 'src action', 'player': 'action chest skin model equipment inheritEquipment', 'tooltip': caption+' target background',
@@ -54,7 +54,7 @@ expr = r'\$\{[a-zA-Z0-9_.-]+\}'
 condition = {'anyOf':[{'type':'boolean'},dict(type='string', pattern='^!?'+expr+'$')]}
 token = dict(type='string',pattern='^@[a-zA-Z0-9_.-]+$')
 asset = dict(type='string',pattern='^('+identifier+':)?'+identifier+'$')
-props.update({'on':closed({key:ref('id') for key in ('change','submit','cancel','select','clear')}),
+props.update({'on':closed({key:ref('id') for key in ('change','submit','cancel','select','clear','focus','blur','input','hoverEnter','hoverLeave','doubleClick','scrollStart','scrollEnd','reachStart','reachEnd','dragStart','dragEnd')}),
               'replayOn':dict(type='string',pattern='^'+expr+'$'), 'selectOnEmit':{'type':'boolean'}, 'condition':ref('id'), 'denied':ref('id'), 'cooldown':number(0,1200),
               'tooltipItem':dict(type='string',pattern='^'+expr+'$'), 'actionContext':dict(type='string',pattern='^'+expr+'$')})
 props.update(skin=dict(type='string',pattern='^([a-zA-Z0-9_]{1,16}|[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}|pack:'+identifier+'|'+expr+')$'),
@@ -79,6 +79,8 @@ props.update(align={'enum':['left','center','right']},bold={'type':'boolean'},tr
     focusOn=dict(type='string',pattern='^'+expr+'$'),focusAnchor=ref('point'),
     items=dict(type='string',pattern='^('+expr+'|[a-zA-Z_][a-zA-Z0-9_.-]{0,63})$'),template=ref('node'),
     match=dict(type='object',minProperties=1,maxProperties=1,propertyNames=ref('id'),additionalProperties=dict(type='string',pattern=r'^\$\{'+identifier+r'\}$')),
+    searchFields=dict(type="array",minItems=1,maxItems=64,uniqueItems=True,items=dict(type="string",pattern="^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$")),
+    sortType={"enum":["auto","string","number","decimal","timestamp"]},
     filter=ref('id'),sort=ref('id'),descending={'anyOf':[{'type':'boolean'},dict(type='string',pattern=r'^!?\$\{field\.'+identifier+r'\}$')]},rows=number(1,32),
     rowHeight=number(8,270,default=20), itemWidth=number(8,480,default=20),
     smoothTicks=number(0,12,default=0), snapToItems={'type':'boolean','default':False},
@@ -161,7 +163,7 @@ node['dependentSchemas']={
     'selectOnEmit':{'required':['action'],'properties':{'action':{'pattern':'^emit:'+identifier+'$'}}},
     'actionContext':{'required':['action'],'properties':{'action':{'pattern':'^(emit|kether):'+identifier+'$'}}},
 }
-node['dependentRequired']={'debounceTicks':['onInput'],'denied':['condition'],'match':['items'],'items':['template'],'template':['items']}
+node['dependentRequired']={'sortType':['sort','items'],'searchFields':['filter','items'],'debounceTicks':['onInput'],'denied':['condition'],'match':['items'],'items':['template'],'template':['items']}
 instance=closed({**props, 'use':ref('id')}, ['id','use'])
 scalar={'type':['string','boolean','number']}
 row=dict(type='object',required=['id'],maxProperties=64,additionalProperties=scalar)
@@ -169,7 +171,12 @@ model={'anyOf':[scalar,dict(type='array',items=row,maxItems=10000)]}
 root = {'$schema':'https://json-schema.org/draft/2020-12/schema','title':'LensUI screen v1', **closed({
     'scripts':dict(type='object',maxProperties=128,propertyNames=ref('id'),additionalProperties={
         'oneOf':[dict(type='string',minLength=1,maxLength=16384),dict(type='array',minItems=1,maxItems=128,items={'type':'string'})]}),
-    'on':closed({key:ref('id') for key in ('open','page','close')}),
+    'on':closed({key:ref('id') for key in ('open','page','close','sourceLoading','sourceLoaded','sourceFailed','sourceCancelled','pageAppended','rowsChanged')}),
+    'sources':dict(type='object',maxProperties=16,propertyNames=ref('id'),additionalProperties=closed({
+        'type':{'const':'paged'},'search':ref('id'),'mode':{'enum':['cursor','offset']},
+        'pageSize':number(1,256,default=32),'prefetch':number(0,256,default=8),
+        'debounce':number(0,5000,default=250),'timeout':number(50,120000,default=8000),
+        'cachePages':number(2,32,default=5),'cacheBytes':number(4096,16777216,default=2097152)},['type'])),
     'format':{'const':'lensui/v1'},'initial':ref('id'), 'font':asset, 'requiresPack':{'type':'boolean','default':False}, 'fullscreen':{'type':'boolean','default':False}, 'scale':number(.5,1.3,'number'),
     'sensitivity':number(1,16,'number'), 'localSensitivity':number(7,16,default=10), 'transition':frames(False),'exit':frames(False),
     'data':dict(type='object',additionalProperties=model), 'theme':dict(type='object',additionalProperties=scalar),

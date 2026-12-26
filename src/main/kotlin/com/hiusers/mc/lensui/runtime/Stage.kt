@@ -37,11 +37,25 @@ internal abstract class Stage(scale: Double, protected val clientTarget: Minecra
     var opacity=1.0
     val packetCount get() = packets
     abstract fun stats(): String
-    fun beginGroup(key:String, alpha:Double) {
-        opacity=alpha
-        drawing=mutableSetOf<String>().also { groups[key]=it }
+    private var replaced: Set<String>? = null
+    protected abstract fun discard(key: String)
+
+    fun beginGroup(key: String, alpha: Double, partial: Boolean) {
+        opacity = alpha
+        replaced = if (partial) groups[key] else null
+        drawing = mutableSetOf<String>().also { groups[key] = it }
     }
-    fun endGroup() { drawing=null; opacity=1.0 }
+
+    fun endGroup() {
+        val current = checkNotNull(drawing)
+        val prior = replaced
+        drawing = null
+        replaced = null
+        opacity = 1.0
+        // A text label can disappear without a layout change. A sparse flush
+        // cannot prune the entire scene, so retire just this group's orphans.
+        prior?.forEach { if (it !in current) discard(it) }
+    }
     fun retain(key:String) { groups[key]?.let { visible.addAll(it) } }
     fun prune(keys:Set<String>) { groups.keys.retainAll(keys) }
 
@@ -57,7 +71,7 @@ internal abstract class Stage(scale: Double, protected val clientTarget: Minecra
         val clip: StageClip? = null, val translate: Boolean = false,
     )
 
-    /** Both packet backends must place the same quad for the same viewer. */
+    /** Use the viewing client’s glyph metrics when projecting a display quad. */
     protected fun transform(g: Glyph) = metrics.transform(
         g.px, g.py, g.sx, g.sy, g.z, unit, background = g.background != 0,
         backgroundOnly = g.background != 0 && g.component == null, clip = g.clip,

@@ -148,7 +148,7 @@ internal class Art(files: Map<String, ByteArray>, cache: ArtCache = ArtCache()) 
         return CompiledAsset(hash,outputs,Sprite(parts,b,im.width,im.height),null)
     }
     private val metrics = java.awt.font.FontRenderContext(null, false, true)
-    private val advances = mutableMapOf<Pair<String,Int>,Int>()
+    private val advances = java.util.concurrent.ConcurrentHashMap<Pair<String,Int>,Int>()
     fun advance(fontId:String?, point:Int): Int {
         val font=fonts[fontId] ?: return vanillaAdvance(point)
         val key=fontId!! to point

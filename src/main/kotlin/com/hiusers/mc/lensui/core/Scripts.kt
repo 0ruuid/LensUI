@@ -25,14 +25,19 @@ internal data class ScreenScripts(val sources: Map<String,String>, val events: M
             Kind.SLIDER, Kind.CHECKBOX -> setOf("change")
             else -> emptySet()
         }
-        val hooks = events(raw,path,allowed)
+        val hooks = events(raw,path,allowed + when(type) {
+            Kind.INPUT -> setOf("focus","blur","input")
+            Kind.SCROLL -> setOf("scrollStart","scrollEnd","reachStart","reachEnd")
+            Kind.CANVAS -> setOf("dragStart","dragEnd")
+            else -> emptySet()
+        } + setOf("hoverEnter","hoverLeave","doubleClick"))
         val condition = if ("condition" in raw) reference(raw["condition"],"$path.condition") else null
         val denied = if ("denied" in raw) reference(raw["denied"],"$path.denied") else null
         val cooldown = (raw["cooldown"] ?: 0) as? Int ?: error("$path.cooldown: expected ticks")
         require(cooldown in 0..1200) { "$path.cooldown: expected 0..1200 ticks" }
         require(denied==null || condition!=null) { "$path.denied requires condition" }
         if (condition!=null || cooldown>0 || hooks.isNotEmpty()) {
-            require((type.control || action!=null) && "meter" !in raw) { "$path: hooks require an interactive component" }
+            require((type.control || type in setOf(Kind.SCROLL,Kind.CANVAS) || action!=null) && "meter" !in raw) { "$path: hooks require an interactive component" }
         }
         val input = raw["onInput"]?.let { event ->
             require(type == Kind.INPUT && event is String && event.startsWith("emit:") && id.matches(event.substringAfter(':'))) {
@@ -67,7 +72,7 @@ internal data class ScreenScripts(val sources: Map<String,String>, val events: M
                 key to text
             }
             val result = ScreenScripts(scripts,emptyMap())
-            return result.copy(events=result.events(raw,"screen",setOf("open","page","close")))
+            return result.copy(events=result.events(raw,"screen",setOf("open","page","close","sourceLoading","sourceLoaded","sourceFailed","sourceCancelled","pageAppended","rowsChanged")))
         }
     }
 }

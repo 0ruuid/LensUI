@@ -11,6 +11,8 @@ enum class LensOpenFailure(val message: String) {
     UNSUPPORTED_PROTOCOL("无法识别客户端协议或该版本不受支持"),
     RESOURCE_PACK_REQUIRED("请先应用服务器使用的 LensUI 资源包"),
     RENDERER_UNAVAILABLE("当前视角或渲染配置不支持这个界面"),
+    MISSING_SOURCE("此界面需要业务插件注册分页数据源"),
+    CANCELLED("打开界面已取消"),
     START_FAILED("界面启动失败，请查看服务端日志"),
 }
 

@@ -30,7 +30,7 @@ internal fun snapScrollOffset(value: Int, node: Node, layout: Layout): Int {
 
 internal fun dynamicRowIndex(node: Node, bindings: Bindings, itemId: String?): Int? {
     if (node.repeat == null || itemId == null) return null
-    return bindings.rows(node).indexOfFirst { it["id"] == itemId }.takeIf { it >= 0 }
+    return bindings.rows(node).position(itemId)
 }
 
 internal fun dynamicRowOffset(node: Node, index: Int, inside: Int): Int =
@@ -42,8 +42,6 @@ internal fun staticAnchorOffset(node: Node, layout: Layout, itemId: String?, ins
     val start = staticScrollStops(layout,node.id).getOrNull(index) ?: return null
     return start + inside
 }
-
-
 
 internal data class ScrollRegionState(
     var offset: Int = 0,

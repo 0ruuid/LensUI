@@ -85,12 +85,15 @@ class RuntimeFeaturesTest {
         }
         val jobs = SourceJobs(mapOf("d" to spec), { tasks.addLast(it) }, status,
             { it?.fields?.get("text")?.let(results::add) }, { Dataset.read(it) }, { _,_ -> }, { now })
+        val events = mutableListOf<LensEventType>()
+        jobs.changed = { _, type -> events += type }
         jobs.start(); assertFalse(jobs.load("d",true)); assertEquals("true",status["load.d.loading"])
         tasks.removeFirst().run(); jobs.tick(); assertEquals("failed",status["load.d.error"])
         assertTrue(jobs.load("d",true)); tasks.removeFirst().run(); jobs.tick(); assertEquals("invalid",status["load.d.error"])
         assertTrue(jobs.load("d",true)); now += 51_000_000; jobs.tick(); assertEquals("timeout",status["load.d.error"])
         tasks.removeFirst().run(); assertEquals(2,attempt)
         assertTrue(jobs.load("d",true)); tasks.removeFirst().run(); assertTrue(jobs.load("d",false))
+        assertEquals(listOf(LensEventType.SOURCE_CANCELLED,LensEventType.SOURCE_LOADING),events.takeLast(2))
         jobs.tick(); assertTrue(results.isEmpty()); tasks.removeFirst().run(); jobs.tick()
         assertEquals(listOf("result4"),results); assertEquals(LensLoadState.READY,jobs.state("d"))
         assertFalse(jobs.load("d",true)); assertFalse(jobs.load("missing",false))

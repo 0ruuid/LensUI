@@ -26,6 +26,8 @@ internal abstract class InputPort(protected val player: Player, protected val co
     protected val anchor get() = stage.anchor
     protected val id = player.uniqueId
     @Volatile protected var closed = false
+    @Volatile var serverRelocated = false
+        protected set
     @Volatile var window = -1
     @Volatile var overflow = false
         private set

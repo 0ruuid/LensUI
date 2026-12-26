@@ -15,8 +15,38 @@ internal class LensPreview(private val art: Art, private val source: (String) ->
 
     fun write(screen: TreeScreen, output: File, offsets: Map<String,Int> = emptyMap()): Int {
         warnings.clear(); images.clear()
+        val variants = if (screen.sources.isEmpty()) listOf("default") else
+            listOf("ready","initial_loading","empty","failed","appending","refreshing","end","search","busy","disabled")
         val pages = screen.pages.keys.joinToString("") { page ->
+          variants.joinToString("") { variant ->
             val data = Bindings(screen, "Player")
+            for ((name,declaration) in screen.sources) {
+                val prefix = "load.$name."
+                val empty = variant in listOf("initial_loading","empty","failed")
+                val mock = screen.defaults.lists[name].orEmpty()
+                if (empty) data.update(Dataset.read(mapOf(name to emptyList<Row>())))
+                val state = if (variant in setOf("end","search","busy","disabled")) "ready" else variant
+                data.status[prefix+"state"]=state
+                for (key in listOf("ready","initial_loading","empty","failed","appending","refreshing")) {
+                    data.status[prefix+key]=(key==state).toString()
+                }
+                data.status[prefix+"retryable"]=(state=="failed").toString()
+                data.status[prefix+"skeleton"]=(state=="initial_loading").toString()
+                data.status[prefix+"initial"]=(state=="initial_loading").toString()
+                data.status[prefix+"loading"]=(state in setOf("initial_loading","appending","refreshing")).toString()
+                data.status[prefix+"end"]=(variant=="end").toString()
+                data.status[prefix+"hasNext"]=(!empty && variant!="end").toString()
+                data.status[prefix+"loadedCount"]=(if (empty) 0 else mock.size).toString()
+                data.status[prefix+"totalCount"]=if (empty) "0" else mock.size.toString()
+                if (variant=="search") declaration.search?.let { data.values[it]=mock.firstOrNull()?.get("name").orEmpty() }
+            }
+            screen.nodes.mapNotNull { it.action?.takeIf { a -> a.startsWith("emit:") } }.forEach {
+                data.status["action."+it.drop(5)+".busy"]=(variant=="busy").toString()
+                if (variant == "busy") for (rows in data.dataset.lists.values) {
+                    val id = rows.firstOrNull()?.get("id") ?: continue
+                    data.status[ActionJobs.rowKey(page, id, it.drop(5)) + "rowBusy"] = "true"
+                }
+            }
             val layout = Layout(screen, page, screen.durations.getValue(page), offsets, bindings = data)
             val controls = layout.layers.filter { !it.passive && ((it.node.type.control && it.node.meter == null) || it.node.action != null) }
             for ((i, a) in controls.withIndex()) for (b in controls.drop(i+1)) {
@@ -26,13 +56,15 @@ internal class LensPreview(private val art: Art, private val source: (String) ->
             val scrolling = layout.layers.filter { it.node.type == Kind.SCROLL || it.node.type == Kind.CANVAS }.map { it.node.id }.toSet()
             val layers = layout.layers.joinToString("") { p ->
                 if (!p.whole && p.parents.none { it in scrolling }) warnings += "$page / ${p.node.id}：部分超出裁剪区域"
-                layer(p, page, screen.accent)
+                layer(if (variant=="disabled") p.copy(node=p.node.copy(enabled=false)) else p, page, screen.accent)
             }
             val bars = layout.scrollbars.entries.mapNotNull { (id, bar) ->
                 val node = layout.layers.firstOrNull { it.node.id == id }?.node ?: return@mapNotNull null
                 scrollbar(bar, node.scrollSpec.scrollbar)
             }.joinToString("")
-            "<section><h2>${esc(page)}</h2><div class=canvas>$layers$bars</div></section>"
+            val label=if (variant=="default") esc(page) else esc(page)+" · "+variant
+            "<section><h2>$label</h2><div class=canvas>$layers$bars</div></section>"
+          }
         }
         val resources = images.entries.mapIndexed { i, (_, data) -> "--img$i:url(data:image/png;base64,$data);" }.joinToString("")
         val pixel = if (screen.nodes.none { it.font == PixelFont.ID }) "" else {

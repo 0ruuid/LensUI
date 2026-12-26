@@ -3,7 +3,7 @@
 ## 开始前
 
 - 只有用户允许本次启动时才运行。遵循目标工作区规则及项目的 Calcite 启动脚本。按环境确认测试根、项目子目录、依赖只读位置、真实路径和符号链接；要求外盘时必须确认独立外置挂载。独立指定 `CALCITE_HOME`、`HOME`、`TMPDIR`、`TMP`、`TEMP`、`XDG_CACHE_HOME`、`-Duser.home`、`-Djava.io.tmpdir`，所有实例、缓存、截图、日志都在该项目指定的隔离测试目录。任一条件无法确认就停止，不回退系统目录。只使用已获授权的官方会话，不复制、打印凭据。
-- 核对启动脚本没有硬编码旧 JAR。用隔离、仅回环监听的 Paper 与客户端（1.20.1–1.21.11 用 Java 21，26.x 用 Java 25），plugins 只放一个 LensUI 版本。Paper 1.20.1–1.21.1 额外安装 PacketEvents 2.14.0，只测资源包模式。旧端操作提示以鼠标右键拖动为准；检查拖动时没有副手遮挡、放开即停止、装备图标对齐、退出后视角和手持物恢复。备份旧配置。旧入口的待测界面放 `plugins/LensUI/screens/`，素材放 `plugins/LensUI/art/`；界面包目录或 ZIP 放 `plugins/LensUI/packs/`。
+- 核对启动脚本没有硬编码旧 JAR。用隔离、仅回环监听的目标服务端与客户端（1.20.1–1.21.11 用 Java 21，26.x 用 Java 25），plugins 只放一个 LensUI 版本。所有平台都要安装 PacketEvents 2.15.1。1.20.1–1.21.1 只测资源包模式。Folia 另测不同区域的两名玩家独立交互、退出与重载，检查线程违规日志。旧端操作提示以鼠标右键拖动为准；检查拖动时没有副手遮挡、放开即停止、装备图标对齐、退出后视角和手持物恢复。备份旧配置。旧入口的待测界面放 `plugins/LensUI/screens/`，素材放 `plugins/LensUI/art/`；界面包目录或 ZIP 放 `plugins/LensUI/packs/`。
 - 核对 `renderer: auto`。独立部署时将 LensUI 生成的 `LensUI.zip` 同步到下载地址，在 `server.properties` 使用与 LensUI `pack-id` 一致的 UUID 和该 ZIP 的 SHA-1。集成部署按下方步骤分发 Xerr 联合包。连接后查看插件启用及客户端资源加载日志，检查 Shader 错误、缺失字形和旧包命中。[Xerr 集成验收](#xerr-集成验收)
 
 ## 证据矩阵
@@ -47,7 +47,7 @@
 | 两种安装形态 | 在隔离副本中分别用 `packs/profile/` 和 `packs/profile.zip` 测试，不能并存。执行 `/lensui reload profile`、`/lensui packs`、`/lensui open profile:main`。 |
 | 交互 | 核对角色档案的真实装备和悬停信息。天赋和技能树的演示操作不应写入实际背包或属性。 |
 | 重载失败与旧入口 | 在隔离副本分别放入重名目录和 ZIP、坏 manifest、同名不同类型素材、版本不符或缺失的依赖、未声明的跨包引用。尝试重载，核对旧界面仍可打开、客户端 ZIP 的 SHA-1 保留，日志指出失败原因。复测具名屏幕入口。 |
-| 权限与导出 | 用无 `lensui.reload` 的玩家检查管理指令拒绝执行，有 `lensui.open` 仍可打开。用管理账号执行 `/lensui export profile`，检查 `exports/profile.zip` 的根 manifest 与素材目录，将导出 ZIP 复制到隔离服的 `packs/` 后重新加载。 |
+| 权限与导出 | 用无 `lensui.reload` 的玩家检查管理指令拒绝执行，有 `lensui.open` 仍可打开。用管理账号执行 `/lensui export profile`，检查 `exports/profile.zip` 的根 manifest 与素材目录，将导出 ZIP 复制到独立测试实例的 `packs/` 后重新加载。 |
 | Xerr 接口集成 | 按下方步骤验证注册、重新发布、客户端确认和兼容降级。[Xerr 集成验收](#xerr-集成验收) |
 
 增强模式瞄准：`yaw=(x−240)/localSensitivity`，`pitch=(y−135)/localSensitivity`，未配置时为 10；用逻辑坐标，不把窗口像素直接当作 480×270。若使用 Calcite，先从本项目脚本确认支持的命令。截图前等待包应用及切页稳定，不把纯离线动作模拟写成真实网络结果。
@@ -56,7 +56,7 @@
 
 ## ViaVersion / ViaBackwards 验收
 
-在隔离服以 `renderer: auto` 分别测试新客户端进旧服、旧客户端进新服。不要预装资源包或以 `local` 跳过回执。记录 Paper 版本、ViaVersion 玩家协议、`/lensui stats` 对应的客户端版本组和发包 SHA-1。确认没有资源回退、粉色方块或边缘漏景。按住右键拖动画布，松开后移动指针，检查画布停止移动；点击重抽并核对卡片与次数。关闭界面后确认会话数为零。拒绝资源包后再试一次，官方界面不得打开。
+在独立测试环境中设置 `renderer: auto`，分别验证新版客户端连接旧版服务端、旧版客户端连接新版服务端。不要预装资源包或以 `local` 跳过回执。记录平台与服务端版本、ViaVersion 玩家协议、`/lensui stats` 对应的客户端版本组和发包 SHA-1。确认没有资源回退、粉色方块或边缘漏景。按住右键拖动画布，松开后移动指针，检查画布停止移动；点击重抽并核对卡片与次数。关闭界面后确认会话数为零。拒绝资源包后再试一次，官方界面不得打开。
 
 ## Xerr 集成验收
 
@@ -67,3 +67,7 @@
 ## 动画验收
 
 执行 `AnimationEngineTest`、`LayoutTransitionTest` 和 `PresentedFrameTest`。用两个不同 ID 的同位置元素验证点击不能转移。实机检查列表筛选和重排、嵌套伸缩、快速反向、迟到预览、指示条和动作色、悬浮框、输入焦点与滚轮独立性。旧行退场期间尝试点击，必须不触发其业务回调。停止操作后检查布局计数、实体和发包是否稳定。删除与奖励只使用隔离测试数据。
+
+## 交易所与分页窗口
+
+使用 [交易所样本](../assets/auction.json) 验收。HTML 预览不连接数据库；实机要求业务插件通过 API 提供同名 source。用十万条模拟数据按需构造 16 行，检查缓存不超过 3 页，库存更新后排序次数不变。注入第二页失败并重试同一游标；滚动触发淘汰，再反向滚动。对比进入详情前和返回后的首行 ID。旧请求故意晚到，检查没有覆盖新的查询。确认两名玩家各自的搜索和购买锁独立，重载后会话与显示实体归零。不要执行真实扣款或发货。

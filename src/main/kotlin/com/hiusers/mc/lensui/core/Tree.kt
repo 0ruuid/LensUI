@@ -5,7 +5,8 @@ import kotlin.math.roundToInt
 internal data class TreeScreen(
     val pages: Map<String, Node>, val initial: String, val transition: Motion,
     val scale: Double, val sensitivity: Double, val localSensitivity: Int, val defaults: Dataset, val exit: Motion, val scripts: ScreenScripts, val accent: Int,
-    val requiresPack: Boolean = false, val fullscreen: Boolean = false
+    val requiresPack: Boolean = false, val fullscreen: Boolean = false,
+    val sources: Map<String,PageDeclaration> = emptyMap()
 ) {
     val depthPlans = pages.mapValues { DepthPlan(it.value) }
     val nodes = pages.values.flatMap { it.walk() }

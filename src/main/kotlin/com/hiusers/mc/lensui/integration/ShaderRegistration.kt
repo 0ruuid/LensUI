@@ -17,8 +17,8 @@ internal class ShaderRegistration(private val logger: Logger) : AutoCloseable {
         val api: ShaderExtensionApi, val contribution: ShaderContribution, val handle: AutoCloseable,
     )
 
-    private var current: Registration? = null
-    private val failedQueries = mutableSetOf<String>()
+    @Volatile private var current: Registration? = null
+    private val failedQueries = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     fun <T> install(api: ShaderExtensionApi?, contribution: ShaderContribution, publish: () -> T): T {
         val previous = current

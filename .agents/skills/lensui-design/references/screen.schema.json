@@ -38,10 +38,92 @@
         },
         "close": {
           "$ref": "#/$defs/id"
+        },
+        "sourceLoading": {
+          "$ref": "#/$defs/id"
+        },
+        "sourceLoaded": {
+          "$ref": "#/$defs/id"
+        },
+        "sourceFailed": {
+          "$ref": "#/$defs/id"
+        },
+        "sourceCancelled": {
+          "$ref": "#/$defs/id"
+        },
+        "pageAppended": {
+          "$ref": "#/$defs/id"
+        },
+        "rowsChanged": {
+          "$ref": "#/$defs/id"
         }
       },
       "required": [],
       "additionalProperties": false
+    },
+    "sources": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "paged"
+          },
+          "search": {
+            "$ref": "#/$defs/id"
+          },
+          "mode": {
+            "enum": [
+              "cursor",
+              "offset"
+            ]
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256,
+            "default": 32
+          },
+          "prefetch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 256,
+            "default": 8
+          },
+          "debounce": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5000,
+            "default": 250
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 120000,
+            "default": 8000
+          },
+          "cachePages": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 32,
+            "default": 5
+          },
+          "cacheBytes": {
+            "type": "integer",
+            "minimum": 4096,
+            "maximum": 16777216,
+            "default": 2097152
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      }
     },
     "format": {
       "const": "lensui/v1"
@@ -409,6 +491,42 @@
                 "$ref": "#/$defs/id"
               },
               "clear": {
+                "$ref": "#/$defs/id"
+              },
+              "focus": {
+                "$ref": "#/$defs/id"
+              },
+              "blur": {
+                "$ref": "#/$defs/id"
+              },
+              "input": {
+                "$ref": "#/$defs/id"
+              },
+              "hoverEnter": {
+                "$ref": "#/$defs/id"
+              },
+              "hoverLeave": {
+                "$ref": "#/$defs/id"
+              },
+              "doubleClick": {
+                "$ref": "#/$defs/id"
+              },
+              "scrollStart": {
+                "$ref": "#/$defs/id"
+              },
+              "scrollEnd": {
+                "$ref": "#/$defs/id"
+              },
+              "reachStart": {
+                "$ref": "#/$defs/id"
+              },
+              "reachEnd": {
+                "$ref": "#/$defs/id"
+              },
+              "dragStart": {
+                "$ref": "#/$defs/id"
+              },
+              "dragEnd": {
                 "$ref": "#/$defs/id"
               }
             },
@@ -831,6 +949,25 @@
               "type": "string",
               "pattern": "^\\$\\{[a-z][a-z0-9_-]{0,47}\\}$"
             }
+          },
+          "searchFields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$"
+            }
+          },
+          "sortType": {
+            "enum": [
+              "auto",
+              "string",
+              "number",
+              "decimal",
+              "timestamp"
+            ]
           },
           "filter": {
             "$ref": "#/$defs/id"
@@ -1402,6 +1539,42 @@
                 },
                 "clear": {
                   "$ref": "#/$defs/id"
+                },
+                "focus": {
+                  "$ref": "#/$defs/id"
+                },
+                "blur": {
+                  "$ref": "#/$defs/id"
+                },
+                "input": {
+                  "$ref": "#/$defs/id"
+                },
+                "hoverEnter": {
+                  "$ref": "#/$defs/id"
+                },
+                "hoverLeave": {
+                  "$ref": "#/$defs/id"
+                },
+                "doubleClick": {
+                  "$ref": "#/$defs/id"
+                },
+                "scrollStart": {
+                  "$ref": "#/$defs/id"
+                },
+                "scrollEnd": {
+                  "$ref": "#/$defs/id"
+                },
+                "reachStart": {
+                  "$ref": "#/$defs/id"
+                },
+                "reachEnd": {
+                  "$ref": "#/$defs/id"
+                },
+                "dragStart": {
+                  "$ref": "#/$defs/id"
+                },
+                "dragEnd": {
+                  "$ref": "#/$defs/id"
                 }
               },
               "required": [],
@@ -1823,6 +1996,25 @@
                 "type": "string",
                 "pattern": "^\\$\\{[a-z][a-z0-9_-]{0,47}\\}$"
               }
+            },
+            "searchFields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$"
+              }
+            },
+            "sortType": {
+              "enum": [
+                "auto",
+                "string",
+                "number",
+                "decimal",
+                "timestamp"
+              ]
             },
             "filter": {
               "$ref": "#/$defs/id"
@@ -2287,8 +2479,10 @@
                     "items",
                     "template",
                     "filter",
+                    "searchFields",
                     "match",
                     "sort",
+                    "sortType",
                     "descending"
                   ]
                 }
@@ -2423,8 +2617,10 @@
                     "items",
                     "template",
                     "filter",
+                    "searchFields",
                     "match",
                     "sort",
+                    "sortType",
                     "descending"
                   ]
                 },
@@ -3314,6 +3510,14 @@
             }
           },
           "dependentRequired": {
+            "sortType": [
+              "sort",
+              "items"
+            ],
+            "searchFields": [
+              "filter",
+              "items"
+            ],
             "debounceTicks": [
               "onInput"
             ],
@@ -3514,6 +3718,42 @@
                   "$ref": "#/$defs/id"
                 },
                 "clear": {
+                  "$ref": "#/$defs/id"
+                },
+                "focus": {
+                  "$ref": "#/$defs/id"
+                },
+                "blur": {
+                  "$ref": "#/$defs/id"
+                },
+                "input": {
+                  "$ref": "#/$defs/id"
+                },
+                "hoverEnter": {
+                  "$ref": "#/$defs/id"
+                },
+                "hoverLeave": {
+                  "$ref": "#/$defs/id"
+                },
+                "doubleClick": {
+                  "$ref": "#/$defs/id"
+                },
+                "scrollStart": {
+                  "$ref": "#/$defs/id"
+                },
+                "scrollEnd": {
+                  "$ref": "#/$defs/id"
+                },
+                "reachStart": {
+                  "$ref": "#/$defs/id"
+                },
+                "reachEnd": {
+                  "$ref": "#/$defs/id"
+                },
+                "dragStart": {
+                  "$ref": "#/$defs/id"
+                },
+                "dragEnd": {
                   "$ref": "#/$defs/id"
                 }
               },
@@ -3936,6 +4176,25 @@
                 "type": "string",
                 "pattern": "^\\$\\{[a-z][a-z0-9_-]{0,47}\\}$"
               }
+            },
+            "searchFields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$"
+              }
+            },
+            "sortType": {
+              "enum": [
+                "auto",
+                "string",
+                "number",
+                "decimal",
+                "timestamp"
+              ]
             },
             "filter": {
               "$ref": "#/$defs/id"

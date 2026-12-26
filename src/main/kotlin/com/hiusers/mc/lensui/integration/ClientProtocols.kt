@@ -19,8 +19,8 @@ internal class ClientProtocols(private val log: Logger) {
         fun protocol(id: UUID): Int? = query.invoke(api, id)?.let { number.invoke(it) as? Int }
     }
 
-    private var binding: Via? = null
-    private var warned = false
+    @Volatile private var binding: Via? = null
+    @Volatile private var warned = false
 
     fun target(player: Player): MinecraftTarget? {
         val via = Bukkit.getPluginManager().getPlugin("ViaVersion")
@@ -32,8 +32,7 @@ internal class ClientProtocols(private val log: Logger) {
                     current.protocol(player.uniqueId)
                 } else null
             }, {
-                val native = com.hiusers.mc.lensui.LensPlugin.serverTarget
-                if (native.flatPrograms) native.protocol else player.protocolVersion
+                com.github.retrooper.packetevents.PacketEvents.getAPI().playerManager.getUser(player)?.clientVersion?.protocolVersion
             })
         } catch (failure: Exception) {
             unavailable(failure)

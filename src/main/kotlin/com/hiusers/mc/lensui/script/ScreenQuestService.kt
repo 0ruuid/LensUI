@@ -23,15 +23,15 @@ internal object ScreenQuestService : QuestService<ScriptContext> by ScriptServic
     private val scoped = object : QuestRegistry by delegate {
         override fun getParser(id:String, namespace:List<String>): Optional<QuestActionParser> {
             checkId(id)
-            return delegate.getParser(id,namespace.filter { it in domains })
+            return regionParser(id,delegate.getParser(id,namespace.filter { it in domains }))
         }
         override fun getParser(id:String, namespace:String): Optional<QuestActionParser> {
             checkId(id); require(namespace in domains)
-            return delegate.getParser(id,namespace)
+            return regionParser(id,delegate.getParser(id,namespace))
         }
         override fun getParser(id:String): Optional<QuestActionParser> {
             checkId(id)
-            return delegate.getParser(id)
+            return regionParser(id,delegate.getParser(id))
         }
     }
     override fun getRegistry() = scoped

@@ -4,7 +4,7 @@
 
 ## 构建
 
-- **JDK 21**：运行仓库内的 Gradle Wrapper 和 Kotlin 编译工具链。
+- **JDK 21**：运行仓库内的 Gradle Wrapper 和 Kotlin 编译工具链。完整构建还需 JDK 25 编译独立 API 的 Java 消费者测试，目标仍为 Java 21。
 - **Paper 26.2**：统一编译基线，不是唯一运行版本。[运行版本和 Java 要求](docs/deployment.md#版本与资源包)。编译时使用本地已经初始化的 Paper 目录，不需要常驻的服务器进程。
 - 可选：用 `uv` 运行 Python 验证脚本。修改官方素材时才需要 Node.js、Playwright Core 和 Chromium。
 
@@ -15,11 +15,12 @@ export PAPER_HOME=/path/to/paper-26.2
 ./gradlew clean build
 ```
 
-也可传入 `-PpaperHome=/path/to/paper-26.2`。Windows 使用 `gradlew.bat`。构建输出位于 `build/libs/`：
+也可传入 `-PpaperHome=/path/to/paper-26.2`。Windows 使用 `gradlew.bat`。主插件和资源输出位于 `build/libs/`，独立 API 输出位于 `api/build/libs/`：
 
 | 文件 | 用途 |
 | --- | --- |
-| `LensUI-<version>.jar` | 放进 Paper 的 `plugins/`，已嵌入三份官方包 |
+| `lensui-api-<version>.jar` | 业务插件 compileOnly 契约；不可放入服务端 plugins |
+| `LensUI-<version>.jar` | 和 PacketEvents 2.15.1 一起放进服务端的 `plugins/`，已嵌入三份官方包 |
 | `augments.zip`、`profile.zip`、`skills.zip` | 单独安装、替换或恢复官方包 |
 | `lensui-design.zip` | 设计 Skill、Schema、校验脚本和官方包源码 |
 | `LensUI-26.2.zip` | 基础着色器构建产物；不替代服务器生成的完整资源包 |
@@ -73,7 +74,7 @@ build/cursor-test
 
 ## 分支与提交
 
-从最新的 `main` 创建短期分支，如 `feat/canvas-zoom`、`fix/input-focus` 或 `docs/deployment`。不要把无关格式化、二进制更新和行为变更混进同一提交。公共分支不要强制推送。
+从最新的 `dev` 创建短期分支，如 `feat/canvas-zoom`、`fix/input-focus` 或 `docs/deployment`。不要把无关格式化、二进制更新和行为变更混进同一提交。公共分支不要强制推送。
 
 使用 Conventional Commits 风格：`type(scope): summary`。范围可省略，标题描述实际变化，中英文均可。破坏性变更用 `!` 标记，并在正文写出迁移步骤。
 

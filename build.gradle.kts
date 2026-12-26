@@ -11,7 +11,7 @@ group = "com.hiusers.mc.lensui"
 version = file("src/main/resources/lens-version.txt").readText().trim()
 
 taboolib {
-    generateDescriptor.set(false) // Declare Paper-only support, commands and permissions in plugin.yml.
+    generateDescriptor.set(false) // Declare platform support, commands and permissions in plugin.yml.
     // BukkitUtil already includes chat and i18n. The Kether convenience bundle
     // also installs the version-gated scoreboard NMS stack, which LensUI doesn't use.
     env { install(Bukkit, Basic, BukkitUtil, "minecraft-kether") }
@@ -38,11 +38,11 @@ kotlin.target.compilations {
 
 dependencies {
     compileOnly("com.hiusers.xerr:xerr-api:2.6.0") { isTransitive = false }
-    // Only the pre-1.21.2 runtime needs PacketEvents. Do not embed a second provider.
+    // PacketEvents is supplied by the server on all platforms. Do not embed a second provider.
     for (module in listOf("api", "spigot")) {
-        compileOnly("com.github.retrooper:packetevents-$module:2.14.0") { isTransitive = false }
+        compileOnly("com.github.retrooper:packetevents-$module:2.15.1") { isTransitive = false }
     }
-    compileOnly(files(server))
+
     compileOnly(fileTree(paper.resolve("libraries")) { include("**/*.jar") })
     val gson = fileTree(paper.resolve("libraries/com/google/code/gson/gson")) { include("**/*.jar") }
     add(authoring.implementationConfigurationName, gson)
@@ -52,7 +52,11 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
 }
 
-kotlin { jvmToolchain(21) }
+kotlin {
+    jvmToolchain(21)
+    // The plugin supplies the public types at runtime, including internal provider access.
+    sourceSets.main { kotlin.srcDir("api/src/main/kotlin") }
+}
 tasks.compileKotlin { doFirst { require(server.isFile) { "Set -PpaperHome to a bootstrapped Paper 26.2 server" } } }
 tasks.test {
     useJUnitPlatform()
@@ -60,7 +64,7 @@ tasks.test {
     outputs.dirs(layout.buildDirectory.dir("verification/scene"), layout.buildDirectory.dir("verification/shaders"),
         layout.buildDirectory.dir("verification/client"))
     inputs.dir("pack")
-    inputs.file(".agents/skills/lensui-design/assets/patterns.json")
+    inputs.files(".agents/skills/lensui-design/assets/patterns.json", ".agents/skills/lensui-design/assets/auction.json")
 }
 tasks.withType<Zip>().configureEach {
     isPreserveFileTimestamps = false
@@ -195,7 +199,8 @@ val verifyLensDistribution by tasks.registering {
                 check(bytes(path).contentEquals(project.file("src/main/resources/$path").readBytes())) { "Missing or altered font asset: $path" }
             }
             val descriptor = bytes("plugin.yml").decodeToString().lineSequence().toList()
-            check("version: '${project.version}'" in descriptor && "softdepend: [PlaceholderAPI, Xerr, ViaVersion, packetevents]" in descriptor)
+            check("version: '${project.version}'" in descriptor && "depend: [packetevents]" in descriptor &&
+                "softdepend: [PlaceholderAPI, Xerr, ViaVersion]" in descriptor && "folia-supported: true" in descriptor)
             check(bytes("lens-version.txt").decodeToString().trim() == project.version.toString())
             check(jar.entries().asSequence().none {
                 it.name == "screen.json" || it.name.startsWith("screens/") || it.name.startsWith("art/")
@@ -209,9 +214,13 @@ val verifyLensDistribution by tasks.registering {
             val modules = bytes("META-INF/taboolib/manifest.properties").decodeToString()
                 .lineSequence().first { it.startsWith("modules=") }.substringAfter('=').split(',')
             check("minecraft-kether" in modules && "bukkit-util" in modules)
-            check(modules.none { it.startsWith("bukkit-nms") }) { "LensUI owns its Paper adapter" }
+            check(modules.none { it.startsWith("bukkit-nms") }) { "LensUI uses PacketEvents, not TabooLib NMS" }
             check(modules.none { it.startsWith("script-") }) { "LensUI only supports Kether" }
             check(jar.entries().asSequence().none { it.name.startsWith("com/hiusers/xerr/") }) { "Xerr API must be supplied by Xerr" }
+            check(jar.entries().asSequence().none {
+                it.name.startsWith("com/github/retrooper/packetevents/") ||
+                    it.name.startsWith("io/github/retrooper/packetevents/")
+            }) { "PacketEvents must be supplied by the server plugin" }
             val classes = jar.entries().asSequence().map { it.name }.filter { it.startsWith("com/hiusers/mc/lensui/") && it.endsWith(".class") }
             for (name in classes) {
                 val body = bytes(name).toString(Charsets.ISO_8859_1)
@@ -237,7 +246,9 @@ val verifyLensDistribution by tasks.registering {
             val root = "lensui-design/"
             verifyLicense(zip, root + "LICENSE")
             for (file in listOf("SKILL.md", "agents/openai.yaml", "scripts/check.py", "scripts/schema.py",
-                "assets/patterns.json", "references/screen.schema.json",
+                "assets/patterns.json", "assets/auction.json", "references/screen.schema.json",
+                "references/api.md", "references/data-sources.md", "references/events.md", "references/lifecycle.md",
+                "references/incremental-updates.md", "references/performance.md", "references/pagination.md", "references/folia.md",
                 "references/pack.schema.json", "references/bindings.md", "references/ore.md", "references/styles.md",
                 "references/runtime.md", "references/kether.md", "references/packs.md", "references/acceptance.md")) {
                 checkNotNull(zip.getEntry(root + file)) { "Missing skill file: $file" }
@@ -264,3 +275,16 @@ val verifyLensDistribution by tasks.registering {
     }
 }
 tasks.check { dependsOn(verifyLensDistribution) }
+
+// Verify a Java consumer against the published API JAR, without the implementation classpath.
+val verifyApi by tasks.registering(JavaCompile::class) {
+    dependsOn(":api:jar")
+    source("src/test/consumer")
+    classpath = files("api/build/libs/lensui-api-${project.version}.jar") +
+        fileTree(paper.resolve("libraries")) { include("**/*.jar") }
+    destinationDirectory.set(layout.buildDirectory.dir("verification/consumer"))
+    options.compilerArgs.add("-proc:none")
+    javaCompiler.set(javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    options.release.set(21)
+}
+tasks.check { dependsOn(verifyApi) }
