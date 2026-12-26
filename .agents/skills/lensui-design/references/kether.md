@@ -53,3 +53,5 @@
 ## 验收与权限
 
 Schema 与离线 `validateLensUi` 只检查结构、事件、脚本引用与资源；Kether 必须由真实 Paper 运行时编译。先部署到隔离测试实例，运行 `/lensui reload`，确认没有脚本错误，再试 `/lensui open kether`。测试未勾选拒绝、撤销输入、修改后返回、连续点击与延迟期间关闭。只接受可信服主维护的配置。Kether 不是沙盒；禁止把玩家输入拼进命令或二次求值。LensUI 在自身 Kether 解析中拒绝 JS、JEXL、动态内联求值及外部命名空间，不更改其他插件的注册表。
+
+LensUI 使用 TabooLib 的 Kether 解释器，不加载其原生计分板模块。`scoreboard` 不可用；需要计分板等外部功能时，通过 `emit` 交给业务插件。

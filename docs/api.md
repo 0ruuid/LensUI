@@ -33,7 +33,7 @@
 
 ```kotlin
 dependencies {
-    compileOnly(files("libs/LensUI-0.15.1.jar"))
+    compileOnly(files("libs/LensUI-0.16.0.jar"))
 }
 ```
 

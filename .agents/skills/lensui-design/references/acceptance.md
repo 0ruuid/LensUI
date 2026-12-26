@@ -3,8 +3,8 @@
 ## 开始前
 
 - 只有用户允许本次启动时才运行。遵循目标工作区规则及项目的 Calcite 启动脚本。按环境确认测试根、项目子目录、依赖只读位置、真实路径和符号链接；要求外盘时必须确认独立外置挂载。独立指定 `CALCITE_HOME`、`HOME`、`TMPDIR`、`TMP`、`TEMP`、`XDG_CACHE_HOME`、`-Duser.home`、`-Djava.io.tmpdir`，所有实例、缓存、截图、日志都在该项目指定的隔离测试目录。任一条件无法确认就停止，不回退系统目录。只使用已获授权的官方会话，不复制、打印凭据。
-- 核对启动脚本没有硬编码旧 JAR。用隔离、仅回环监听的 Paper 26.2 / Java 25，plugins 只放一个 LensUI 版本。备份旧配置。旧入口的待测界面放 `plugins/LensUI/screens/`，素材放 `plugins/LensUI/art/`；界面包目录或 ZIP 放 `plugins/LensUI/packs/`。
-- 核对 `renderer: auto`。独立部署时将 LensUI 生成的 `LensUI-26.2.zip` 同步到下载地址，在 `server.properties` 使用与 LensUI `pack-id` 一致的 UUID 和该 ZIP 的 SHA-1。集成部署按下方步骤分发 Xerr 联合包。连接后查看插件启用及客户端资源加载日志，检查 Shader 错误、缺失字形和旧包命中。[Xerr 集成验收](#xerr-集成验收)
+- 核对启动脚本没有硬编码旧 JAR。用隔离、仅回环监听的同版本 Paper 与客户端（1.21.11 用 Java 21，26.x 用 Java 25），plugins 只放一个 LensUI 版本。备份旧配置。旧入口的待测界面放 `plugins/LensUI/screens/`，素材放 `plugins/LensUI/art/`；界面包目录或 ZIP 放 `plugins/LensUI/packs/`。
+- 核对 `renderer: auto`。独立部署时将 LensUI 生成的 `LensUI-<目标>.zip`（26.1 系列共用 26.1，其他目标用完整游戏版本） 同步到下载地址，在 `server.properties` 使用与 LensUI `pack-id` 一致的 UUID 和该 ZIP 的 SHA-1。集成部署按下方步骤分发 Xerr 联合包。连接后查看插件启用及客户端资源加载日志，检查 Shader 错误、缺失字形和旧包命中。[Xerr 集成验收](#xerr-集成验收)
 
 ## 证据矩阵
 
@@ -54,9 +54,9 @@
 
 ## Xerr 集成验收
 
-1. 在 26.2 启用 `xerr.enabled`，安装提供 `ShaderExtensions` 的 Xerr。LensUI 以 `lensui` 注册已编译的界面资源。更换 档案 素材后执行 `/lensui reload [pack]`（指定包用 `/lensui reload profile`）。资源变化触发重新注册，随后执行 `/xerr pack` 发布新版联合包。
-2. 分发联合包时二选一。**Xerr 自托管**启用 Xerr HTTP 托管及进服推送，留空 `server.properties` 的 `resource-pack`，客户端应用后核对 Xerr 的 `isApplied` 确认。**Paper 登录分发**关闭 Xerr 的 `resource-pack.self-host.send-on-join`，用 `server.properties` 指向 Xerr 发布的联合包地址，填写与 LensUI `pack-id` 一致的 UUID 和 Xerr 的 `publishedSha1("lensui")`，重启服务端并重新进服。HTTP 托管可继续由 Xerr 提供。
-3. 客户端成功应用新版包后，在 `auto` 下打开 `/lensui open profile:main`，确认增强渲染和新版素材。使用旧 SHA-1 的 Paper 登录包或拒绝应用新版包时，核对官方包拒绝打开、允许降级的自定义屏幕进入兼容渲染。启用集成但安装缺少 `ShaderExtensions` 的旧 Xerr 时，核对日志提示及 `auto` 降级。卸载 Xerr 或设置 `xerr.enabled: false` 后，用 LensUI 独立包复测 `auto`。
+1. 在同版本服务端与客户端验证。启用 `renderer: auto` 和 `xerr.enabled`，安装提供 `ShaderExtensions.cameraSceneVersions` 的 Xerr（旧接口只测 26.2）。LensUI 以 `lensui` 注册已编译的界面资源。更换档案素材后执行 `/lensui reload [pack]`（指定包用 `/lensui reload profile`）。资源变化触发重新注册，随后执行 `/xerr pack` 发布新版联合包。
+2. 分发联合包时二选一。**Xerr 自托管**启用 Xerr HTTP 托管及进服推送，留空 `server.properties` 的 `resource-pack`，客户端应用后核对 Xerr 的 `isApplied` 确认。**Paper 登录分发**关闭 Xerr 的 `resource-pack.self-host.send-on-join`，用 `server.properties` 指向 Xerr 发布的联合包地址，填写与 LensUI `pack-id` 一致的 UUID 和 Xerr 的 `publishedSha1("lensui", version)`，重启服务端并重新进服。HTTP 托管可继续由 Xerr 提供。
+3. 移除本地独立包，确认进服能看到 Xerr HUD，打开界面时原 HUD 不穿透，退出后 HUD 恢复。客户端成功应用新版包后，在 `auto` 下打开 `/lensui open profile:main`，确认增强渲染和新版素材。使用旧 SHA-1 的 Paper 登录包或拒绝应用新版包时，核对官方包拒绝打开、允许降级的自定义屏幕进入兼容渲染。启用集成但安装缺少 `ShaderExtensions` 的旧 Xerr 时，核对日志提示及 `auto` 降级。卸载 Xerr 或设置 `xerr.enabled: false` 后，用 LensUI 独立包复测 `auto`。
 
 ## 动画验收
 

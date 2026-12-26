@@ -6,7 +6,7 @@
 
 LensUI 插件在 Paper 上运行界面，玩家无需安装 Mod。AI 只参与制作，不需要在游戏服务器上配置模型或 API 密钥。
 
-**0.15.1** · Paper **26.2** · Java **25** · [GPL-3.0-only](LICENSE)
+**0.16.0** · Paper **1.21.11、26.1.x、26.2、26.3、26.4** · Java **21 / 25** · [GPL-3.0-only](LICENSE)
 
 [用 AI 制作界面](docs/ai-skill.md) · [安装与配置](docs/deployment.md) · [界面包](official/README.md) · [插件 API](docs/api.md) · [组件规范](.agents/skills/lensui-design/references/components.md) · [构建与贡献](CONTRIBUTING.md)
 
@@ -34,8 +34,8 @@ $lensui-design 给我的生存服做一本新手手册。
 
 ## 安装插件并体验官方界面
 
-1. [从源码构建](CONTRIBUTING.md#构建)，把 `build/libs/LensUI-0.15.1.jar` 放入 Paper 的 `plugins/`。首次启动需允许 TabooLib 获取运行依赖。
-2. 启动服务器，等控制台显示 `LensUI ready`。插件会安装三个独立界面包，并生成 **`plugins/LensUI/LensUI-26.2.zip`**。
+1. [从源码构建](CONTRIBUTING.md#构建)，把 `build/libs/LensUI-0.16.0.jar` 放入 Paper 的 `plugins/`。首次启动需允许 TabooLib 获取运行依赖。
+2. 启动服务器，等控制台显示 `LensUI ready`。插件会安装三个独立界面包，并生成 对应版本的资源包（如 `plugins/LensUI/LensUI-26.2.zip`，见[版本表](docs/deployment.md#版本与资源包)）。
 3. 按[资源包部署指南](docs/deployment.md)分发生成的 ZIP。三个官方界面都要求客户端成功应用资源包。已使用 Xerr 的服务器应分发联合包。
 4. 第一人称站稳，关闭其他容器，执行 `/lensui open skills:main`。按住右键或空格平移，滚轮缩放，左键查看节点。按默认键位 F 或 Shift 退出。
 
@@ -79,7 +79,7 @@ $lensui-design 给我的生存服做一本新手手册。
 
 ## 兼容范围
 
-当前实现针对 **Paper 26.2** 的协议和原版客户端着色器，不支持 Folia。Xerr 和 PlaceholderAPI 均为可选依赖。其他修改核心着色器的资源包需要单独验证。LensUI 不提供 HUD、Toast。
+一个插件 JAR，使用与 Paper 同版本的原版客户端。跨协议连接及 Folia 不在本轮支持范围。Xerr 和 PlaceholderAPI 均为可选依赖。其他修改核心着色器的资源包需要单独验证。LensUI 不提供 HUD、Toast。
 
 - [部署、Xerr 集成与排错](docs/deployment.md)
 - [AI Skill 使用指南与提示词示例](docs/ai-skill.md)

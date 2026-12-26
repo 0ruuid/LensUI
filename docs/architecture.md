@@ -15,12 +15,25 @@ LensUI 是一个 Gradle 项目，包含插件、离线工具与测试三个源�
 | `command/` | 命令解析、权限、自动补全与 Bukkit 分发 |
 | `core/` | JSON 组件树、绑定、布局、命中测试、动画、画布与会话状态；不直接调用 Bukkit 或 NMS |
 | `assets/` | 界面包读取、命名空间与依赖校验、字体和贴图编译、资源快照 |
+| `platform/` | 精确的协议与资源目标表；插件启用时绑定各代实体类型、点击与物品包、Tooltip 访问器 |
 | `runtime/` | 玩家连接、输入桥、Display 舞台、模型快照与绘制差异更新 |
 | `integration/` | Paper 登录资源包确认、Xerr 着色器扩展、PlaceholderAPI 适配 |
 | `script/` | TabooLib Kether 的编译、执行和 LensUI 动作 |
 | `official/` | 官方包首次释放、档案数据与隔离的命令演示逻辑 |
 
 [离线工具](../src/authoring/kotlin/com/hiusers/mc/lensui/authoring) 通过 `authoring` 源集访问内部接口。Gradle 运行它们生成 HTML 或检查配置，插件 JAR 不包含这些类。[回归样本](../src/test/fixtures/) 只供测试使用。
+
+## 多版本边界
+
+以 26.2 为编译基线。直接装配 `minecraft-kether`，不引入 Kether 预设附带的计分板 NMS 模块；在 LensUI 的解析入口拒绝 `scoreboard`，不修改共享的动作注册表。仅 `PaperBridge` 处理版本变化的类名和方法名，网络线程不做符号查找。服务端未知版本不猜测兼容性。版本适配不进入 UI Schema、业务 API 或界面包。
+
+`ShaderCompiler` 将内嵌基础包编译为当前目标：1.21.11 和 26.1 使用分离的文本入口，26.2 直接使用基线，26.3 和 26.4 使用显式位置和 OIT 输出。后两者用独立显示实体的亮度标记区分文字与背景，保留本地指针、裁剪和面板反馈。资源编译仍发生在发布之前；局部重载复用同目标的基础快照。
+
+### Xerr 接入
+
+`XerrShaderApi` 通过公开 API 查询完整相机场景版本组，LensUI 比对协议组后才登记，不按插件版本号猜测功能。只注册当前目标；26.1 的三个补丁版本必须一次提交。单个服务器不会将同一份 GLSL 复制到其他协议目标。旧 API 保留 26.2 路径。缺少 API 或组不匹配时，自动模式不信任独立包回执。
+
+Xerr 保留文本与 GUI 入口、TAB 和 HUD 逻辑；LensUI 贡献资源、场景谓词和函数体。26.3/26.4 通过公开场景通道传递指针、裁剪和面板信息，并由 Xerr 完成透明度和雾效处理。无需向 Xerr 注册界面业务或在 UI JSON 中指定版本。
 
 ## 从界面包到屏幕
 
