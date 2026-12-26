@@ -7,7 +7,7 @@ import kotlin.test.*
 class ShaderMatrixTest {
     @Test fun exactTargetsOnly() {
         for (patch in listOf("26.1", "26.1.1", "26.1.2")) assertEquals(MinecraftTarget.V261, MinecraftTarget.resolve(patch))
-        for (other in listOf("1.21.10", "26.1.3", "26.4-pre1", "26.5", "26.10")) {
+        for (other in listOf("1.21.5", "1.21.6", "1.21.7", "26.1.3", "26.4-pre1", "26.5", "26.10")) {
             assertFailsWith<IllegalStateException> { MinecraftTarget.resolve(other) }
         }
     }
@@ -23,6 +23,9 @@ class ShaderMatrixTest {
     }
 
     @Test fun splitText() {
+        assertEquals(MinecraftTarget.V12109, MinecraftTarget.resolve("1.21.10"))
+        assertTrue(MinecraftTarget.V12108.acceptsSceneGroup(listOf("1.21.7", "1.21.8")))
+        MinecraftTarget.values().filter { it.legacyClock }.forEach(::verify)
         verify(MinecraftTarget.V12111)
         verify(MinecraftTarget.V261)
     }
@@ -69,6 +72,23 @@ class ShaderMatrixTest {
                 assertContains(model, "#if defined(PER_FACE_LIGHTING) || !defined(NO_CARDINAL_LIGHTING)")
             }
             assertContains(assets.getValue(core + "text.fsh").decodeToString(), "executeAlphaOnlyPhase")
+        }
+        if (target.legacyClock) {
+            val helper = contribution.files.getValue("assets/lensui/shaders/include/scene.glsl").decodeToString()
+            assertContains(helper,"GameTime")
+            assertFalse("CameraOffset" in helper || "CameraBlockPos" in helper)
+            val sources = assets.filterKeys { "/shaders/" in it }.values.joinToString { it.decodeToString() }
+            assertFalse("CameraOffset" in sources || "CameraBlockPos" in sources)
+            if (target == MinecraftTarget.V12104) {
+                assertFalse("globals.glsl" in sources || "dynamictransforms.glsl" in sources)
+                for (name in listOf("rendertype_gui","rendertype_text","rendertype_text_intensity")) {
+                    val program = core + "$name.json"
+                    assertFalse(program in contribution.files)
+                    val json = assets.getValue(program).decodeToString()
+                    assertContains(json,"GameTime")
+                    assertContains(json,"ScreenSize")
+                }
+            }
         }
         val extension = File("build/verification/scene/${target.version}")
         for ((name, bytes) in contribution.files) extension.resolve(name).apply { parentFile.mkdirs(); writeBytes(bytes) }

@@ -24,10 +24,14 @@ class ClientPackTest {
                 assertEquals(1, names.count { it.endsWith(".ttf") })
                 assertFalse(names.any { it.startsWith("assets/") && "/shaders/" in it })
                 val meta = JsonParser.parseString(zip.getInputStream(zip.getEntry("pack.mcmeta")).reader().readText()).asJsonObject
+                val pack = meta.getAsJsonObject("pack")
+                assertEquals(46, pack["pack_format"].asInt)
+                assertEquals(listOf(46,104),pack["supported_formats"].asJsonArray.map { it.asInt })
                 val entries = meta["overlays"].asJsonObject["entries"].asJsonArray.map { it.asJsonObject }
                 assertEquals(targets.size, entries.size)
                 for (target in targets) {
                     val entry = entries.single { it["directory"].asString == target.overlay }
+                    assertEquals(listOf(target.major,target.major),entry["formats"].asJsonArray.map { it.asInt })
                     for (key in listOf("min_format", "max_format")) {
                         assertEquals(listOf(target.major, target.minor), entry[key].asJsonArray.map { it.asInt })
                     }
