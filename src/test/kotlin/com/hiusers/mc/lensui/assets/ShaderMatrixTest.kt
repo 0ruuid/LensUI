@@ -5,9 +5,30 @@ import java.io.File
 import kotlin.test.*
 
 class ShaderMatrixTest {
+    @Test fun legacyProtocolsAreContiguousButPatchGroupsStayExact() {
+        val versions = listOf("1.20.1","1.20.2","1.20.4","1.20.6","1.21.1","1.21.3","1.21.4","1.21.5","1.21.6","1.21.7")
+        for ((index,version) in versions.withIndex()) {
+            val target = MinecraftTarget.resolve(version)
+            assertEquals(763 + index,target.protocol)
+            assertEquals(target,MinecraftTarget.fromProtocol(763 + index))
+            assertTrue(target.acceptsSceneGroup(listOf(target.version) + target.patches))
+        }
+        assertFalse(MinecraftTarget.V12003.acceptsSceneGroup(listOf("1.20.4")))
+        assertFalse(MinecraftTarget.V12100.acceptsSceneGroup(listOf("1.21","1.21.2")))
+    }
+
+    @Test fun fixedPipelineUsesProjectionAndFragmentViewport() {
+        val art = Art(emptyMap()).apply { base(File("pack")); compileShaders(MinecraftTarget.V12105) }
+        val shaders = art.baseSnapshot()
+        val folder = "assets/lensui/shaders/include/"
+        assertContains(shaders.getValue(folder + "stage.glsl").decodeToString(), "projection[1][1] / projection[0][0]")
+        assertContains(shaders.getValue(folder + "clip_test.glsl").decodeToString(), "noperspective in vec2 lensWindow")
+        assertFalse(shaders.keys.any { it.startsWith("assets/minecraft/shaders/core/") && it.endsWith(".json") })
+    }
+
     @Test fun exactTargetsOnly() {
         for (patch in listOf("26.1", "26.1.1", "26.1.2")) assertEquals(MinecraftTarget.V261, MinecraftTarget.resolve(patch))
-        for (other in listOf("1.21.5", "1.21.6", "1.21.7", "26.1.3", "26.4-pre1", "26.5", "26.10")) {
+        for (other in listOf("1.20", "1.20.7", "1.21.12", "26.1.3", "26.4-pre1", "26.5", "26.10")) {
             assertFailsWith<IllegalStateException> { MinecraftTarget.resolve(other) }
         }
     }
@@ -89,6 +110,25 @@ class ShaderMatrixTest {
                     assertContains(json,"ScreenSize")
                 }
             }
+        }
+        if (target.separateText) {
+            // Extra space belongs below the last tooltip row, not above the first.
+            val trim = if (target.protocol < 768) "vec4(2.,9.,1.,8.)" else "vec4(2.,8.,1.,8.)"
+            for (suffix in listOf("", "_see_through")) {
+                val fragment = core + "rendertype_text_background$suffix.fsh"
+                assertContains(assets.getValue(fragment).decodeToString(), trim)
+                assertContentEquals(assets.getValue(fragment), contribution.files.getValue(fragment))
+            }
+        }
+        if (target.flatPrograms) {
+            for (pass in listOf("rendertype_entity_translucent_cull","rendertype_item_entity_translucent_cull","position_tex")) {
+                val vertex = assets.getValue(core + "$pass.vsh").decodeToString()
+                assertContains(vertex, "lensStage()")
+                assertFalse("<lensui:" in vertex || "<minecraft:" in vertex)
+                assertContains(assets.getValue(core + "$pass.json").decodeToString(), "GameTime")
+            }
+            val normal = assets.getValue(core + "rendertype_text.vsh").decodeToString()
+            assertEquals(target.inverseView,"IViewRotMat * Position" in normal)
         }
         val extension = File("build/verification/scene/${target.version}")
         for ((name, bytes) in contribution.files) extension.resolve(name).apply { parentFile.mkdirs(); writeBytes(bytes) }

@@ -244,7 +244,7 @@ class PackageIntegrationTest {
         ZipFile(root.resolve(PACK_FILE)).use { zip ->
             val prefix = target.overlay + "/"
             val effective = zip.entries().asSequence().map { it.name }
-                .filter { it.startsWith("assets/") || it.startsWith(prefix) }.map { it.removePrefix(prefix) }.toSet()
+                .filter { it.startsWith("assets/lensui/") || it.startsWith(prefix) }.map { it.removePrefix(prefix) }.toSet()
             assertEquals(setOf(core + "text.vsh", core + "text.fsh", core + "gui.vsh"), effective - contribution.files.keys)
             for ((path, bytes) in contribution.files) {
                 val entry = assertNotNull(zip.getEntry(path) ?: zip.getEntry(prefix + path))

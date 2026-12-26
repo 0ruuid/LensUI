@@ -103,6 +103,10 @@ class ShaderExtensionTest {
 
     @Test fun `server proof needs the same negotiated UUID and Xerr publication hash`() {
         val offered = ServerPackIdentity(UUID.randomUUID(), "a".repeat(40))
+        assertTrue(offered.matchesPublished("A".repeat(40)))
+        assertFalse(offered.matchesPublished(null))
+        assertFalse(offered.matchesPublished("b".repeat(40)))
+        assertFalse(offered.copy(sha1 = "").matchesPublished(""))
         assertTrue(offered.matches(offered.copy(sha1 = "A".repeat(40)), offered.sha1))
         assertFalse(offered.matches(offered, null))
         assertFalse(offered.matches(offered, "b".repeat(40)))
