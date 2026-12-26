@@ -1,6 +1,7 @@
 package com.hiusers.mc.lensui.assets
 
 import com.hiusers.mc.lensui.core.*
+import com.hiusers.mc.lensui.platform.MinecraftTarget
 import java.io.File
 import java.net.URL
 import java.nio.file.Files
@@ -19,7 +20,11 @@ internal data class ScreenBundle(
 }
 
 /** File I/O, strict JSON parsing, raster work and ZIP compression. No Bukkit calls on this path. */
-internal class ScreenLoader(private val root: File, private val base: URL) {
+internal class ScreenLoader(
+    private val root: File,
+    private val base: URL,
+    private val targetVersion: MinecraftTarget = MinecraftTarget.V262,
+) {
     private val cache = ArtCache()
 
     fun prepare(previous: ScreenBundle? = null, target: String? = null): PreparedScreens {
@@ -33,13 +38,14 @@ internal class ScreenLoader(private val root: File, private val base: URL) {
         val (trees, art) = catalog
         val baseAssets = if (target == null) {
             art.base(base.openStream())
+            art.compileShaders(targetVersion)
             art.baseSnapshot()
         } else requireNotNull(previous).baseAssets.also(art::base)
 
-        val compiled = art.shaderContribution()
+        val compiled = art.shaderContribution(targetVersion)
         val contribution = previous?.shaderContribution?.takeIf(compiled::sameContent) ?: compiled
         val affected = affectedScreens(previous, packages, legacy, target)
-        return PreparedScreens(trees, art, art.stage(root.resolve(PACK_FILE)), packages, legacy, baseAssets,
+        return PreparedScreens(trees, art, art.stage(root.resolve(targetVersion.packFile)), packages, legacy, baseAssets,
             affected, contribution, previous?.sha1)
     }
 

@@ -14,7 +14,7 @@ import java.util.Optional
 internal object ScreenQuestService : QuestService<ScriptContext> by ScriptService {
     private val delegate = ScriptService.registry
     private val blocked = setOf("$", "js", "javascript", "jexl", "jexl3", "calc", "calculate", "invoke",
-        "inline", "function", "eval", "import", "release")
+        "inline", "function", "eval", "import", "release", "scoreboard")
     private val domains = setOf("kether", "lensui")
     private fun checkId(id: String) {
         require(id.substringAfterLast(':').lowercase() !in blocked) { "Not a LensUI Kether action: $id" }

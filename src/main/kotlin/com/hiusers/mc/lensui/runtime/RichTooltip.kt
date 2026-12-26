@@ -1,5 +1,6 @@
 package com.hiusers.mc.lensui.runtime
 
+import com.hiusers.mc.lensui.LensPlugin.bridge
 import com.hiusers.mc.lensui.core.Pointer
 import com.hiusers.mc.lensui.core.pointerTooltipBox
 import com.hiusers.mc.lensui.core.vanillaAdvance
@@ -38,10 +39,10 @@ internal fun prepareRichTooltip(content: List<AdventureComponent>, size: Double,
         if (lines.size > maxLines) break
         val component = PaperAdventure.asVanilla(part)
         val runs = mutableListOf<Pair<Style, String>>()
-        component.visit(StyledContentConsumer<Void> { style, text ->
+        bridge.visitStyled(component, StyledContentConsumer<Void> { style, text ->
             runs += style to text
             Optional.empty()
-        }, Style.EMPTY)
+        })
         val width = runs.sumOf { (style, text) -> text.codePoints().toArray().sumOf { advance(it, style) } }
         if (width <= maxWidth && runs.none { '\n' in it.second }) {
             lines += component to width

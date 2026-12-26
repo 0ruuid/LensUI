@@ -5,6 +5,7 @@ import io.papermc.paper.connection.PlayerConfigurationConnection
 import net.kyori.adventure.resource.ResourcePackCallback
 import net.kyori.adventure.resource.ResourcePackStatus
 import net.minecraft.network.Connection
+import net.minecraft.server.network.ServerCommonPacketListenerImpl
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl
 import net.minecraft.server.network.config.ServerResourcePackConfigurationTask
 import org.bukkit.Bukkit
@@ -56,7 +57,10 @@ internal class ServerPackConfirmation(private val id: UUID, private val logger: 
     private var enabled = true
     private var warned = false
     private val packetListener by lazy {
-        PaperCommonConnection::class.java.getDeclaredField("packetListener").apply { isAccessible = true }
+        // Paper 1.21.11 calls this field handle; 26.x calls it packetListener.
+        PaperCommonConnection::class.java.declaredFields.single {
+            it.type == ServerCommonPacketListenerImpl::class.java && !java.lang.reflect.Modifier.isStatic(it.modifiers)
+        }.apply { isAccessible = true }
     }
 
     fun advertised(): ServerPackIdentity? = Bukkit.getServer().serverResourcePack?.takeIf { it.id == id }
@@ -70,7 +74,7 @@ internal class ServerPackConfirmation(private val id: UUID, private val logger: 
         val callback = ResourcePackCallback { received, status, _ ->
             if (!Bukkit.isPrimaryThread() || !enabled || received != offered.id) return@ResourcePackCallback
             val source = reference.get() ?: return@ResourcePackCallback
-            // On Paper 26.2 the common listener checks the thread and dispatches the callback
+            // The common listener checks the thread and dispatches the callback
             // before the configuration listener finishes its server resource-pack task.
             if (status == ResourcePackStatus.SUCCESSFULLY_LOADED &&
                 source.currentTask?.type() == ServerResourcePackConfigurationTask.TYPE && offered == advertised()) {
@@ -95,7 +99,7 @@ internal class ServerPackConfirmation(private val id: UUID, private val logger: 
     private fun configurationListener(connection: PlayerConfigurationConnection): ServerConfigurationPacketListenerImpl? = try {
         packetListener.get(connection) as? ServerConfigurationPacketListenerImpl
     } catch (failure: Exception) {
-        if (!warned) logger.log(Level.WARNING, "LensUI · 无法跟踪 Paper 26.2 的登录资源包确认。", failure)
+        if (!warned) logger.log(Level.WARNING, "LensUI · 无法跟踪 Paper 的登录资源包确认。", failure)
         warned = true
         null
     }

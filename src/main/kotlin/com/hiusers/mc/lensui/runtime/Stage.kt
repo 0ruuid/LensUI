@@ -1,5 +1,6 @@
 package com.hiusers.mc.lensui.runtime
 
+import com.hiusers.mc.lensui.LensPlugin.bridge
 import com.hiusers.mc.lensui.core.*
 import com.hiusers.mc.lensui.assets.*
 import com.mojang.math.Transformation
@@ -39,7 +40,7 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, val local: 
     private val unit = STAGE_UNIT * scale
     // Text background alpha 170..250 carries local hover scale without disturbing layer depth.
     private val hoverMarker = 170 + ((scale - 0.5) * 100 + 0.5).toInt()
-    private val camera = Display.TextDisplay(EntityTypes.TEXT_DISPLAY, level)
+    private val camera = Display.TextDisplay(bridge.text, level)
     private val actors = mutableMapOf<String, Entity>()
     private val previous = mutableMapOf<String, Any>()
     private val frame = mutableListOf<Packet<in ClientGamePacketListener>>()
@@ -134,7 +135,7 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, val local: 
         val prior = previous.put(key,state) as? Figure
         if (prior == state) return
         val existing = actors[key] as Mannequin?
-        val figure = existing ?: Mannequin(EntityTypes.MANNEQUIN, level)
+        val figure = existing ?: Mannequin(bridge.mannequin, level)
         val moved = prior?.box != box || prior.depth != depth
         val changed = prior?.look != look || prior.chest != chest
         if (existing == null) {
@@ -234,7 +235,7 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, val local: 
     fun itemTooltip(snapshot: StackSnapshot): List<net.kyori.adventure.text.Component> {
         val player = owner.bukkitEntity
         val context = io.papermc.paper.inventory.tooltip.TooltipContext.create(false, player.gameMode == org.bukkit.GameMode.CREATIVE)
-        return org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(snapshot.stack.copy()).computeTooltipLines(context, player)
+        return bridge.copyForTooltip(snapshot.stack).computeTooltipLines(context, player)
     }
 
     fun caret(box: Rect, depth: Double, alpha: Double, shown: Boolean) {
@@ -250,7 +251,10 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, val local: 
     }
 
     // Values 247..249 carry bitmap clipping; never generate them for ordinary glyphs.
-    private fun textOpacity() = if(opacity>=1.0) 255 else (opacity*246).toInt().coerceAtLeast(4)
+    private fun textOpacity(): Int {
+        val alpha = if (opacity >= 1.0) 255 else (opacity * 246).toInt().coerceAtLeast(4)
+        return if (bridge.target.oit && alpha == 166) 165 else alpha
+    }
 
     fun image(key: String, box: Rect, clip: Rect, piece: Piece, depth: Double) {
         // BitmapProvider measures the rightmost non-transparent column, not the full image.
@@ -274,10 +278,15 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, val local: 
             return
         }
         val existing = actors[key] as Display.TextDisplay?
-        val e = existing ?: Display.TextDisplay(EntityTypes.TEXT_DISPLAY, level).apply {
+        val e = existing ?: Display.TextDisplay(bridge.text, level).apply {
             snapTo(this@Stage.origin, 180f, 0f)
             setBrightnessOverride(Brightness.FULL_BRIGHT)
             entityData.set(Display.TextDisplay.DATA_LINE_WIDTH_ID, 2048)
+        }
+        // 26.3+ draws backgrounds and glyphs through the same program. Mark only
+        // private blank displays; real text must keep its original light values.
+        if (local && bridge.target.oit) {
+            e.setBrightnessOverride(if (g.background != 0 && g.component == null) Brightness(7, 7) else Brightness.FULL_BRIGHT)
         }
         val pixel = g.z * unit
         // Vanilla centers a line at +1 glyph pixel and its background at +0.5.
@@ -318,7 +327,7 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, val local: 
         val prior = previous.put(key, state) as? Item
         if (prior==state) return
         val existing=actors[key] as Display.ItemDisplay?
-        val e=existing ?: Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level).apply {
+        val e = existing ?: Display.ItemDisplay(bridge.item, level).apply {
             snapTo(this@Stage.origin, 180f, 0f)
             setBrightnessOverride(Brightness.FULL_BRIGHT)
             setItemTransform(ItemDisplayContext.GUI)

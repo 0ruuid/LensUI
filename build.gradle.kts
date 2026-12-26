@@ -12,7 +12,9 @@ version = file("src/main/resources/lens-version.txt").readText().trim()
 
 taboolib {
     generateDescriptor.set(false) // Declare Paper-only support, commands and permissions in plugin.yml.
-    env { install(Bukkit, Basic, BukkitUtil, Kether) }
+    // BukkitUtil already includes chat and i18n. The Kether convenience bundle
+    // also installs the version-gated scoreboard NMS stack, which LensUI doesn't use.
+    env { install(Bukkit, Basic, BukkitUtil, "minecraft-kether") }
     version { taboolib = "6.5.0-79ce4d8" }
 }
 
@@ -50,6 +52,7 @@ tasks.compileKotlin { doFirst { require(server.isFile) { "Set -PpaperHome to a b
 tasks.test {
     useJUnitPlatform()
     inputs.dir("src/test/fixtures")
+    outputs.dirs(layout.buildDirectory.dir("verification/scene"), layout.buildDirectory.dir("verification/shaders"))
     inputs.dir("pack")
     inputs.file(".agents/skills/lensui-design/assets/patterns.json")
 }
@@ -200,6 +203,7 @@ val verifyLensDistribution by tasks.registering {
             val modules = bytes("META-INF/taboolib/manifest.properties").decodeToString()
                 .lineSequence().first { it.startsWith("modules=") }.substringAfter('=').split(',')
             check("minecraft-kether" in modules && "bukkit-util" in modules)
+            check(modules.none { it.startsWith("bukkit-nms") }) { "LensUI owns its Paper adapter" }
             check(modules.none { it.startsWith("script-") }) { "LensUI only supports Kether" }
             check(jar.entries().asSequence().none { it.name.startsWith("com/hiusers/xerr/") }) { "Xerr API must be supplied by Xerr" }
             val classes = jar.entries().asSequence().map { it.name }.filter { it.startsWith("com/hiusers/mc/lensui/") && it.endsWith(".class") }

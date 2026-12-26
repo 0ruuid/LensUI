@@ -1,6 +1,7 @@
 package com.hiusers.mc.lensui.runtime
 
 import com.hiusers.mc.lensui.integration.placeholders
+import com.hiusers.mc.lensui.LensPlugin.bridge
 import com.hiusers.mc.lensui.core.*
 import com.hiusers.mc.lensui.assets.*
 import com.hiusers.mc.lensui.script.KetherBook
@@ -24,7 +25,6 @@ import net.minecraft.network.protocol.game.*
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
-import net.minecraft.world.InteractionHand
 import net.minecraft.world.inventory.MenuType
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -157,7 +157,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         connection.send(ClientboundSetPlayerInventoryPacket(40,offhand))
     }
 
-    private val bridge = object : ChannelDuplexHandler() {
+    private val channelBridge = object : ChannelDuplexHandler() {
         override fun write(ctx: ChannelHandlerContext, msg: Any, promise: ChannelPromise) {
             // A grant can trigger a full inventory resync while this viewer is in the stage.
             // Replace only their outgoing hand slots; leave server stacks and editor windows intact.
@@ -172,8 +172,8 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                     ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE -> ClientboundGameEventPacket(msg.event,0f)
                     else -> msg
                 }
-                is ClientboundSetEntityMotionPacket -> if (msg.id == ownerId)
-                    ClientboundSetEntityMotionPacket(msg.id, net.minecraft.world.phys.Vec3.ZERO) else msg
+                is ClientboundSetEntityMotionPacket -> if (bridge.motionId(msg) == ownerId)
+                    ClientboundSetEntityMotionPacket(ownerId, net.minecraft.world.phys.Vec3.ZERO) else msg
                 is ClientboundContainerSetContentPacket -> if (msg.containerId != 0) msg else
                     ClientboundContainerSetContentPacket(0, msg.stateId, msg.items.mapIndexed { index, item ->
                         when (index) { 45 -> offhand; in 36..44 -> ItemStack.EMPTY; else -> item }
@@ -190,12 +190,13 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         override fun channelRead(ctx: ChannelHandlerContext, msg: Any) {
             if (closed) { ctx.fireChannelRead(msg); return }
             if (local) when (msg) {
-                is ServerboundAcceptTeleportationPacket -> if (msg.id == anchor?.teleportId) return
+                is ServerboundAcceptTeleportationPacket -> if (bridge.teleportId(msg) == anchor?.teleportId) return
                 is ServerboundPlayerCommandPacket -> return
             }
+            if (bridge.isAttack(msg)) return
             val editor = window
             val consume = when (msg) {
-                is ServerboundMovePlayerPacket.Rot, is ServerboundSwingPacket,
+                is ServerboundMovePlayerPacket.Rot,
                 is ServerboundSetCarriedItemPacket, is ServerboundPlayerInputPacket,
                 is ServerboundPlayerActionPacket -> true
                 is ServerboundMovePlayerPacket -> {
@@ -207,9 +208,9 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                 is ServerboundContainerClosePacket -> msg.containerId == editor && editor >= 0
                 is ServerboundRenameItemPacket -> editor >= 0
                 is ServerboundUseItemPacket, is ServerboundUseItemOnPacket -> true
-                is ServerboundAttackPacket, is ServerboundInteractPacket -> return
+                is ServerboundInteractPacket -> return
                 is ServerboundSetCreativeModeSlotPacket -> true
-                else -> false
+                else -> bridge.isSwing(msg)
             }
             if (!consume) ctx.fireChannelRead(msg) else if (!input.offer(msg)) overflow = true
         }
@@ -233,7 +234,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     }
 
     fun open() {
-        pipeline.addBefore("packet_handler", "lensui-$id", bridge)
+        pipeline.addBefore("packet_handler", "lensui-$id", channelBridge)
         masked = true
         updateArm(true)
         maskHands()
@@ -290,8 +291,8 @@ internal class ScreenSession(private val player: Player, override val screenId: 
             }
             // Release client-side prediction even though no real use/break is performed.
             val sequence = when (msg) {
-                is ServerboundUseItemPacket -> msg.sequence
-                is ServerboundUseItemOnPacket -> msg.sequence
+                is ServerboundUseItemPacket -> bridge.sequence(msg)
+                is ServerboundUseItemOnPacket -> bridge.sequence(msg)
                 is ServerboundPlayerActionPacket -> msg.sequence
                 else -> 0
             }
@@ -324,8 +325,8 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                         moved = true
                     }
                 }
-                is ServerboundUseItemPacket -> if (msg.hand == InteractionHand.OFF_HAND && !offhand.isEmpty) {
-                    pointer.absolute(msg.yRot,msg.xRot)
+                is ServerboundUseItemPacket -> if (bridge.offhand(msg) && !offhand.isEmpty) {
+                    pointer.absolute(bridge.yaw(msg), bridge.pitch(msg))
                     if (view.state.pan(PanSource.USE,true)) { dirty = true; lastActivity = age }
                 }
                 is ServerboundPlayerInputPacket -> {
@@ -366,7 +367,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                     if (!local) maskHands()
                     dirty = true
                 }
-                is ServerboundSwingPacket -> if (msg.hand == InteractionHand.MAIN_HAND && age - lastClick >= 3) {
+                else -> if (bridge.mainHandClick(msg) && age - lastClick >= 3) {
                     lastActivity = age
                     lastClick = age
                     dirty = true
@@ -539,7 +540,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                 log.log(java.util.logging.Level.WARNING, "LensUI $screenId could not clean up $name", failure)
             }
         }
-        cleanupStep("input bridge") { if (pipeline.context(bridge) != null) pipeline.remove(bridge) }
+        cleanupStep("input bridge") { if (pipeline.context(channelBridge) != null) pipeline.remove(channelBridge) }
         cleanupStep("sources") { sources.close() }
         cleanupStep("scripts") { scripts.cancel(dispose=true) }
         val online = player.isOnline

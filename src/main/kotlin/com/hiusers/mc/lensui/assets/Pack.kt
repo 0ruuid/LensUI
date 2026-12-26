@@ -1,6 +1,7 @@
 package com.hiusers.mc.lensui.assets
 
 import com.hiusers.mc.lensui.core.*
+import com.hiusers.mc.lensui.platform.MinecraftTarget
 import java.awt.Font
 import java.security.MessageDigest
 import java.util.HexFormat
@@ -223,7 +224,8 @@ internal class Art(files: Map<String, ByteArray>, cache: ArtCache = ArtCache()) 
 
     fun baseSnapshot(): Map<String, ByteArray> = assets.filterKeys { it !in artworkPaths }
 
-    fun shaderContribution() = ShaderContribution.from(assets)
+    fun compileShaders(target: MinecraftTarget) = ShaderCompiler(target).compile(assets)
+    fun shaderContribution(target: MinecraftTarget = MinecraftTarget.V262) = ShaderContribution.from(assets, target)
 
     fun publish(out: File): Boolean = stage(out).use { it.commit() }
 

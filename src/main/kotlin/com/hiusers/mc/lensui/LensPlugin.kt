@@ -6,6 +6,8 @@ import com.hiusers.mc.lensui.integration.*
 import com.hiusers.mc.lensui.official.OfficialPacks
 import com.hiusers.mc.lensui.official.OfficialScreens
 import com.hiusers.mc.lensui.core.SessionTimeout
+import com.hiusers.mc.lensui.platform.MinecraftTarget
+import com.hiusers.mc.lensui.platform.PaperBridge
 import com.hiusers.mc.lensui.script.KetherBook
 import com.hiusers.mc.lensui.runtime.*
 import io.papermc.paper.event.connection.configuration.PlayerConnectionInitialConfigureEvent
@@ -37,6 +39,8 @@ import java.util.concurrent.CompletionException
 import java.util.logging.Level
 
 internal object LensPlugin : Plugin(), Listener {
+    lateinit var bridge: PaperBridge
+        private set
     private lateinit var workers: ThreadPoolExecutor
     @Volatile private var accepting = false
     private val sessions = mutableMapOf<UUID, ScreenSession>()
@@ -62,7 +66,8 @@ internal object LensPlugin : Plugin(), Listener {
 
     override fun onEnable() {
         host = Bukkit.getPluginManager().getPlugin("LensUI") as JavaPlugin
-        check(Bukkit.getMinecraftVersion() == "26.2") { "LensUI ${host.pluginMeta.version} requires Paper 26.2" }
+        bridge = PaperBridge(MinecraftTarget.resolve(Bukkit.getMinecraftVersion()))
+        host.logger.info("LensUI · Paper ${Bukkit.getMinecraftVersion()}, protocol ${bridge.target.protocol}, pack ${bridge.target.packFile}")
         if (host.dataFolder.resolve("screen.yml").exists() || host.dataFolder.resolve("screens").listFiles().orEmpty().any { it.extension == "yml" }) {
             host.logger.warning("LensUI ${host.pluginMeta.version} 仅加载 JSON 界面，原有 YAML 界面已保留但不再读取。请备份后迁移。")
         }
@@ -78,7 +83,7 @@ internal object LensPlugin : Plugin(), Listener {
         shaderRegistration = ShaderRegistration(host.logger)
         xerrEnabled = host.config.getBoolean("xerr.enabled", true)
         integration = findXerr(xerrEnabled)
-        loader = ScreenLoader(host.dataFolder, requireNotNull(host.javaClass.classLoader.getResource(PACK_FILE)))
+        loader = ScreenLoader(host.dataFolder, requireNotNull(host.javaClass.classLoader.getResource(PACK_FILE)), bridge.target)
         active = loader.prepare().use { install(it, integration.api) }
         reportPack(active.bundle)
         workers = ThreadPoolExecutor(4,4,30,TimeUnit.SECONDS,ArrayBlockingQueue(128),
@@ -208,14 +213,16 @@ internal object LensPlugin : Plugin(), Listener {
 
     private fun findXerr(enabled: Boolean): XerrIntegration {
         val provider = if (enabled) Bukkit.getPluginManager().getPlugin("Xerr") else null
-        val api = provider?.takeIf { it.isEnabled }?.let {
+        val api = provider?.takeIf { it.isEnabled }?.let { xerr ->
             try {
-                XerrShaderApi.bind(host, it)
+                XerrShaderApi.bind(host, xerr, bridge.target).also {
+                    host.logger.info("LensUI · Xerr ${xerr.pluginMeta.version} ShaderExtensions · ${bridge.target.version}")
+                }
             } catch (failure: Exception) {
-                host.logger.warning("LensUI · Xerr ${it.pluginMeta.version} 未提供兼容的 ShaderExtensions API：${failure.message}")
+                host.logger.warning("LensUI · Xerr ${xerr.pluginMeta.version} 未提供兼容的 ShaderExtensions API：${failure.message}")
                 null
             } catch (failure: LinkageError) {
-                host.logger.warning("LensUI · Xerr ${it.pluginMeta.version} 的 ShaderExtensions API 无法加载：${failure.message}")
+                host.logger.warning("LensUI · Xerr ${xerr.pluginMeta.version} 的 ShaderExtensions API 无法加载：${failure.message}")
                 null
             }
         }
@@ -223,7 +230,7 @@ internal object LensPlugin : Plugin(), Listener {
     }
 
     private fun reportPack(bundle: ScreenBundle) {
-        if (bundle.packChanged) host.logger.info("LensUI · 已生成独立包 $PACK_FILE，SHA-1=${bundle.sha1}")
+        if (bundle.packChanged) host.logger.info("LensUI · 已生成独立包 ${bridge.target.packFile}，SHA-1=${bundle.sha1}")
         if (renderer != "auto") return
         val advertised = confirmation.advertised() ?: return
         val expected = expectedPackSha1() ?: return
