@@ -47,7 +47,7 @@
 | 两种安装形态 | 在隔离副本中分别用 `packs/profile/` 和 `packs/profile.zip` 测试，不能并存。执行 `/lensui reload profile`、`/lensui packs`、`/lensui open profile:main`。 |
 | 交互 | 核对角色档案的真实装备和悬停信息。天赋和技能树的演示操作不应写入实际背包或属性。 |
 | 重载失败与旧入口 | 在隔离副本分别放入重名目录和 ZIP、坏 manifest、同名不同类型素材、版本不符或缺失的依赖、未声明的跨包引用。尝试重载，核对旧界面仍可打开、客户端 ZIP 的 SHA-1 保留，日志指出失败原因。复测具名屏幕入口。 |
-| 权限与导出 | 用无 `lensui.reload` 的玩家检查管理指令拒绝执行，有 `lensui.open` 仍可打开。用管理账号执行 `/lensui export profile`，检查 `exports/profile.zip` 的根 manifest 与素材目录，将导出 ZIP 复制到隔离服的 `packs/` 后重新加载。 |
+| 权限与导出 | 用无 `lensui.reload` 的玩家检查管理指令拒绝执行，有 `lensui.open` 仍可打开。用管理账号执行 `/lensui export profile`，检查 `exports/profile.zip` 的根 manifest 与素材目录，将导出 ZIP 复制到独立测试实例的 `packs/` 后重新加载。 |
 | Xerr 接口集成 | 按下方步骤验证注册、重新发布、客户端确认和兼容降级。[Xerr 集成验收](#xerr-集成验收) |
 
 增强模式瞄准：`yaw=(x−240)/localSensitivity`，`pitch=(y−135)/localSensitivity`，未配置时为 10；用逻辑坐标，不把窗口像素直接当作 480×270。若使用 Calcite，先从本项目脚本确认支持的命令。截图前等待包应用及切页稳定，不把纯离线动作模拟写成真实网络结果。
@@ -56,7 +56,7 @@
 
 ## ViaVersion / ViaBackwards 验收
 
-在隔离服以 `renderer: auto` 分别测试新客户端进旧服、旧客户端进新服。不要预装资源包或以 `local` 跳过回执。记录平台与服务端版本、ViaVersion 玩家协议、`/lensui stats` 对应的客户端版本组和发包 SHA-1。确认没有资源回退、粉色方块或边缘漏景。按住右键拖动画布，松开后移动指针，检查画布停止移动；点击重抽并核对卡片与次数。关闭界面后确认会话数为零。拒绝资源包后再试一次，官方界面不得打开。
+在独立测试环境中设置 `renderer: auto`，分别验证新版客户端连接旧版服务端、旧版客户端连接新版服务端。不要预装资源包或以 `local` 跳过回执。记录平台与服务端版本、ViaVersion 玩家协议、`/lensui stats` 对应的客户端版本组和发包 SHA-1。确认没有资源回退、粉色方块或边缘漏景。按住右键拖动画布，松开后移动指针，检查画布停止移动；点击重抽并核对卡片与次数。关闭界面后确认会话数为零。拒绝资源包后再试一次，官方界面不得打开。
 
 ## Xerr 集成验收
 

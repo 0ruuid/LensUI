@@ -1,35 +1,11 @@
-# 接入业务插件
+# 插件 API
 
-[返回 README](../README.md) · [API 入口](../api/src/main/kotlin/com/hiusers/mc/lensui/LensUI.kt) · [会话接口](../api/src/main/kotlin/com/hiusers/mc/lensui/LensSession.kt)
-
-## 可选：手写最小界面
-
-通常由 [AI Skill](ai-skill.md) 生成独立界面包。开发插件或排查布局时，也可直接使用一个具名的 JSON 文件。
-
-例如，在 `plugins/LensUI/screens/welcome.json` 中保存：
-
-```json
-{
-  "format": "lensui/v1",
-  "initial": "home",
-  "pages": {
-    "home": {
-      "id": "root",
-      "type": "stack",
-      "children": [
-        { "id": "greeting", "type": "text", "x": 140, "y": 106, "w": 200, "h": 20, "text": "欢迎，${player}" },
-        { "id": "leave", "type": "button", "x": 194, "y": 142, "w": 92, "h": 24, "text": "关闭", "action": "close" }
-      ]
-    }
-  }
-}
-```
-
-执行 `/lensui reload`，重载成功后用 `/lensui open welcome` 打开。需要复用素材或交付给其他服务器时，使用[独立界面包](../.agents/skills/lensui-design/references/packs.md)。
+[首页](../README.md) · [API 源码](../api/src/main/kotlin/com/hiusers/mc/lensui) · [Java 示例](../src/test/consumer/ConsumerCheck.java) · [按需分页](#按需分页) · [交互锁](#异步交互锁)
 
 ## 依赖
 
-执行 `./gradlew :api:jar`，复制 `api/build/libs/lensui-api-0.21.0.jar` 作为编译期依赖，不将 LensUI 或 TabooLib 打进调用方插件。以下示例假设使用 Gradle Kotlin DSL，并已配置 Paper API。
+1. 在 LensUI 仓库执行 `./gradlew :api:jar`。将 `api/build/libs/lensui-api-0.21.0.jar` 复制到调用项目的 `libs/`。
+2. 在 `build.gradle.kts` 中添加编译依赖，在 `plugin.yml` 中声明 `depend: [LensUI]`。
 
 ```kotlin
 dependencies {
@@ -37,9 +13,9 @@ dependencies {
 }
 ```
 
-也可执行 `./gradlew :api:publishToMavenLocal`，使用 `mavenLocal()` 和 `compileOnly("com.hiusers.mc.lensui:lensui-api:0.21.0")`。此命令不发布到公共仓库。0.20.x 调用方应重新编译，特别是对枚举进行穷尽匹配或自行实现接口的代码。
+运行时由 LensUI 提供 API。不要将 API JAR 放入 `plugins/`，也不要把 LensUI 或 TabooLib 打进调用项目。
 
-调用方的 `plugin.yml` 声明 `depend: [LensUI]`。以下函数在玩家所属线程调用（Paper、Spigot 为 Bukkit 主线程，Folia 为该玩家的实体调度器，不能用全局调度器替代），`player` 是已经进入游戏的玩家。
+也可执行 `./gradlew :api:publishToMavenLocal`，通过 `mavenLocal()` 引用 `com.hiusers.mc.lensui:lensui-api:0.21.0`。
 
 ## 打开与关闭
 
@@ -48,49 +24,72 @@ import com.hiusers.mc.lensui.LensUI
 import org.bukkit.entity.Player
 
 fun showProfile(player: Player) {
-    val result = LensUI.tryOpen(player, "profile:main")
-    result.failure?.let { player.sendMessage(it.message) }
+    LensUI.open(player, "profile:main")
 }
 ```
 
-- `tryOpen` 返回包含会话或[失败原因](../api/src/main/kotlin/com/hiusers/mc/lensui/LensOpenResult.kt)的结果；`open` 失败时直接提示玩家并返回 `null`。
-- 对要求增强渲染的界面，`UNSUPPORTED_PROTOCOL` 表示协议未知或未适配；`RESOURCE_PACK_REQUIRED` 表示没有匹配该客户端目标的有效回执。两者都不会创建会话。业务插件无需自行调用 ViaVersion 或选择着色器。
-- `hasScreen(id)` 查询当前目录；`session(player)` 查询活动会话。每位玩家同时只能拥有一个会话。
-- `push`、`replace`、`reset` 和 `back` 操作当前界面的页面栈。`close()` 关闭会话，`onClose` 适合释放调用方资源。
+Paper、Spigot 在主线程调用；Folia 使用玩家的实体调度器。每位玩家同时只能打开一个界面。
+
+| 操作 | 方法 |
+| --- | --- |
+| 检查界面是否存在 | `LensUI.hasScreen(id)` |
+| 打开并自动提示失败原因 | `LensUI.open(player, id)` |
+| 自行处理错误 | `LensUI.tryOpen(player, id)`，读取 `session` 或 [`failure`](../api/src/main/kotlin/com/hiusers/mc/lensui/LensOpenResult.kt) |
+| 查询当前会话 | `LensUI.session(player)` |
+| 新增、替换、重置页面或返回 | `session.push(id)`、`replace(id)`、`reset(id)`、`back()` |
+| 关闭并清理 | `session.close()`；在 `options.onClose` 释放资源 |
 
 ## 接管天赋选择
 
-命令入口有独立的演示逻辑。通过 API 打开界面时，把服务端提供的选项作为本轮的唯一依据。以下示例仅回显选项，不赋予效果。
+通过 API 打开时，使用回调处理选择。以下示例只显示结果。
 
 ```kotlin
-fun showOffers(player: Player) {
-    LensUI.open(player, "augments:main") { options ->
-        options.data("level", player.level)
-        options.data("remaining", 0)
-        options.on("choose") { event ->
-            val id = event.itemId ?: return@on
-            event.player.sendMessage("选择了 $id")
-            event.session.close()
-        }
-        options.on("skip") { it.session.close() }
+LensUI.open(player, "augments:main") { options ->
+    options.data("level", player.level)
+    options.data("remaining", 0)
+    options.on("choose") { event ->
+        val id = event.itemId ?: return@on
+        event.player.sendMessage("选择了 $id")
+        event.session.close()
     }
+    options.on("skip") { it.session.close() }
 }
 ```
 
-`emit:choose` 先派发 [LensActionEvent](../api/src/main/kotlin/com/hiusers/mc/lensui/LensActionEvent.kt)，会话仍开放时再调用已注册的回调。**两种入口只选一个执行写操作**。在服务端重新核验权限、会话、轮次、选项和余额；用业务记录去重。不要信任显示的价格、按钮启用状态或客户端输入。
-
-动态行用稳定的 `id`。非行按钮可以把 `actionContext` 绑定到当前详情版本，以拒绝重新布局期间的过时点击。这个检查不能代替业务授权。
+`emit:choose` 先触发 [LensActionEvent](../api/src/main/kotlin/com/hiusers/mc/lensui/LensActionEvent.kt)，会话仍开放时再调用回调。**只在一个入口执行写操作**。发放奖励前，在服务端核对权限、轮次和选项并去重。
 
 ## 动态数据
 
-- `data` 提供初始字段；`session.update(map)` 适合同时替换列表、余额和状态。显式失效缓存使用 `refresh()` 或 `refresh(key)`。
-- 在玩家所属线程传入 Bukkit `ItemStack` 和 `PlayerProfile`。LensUI 读取快照；后续修改原对象时，需再次更新字段。
-- `source(id, timeoutMillis, supplier)` 的加载函数运行在工作线程。捕获 UUID 等不可变参数，不在后台读取玩家、世界或背包。结果回到玩家所属线程提交。用 `sourceState`、`retry` 和 `reloadSource` 管理可重试失败。
-- 外部异步回调应回到玩家所属线程，并检查会话仍有效、请求仍对应当前业务对象。
+| 场景 | 接口 |
+| --- | --- |
+| 打开时提供数据 | `options.data(key, value)` |
+| 同时更新多个字段 | `session.update(map)` |
+| 刷新全部或指定缓存 | `session.refresh()`、`session.refresh(key)` |
+| 一次性异步加载 | `options.source(id) { … }`，用 `sourceState`、`retry`、`reloadSource` 管理 |
+| 只加载当前窗口 | `options.pagedSource` 或 `pagedSourceAsync` |
+
+Bukkit `ItemStack` 和 `PlayerProfile` 在玩家所属线程传入。LensUI 保存快照，原对象变更后需再次提交。后台查询只使用 UUID 等独立数据，不读取玩家、世界或背包。
+
+## 增量行与会话任务
+
+```kotlin
+session.batch { data ->
+    data.patchRow("products", "diamond", mapOf("stock" to 25))
+    data.removeRow("products", "sold")
+    data.update("balance", 12000)
+}
+session.pageScope.delay(20) { it.refresh("balance") }
+session.scope.async({ service.readBalance(viewerId) }) { session.update("balance", it) }
+```
+
+- **列表**：每行使用稳定的 `id`。`patchRow` 不新增行、不修改 ID。新增或替换使用 `appendRows`、`prependRows`、`upsertRow`、`replaceRows` 或 `clearRows`。
+- **批量更新**：通过参数 `data` 写入。同一批中的整表替换会覆盖此前对该表的行操作。`batch` 不是数据库事务。
+- **任务**：`pageScope` 在离页时取消，`scope` 在会话关闭时取消。外部回调写入前需回到玩家所属线程，确认会话和目标仍有效。
+- **组件**：`session.components["query"].focus()` 聚焦输入框，`scrollTo` 使用逻辑像素。返回时按行 ID 恢复滚动位置。
 
 ## 按需分页
 
-配合[交易所样例](../.agents/skills/lensui-design/assets/auction.json)。将其放入测试服的 `plugins/LensUI/screens/`，使用业务 API 打开，以下代码假设业务服务返回 `LensPage`。单独使用命令不会替你注册数据源，缺失时返回 `MISSING_SOURCE`，不会把预览数据作为真实商品。
+将[交易所样例](../.agents/skills/lensui-design/assets/auction.json)放入 `plugins/LensUI/screens/`，执行 `/lensui reload`。通过以下 API 注册数据源；`auctionService` 由业务插件提供。
 
 ```kotlin
 LensUI.open(player, "auction") { options ->
@@ -105,73 +104,53 @@ LensUI.open(player, "auction") { options ->
             direction = request.direction
         )
     }
-    options.beforeValueChange("amount") { event ->
-        if ((event.newValue?.toIntOrNull() ?: 0) !in 1..64) event.cancel()
-    }
-    options.onActionAsync("buy", LensActionOptions(scope = LensLockScope.ROW)) { intent ->
-        auctionService.buy(intent.playerId, requireNotNull(intent.rowId))
-            .thenApply { receipt -> mapOf("balance" to receipt.balance) }
-    }
 }
 ```
 
-- 同步查询使用 `pagedSource`；已有异步查询使用 `pagedSourceAsync` 返回 `CompletionStage<LensPage>`。两者都从有界工作线程发起。不可在后台读玩家、背包或世界，不调用阻塞式等待。行数据转交后不要再修改。
-- 返回 `LensPage(rows, nextCursor, previousCursor, total, version)`。每行有唯一稳定的标量 `id`；同一查询在业务端按排序键及唯一 ID 稳定排序。游标不透明，边界用 null，允许未知总数。需要反向加载时提供 previousCursor；淘汰首块后缺少回读游标将按无效响应处理。version 是可选的统一快照版本，不是行的版本号。
-- OFFSET 用 request.offset 和 limit；`session.sources["auction"].seek(5000L)` 仅对 OFFSET 有效。控制器还支持 status、next、previous、refresh、retry、cancel。每个列表使用独立源名；不要把客户端排序字符串直接拼到 SQL。
-- Grid 的 `next()` / `previous()` 每次移动一屏，先使用缓存，越过缓存边界才请求下一批。滚动列表的同名调用用于加载相邻批次，不代替 `scrollTo`。分页视口隐藏时不会主动发起请求。
-- 离页保留已完成的空结果和失败目标，返回后可用 `retry()` 重试原游标。取消正在等待防抖或返回结果的查询只发一次 `SOURCE_CANCELLED`，重复取消无效；只有接受了新响应才发 `SOURCE_LOADED`。
-- 首屏、分页、失败与空态绑定详见[分页规范](../.agents/skills/lensui-design/references/pagination.md)。JSON 未指定的策略取默认值；API 传入完整策略时覆盖 JSON。声明的分页列表只能由分页源替换。
+查询函数返回 `LensPage`。若返回 `CompletionStage<LensPage>`，请改用 `pagedSourceAsync`。两者都在工作线程发起。未注册数据源时返回 `MISSING_SOURCE`。
 
-## 增量行与会话任务
+- **游标**：返回 `LensPage(rows, nextCursor, previousCursor, total, version)`。边界游标为 `null`。反向加载需要 `previousCursor`，`version` 表示查询快照版本。
+- **排序**：使用字段白名单，按排序字段和唯一 ID 稳定排序。先提交业务变更，再更新界面。
+- **翻页**：通过 `session.sources["auction"]` 调用 `next()`、`previous()`、`refresh()`、`retry()` 或 `cancel()`。仅 OFFSET 模式支持 `seek(offset)`。
 
-```kotlin
-session.batch { data ->
-    data.patchRow("products", "diamond", mapOf("stock" to 25))
-    data.removeRow("products", "sold")
-    data.update("balance", 12000)
-}
-session.pageScope.delay(20) { it.refresh("balance") }
-session.scope.async({ service.readBalance(viewerId) }) { session.update("balance", it) }
-```
-
-`appendRows`、`prependRows`、`upsertRow`、`replaceRows`、`clearRows` 用于本地列表。patch 不创建缺失 ID，不允许更改 ID。批次内用参数 data 写入，不读未提交结果；一次提交不是数据库事务。整表替换覆盖先前同源的行操作。远程源用 patch 更新已缓存的非查询字段，涉及排序、筛选或结构时从服务端重新查询；先提交业务变更，再更新 UI。
-
-`session.navigation`、`session.data` 是原有常用操作的分组入口。`session.components["query"].focus()` 聚焦输入框，`scrollTo` 使用组件逻辑像素。返回时按稳定行 ID 恢复滚动锚点，不保证已删除商品仍被选中。页面任务离页取消，会话任务关闭取消；退役路径不访问失去线程所有权的玩家。
+[分页配置与状态绑定](../.agents/skills/lensui-design/references/pagination.md) · [分页接口](../api/src/main/kotlin/com/hiusers/mc/lensui/LensPaging.kt)
 
 ## 事件与异步写操作
 
-用 `options.listen(LensEventType.CLICK, LensPhase.BEFORE) { ... }` 或 `session.events.listen(...)`，后者返回可关闭的订阅。事件包含行 ID、只读行快照、字段、组件和指针。BEFORE 阶段同步调用 `cancel()`，AFTER 只作通知。强制清理不可取消。完整语义见[事件规范](../.agents/skills/lensui-design/references/events.md)。
+使用 `options.listen` 或 `session.events.listen` 订阅事件。在 `BEFORE` 阶段调用 `cancel()` 拦截操作。`AFTER` 仅用于通知，强制清理不可取消。
 
-`onActionAsync` 只接收脱离 Bukkit 的 LensIntent，返回异步字段补丁。策略：IGNORE（同会话同动作忙时忽略，默认）、LATEST（只接收最后一次结果）、QUEUE（串行）、PARALLEL（并行）。已经提交的操作不会因关闭屏幕自动回滚。业务层必须设置超时、幂等键、鉴权和库存事务。只选择一个写入入口；不要同时在事件观察者里执行交易。
+下面的购买回调可添加到上方交易所示例中。`ROW` 让不同商品的购买请求相互独立。
 
-## 延伸阅读
+```kotlin
+options.onActionAsync("buy", LensActionOptions(scope = LensLockScope.ROW)) { intent ->
+    auctionService.buy(intent.playerId, requireNotNull(intent.rowId))
+        .thenApply { receipt -> mapOf("balance" to receipt.balance) }
+}
+```
 
-[字段与动态行](../.agents/skills/lensui-design/references/bindings.md) · [物品、皮肤和异步状态](../.agents/skills/lensui-design/references/runtime.md) · [Kether](../.agents/skills/lensui-design/references/kether.md) · [Java 调用样例](../src/test/consumer/ConsumerCheck.java)
+`LensIntent` 提供组件、行和字段快照。详情按钮可绑定 `actionContext` 拒绝过时点击。价格、库存、权限和订单去重仍由服务端校验。
 
 ### 异步交互锁
 
-`onActionAsync(name, handler)` 和按策略注册的写法继续使用 ACTION。需要其他粒度时传入 `LensActionOptions(policy, scope, timeoutMillis, key)`。所有锁仅属于本次会话，不能替代跨玩家的业务事务。
+默认按动作名加锁，重复提交时忽略。所有锁只在当前会话内生效。
 
-| scope | 冲突范围 |
+| `LensLockScope` | 锁定范围 |
 | --- | --- |
-| SESSION | 当前会话中的交互，仍可关闭 |
-| PAGE | 当前页面，其他页面独立 |
-| COMPONENT | 页面和完整组件 ID，包含重复列表中的行路径 |
-| ROW | 页面和稳定行 ID；同页不同列表可能重名时请用 CUSTOM |
-| ACTION | 同一个动作名，默认 |
-| CUSTOM | 业务自定义的字符串键，可跨动作共用 |
+| `ACTION` | 同名动作，默认 |
+| `ROW` | 当前页的同一行 ID |
+| `COMPONENT` | 当前页的完整组件 ID，含行路径 |
+| `PAGE` | 当前页面 |
+| `SESSION` | 当前会话，仍可关闭 |
+| `CUSTOM` | 自定义键，可跨动作共用 |
 
-```kotlin
-val lock = LensActionOptions(
-    scope = LensLockScope.CUSTOM,
-    timeoutMillis = 8_000,
-    key = java.util.function.Function { intent ->
-        "auction:" + requireNotNull(intent.rowId)
-    }
-)
-options.onActionAsync("buy", lock) { intent -> auctionService.purchase(intent) }
-```
+`LensActionPolicy` 支持 `IGNORE`（忽略重复）、`LATEST`（只接收最新结果）、`QUEUE`（串行）和 `PARALLEL`（并行）。
 
-自定义键在玩家所属线程同步计算，必须非空且不超过 128 字符，不能查询数据库。ROW 缺少行 ID、COMPONENT 缺少组件 ID 时拒绝执行并发出 ACTION_FAILED。PARALLEL 不拦截并行请求。超时从提交起算，包含排队，默认 15 秒，可设置 50–300000 毫秒。排队超时不启动；已提交的交易只释放 UI 锁、忽略迟到结果，不会强制取消或退款。关闭页面会丢弃未开始的队列与旧页面回写。
+**超时不代表交易已撤销。** 默认 15 秒，含排队时间，范围为 50 毫秒至 5 分钟。超时释放界面锁并忽略迟到结果，重试前应核对订单状态。
 
-绑定 `action.buy.busy` / `action.buy.failed` 用于动作汇总；列表模板使用 `action.buy.rowBusy` / `action.buy.rowFailed`。SESSION 和 PAGE 另有 `session.busy` 和 `page.busy`。重试前应向服务端核对订单状态。
+`CUSTOM` 通过 `LensActionOptions.key` 生成非空白键，最多 128 字符。键在玩家所属线程计算，不应查询数据库。
+
+按钮可绑定 `action.buy.busy` 和 `action.buy.failed`。列表内按行绑定 `action.buy.rowBusy` 和 `action.buy.rowFailed`。
+
+## 延伸阅读
+
+[事件规范](../.agents/skills/lensui-design/references/events.md) · [字段与动态行](../.agents/skills/lensui-design/references/bindings.md) · [物品与皮肤](../.agents/skills/lensui-design/references/runtime.md) · [Kether](../.agents/skills/lensui-design/references/kether.md)
