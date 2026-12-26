@@ -72,7 +72,7 @@ shop/
 | `/lensui reload profile` | `lensui.reload` | 重新读取 `profile`，在当前已加载的依赖集合中重新校验。 |
 | `/lensui export profile` | `lensui.reload` | 将已加载的 角色档案快照导出到 `plugins/LensUI/exports/profile.zip`。 |
 
-依赖包分别安装及导出。重载失败后继续使用之前已提交的界面与资源。`profile.zip` 供管理员放入服务端 `packs/`。独立部署分发 `plugins/LensUI/LensUI-<目标>.zip`（26.1 系列共用 26.1，其他目标用完整游戏版本），素材变化后同步托管地址上的 ZIP 和 SHA-1。集成部署在 `/lensui reload [pack]` 重新注册变化的资源后执行 `/xerr pack`，通过 Xerr 推送或 `server.properties` 分发 Xerr 发布的联合包。[分发与验收](acceptance.md#xerr-集成验收)
+依赖包分别安装及导出。重载失败后继续使用之前已提交的界面与资源。`profile.zip` 供管理员放入服务端 `packs/`。独立部署分发 `plugins/LensUI/LensUI.zip`，素材变化后同步托管地址上的 ZIP 和 SHA-1。集成部署在 `/lensui reload [pack]` 重新注册变化的资源后执行 `/xerr pack`，通过 Xerr 推送或 `server.properties` 分发 Xerr 发布的联合包。[分发与验收](acceptance.md#xerr-集成验收)
 
 ## 官方包
 

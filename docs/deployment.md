@@ -6,32 +6,39 @@
 
 ## 版本与资源包
 
-使用同一个插件 JAR 和同一套界面包。根据 Paper 版本选择对应的原版客户端，插件会自动生成下表中的独立包。升级或降级游戏后，请重新分发资源包并更新 SHA-1；旧文件不会自动删除。
+**0.17.0 起只分发一份 `plugins/LensUI/LensUI.zip`。** 它包含所有已安装的界面、共享的字体和贴图，以及按资源格式隔离的着色器。客户端按自己的资源格式选取对应层，不需要为每个版本单独做 UI。
 
-| Paper / Java 版客户端 | Java | 协议 | 资源格式 | 服务端输出文件 |
+| Paper / Java 版客户端 | 服务端 Java | 协议 | 资源格式 | 独立包资源层 |
 | --- | --- | --- | --- | --- |
-| 1.21.11 | 21 | 774 | 75 | `LensUI-1.21.11.zip` |
-| 26.1、26.1.1、26.1.2 | 25 | 775 | 84 | `LensUI-26.1.zip` |
-| 26.2 | 25 | 776 | 88 | `LensUI-26.2.zip` |
-| 26.3 | 25 | 777 | 97.1 | `LensUI-26.3.zip` |
-| 26.4 | 25 | 778 | 104 | `LensUI-26.4.zip` |
+| 1.21.11 | 21 | 774 | 75.0 | `lens_774` |
+| 26.1、26.1.1、26.1.2 | 25 | 775 | 84.0 | `lens_775` |
+| 26.2 | 25 | 776 | 88.0 | `lens_776` |
+| 26.3 | 25 | 777 | 97.1 | `lens_777` |
+| 26.4 | 25 | 778 | 104.0 | `lens_778` |
 
-26.1 系列共用一个目标，优先选 26.1.2。这里只覆盖同版本组合，不会根据 ViaVersion 或 ViaBackwards 自动转换着色器。不要用修改 `pack.mcmeta` 的方式跨版本复用旧包。
+从 0.16.x 升级时，旧 `LensUI-<版本>.zip` 不会自动删除。替换托管文件和 SHA-1，移除客户端手动安装的旧包。不要使用 `build/libs/` 下的基础 ZIP，不要手改 `pack.mcmeta`。使用 Xerr 时只推送重新发布的联合包。
 
-26.4 已在 Paper 26.4 build 71（Alpha）、Java 25 和同版本原版客户端（GUI 缩放 3）上验证三个官方界面。实测使用本地安装的独立包（`renderer: local`），覆盖天赋重抽、技能树按住拖动与缩放、装备显示和物品提示。联合包另用 Xerr 自托管验证。Xerr 内置的 TabooLib 版本表截至 26.3，在 26.4 上仍会输出版本警告。确认日志中出现当前版本的 ShaderExtensions 登记、发包 URL 以及客户端成功加载记录；若有后续异常，不要仅凭启动成功判断兼容。
+### 跨版本连接
+
+- 将 ViaVersion 安装在运行 LensUI 的 Paper 端，允许新客户端进旧服。还要让旧客户端进新服时，同时安装匹配的 ViaBackwards。无需跨版本连接的服务器可以不安装它们。
+- LensUI 读取 ViaVersion 的玩家协议；未安装 ViaVersion 时使用 Paper 的原生连接协议。若只在代理上做协议转换，后端可能只看到被改写的协议，本方案不保证此部署方式。
+- 未识别的协议不能使用增强渲染，`local` 模式也不会猜版本。允许简化显示的界面可降级；官方包和其他要求资源包的界面会拒绝打开。
+- 通过 `/viaversion list` 和 `/lensui stats` 对照玩家协议与渲染目标。26.1 系列均显示为 26.1。进入游戏并不代表客户端已成功应用资源包。
+
+26.4 测试使用 Paper build 71（Alpha）。Xerr 内置的 TabooLib 版本表截至 26.3，26.4 上可能有版本警告。请同时检查后续插件日志、场景注册、发包与加载结果。
 
 ## 选择一种分发方式
 
 ### 独立部署
 
-以下以 26.2 为例，其他版本替换文件名和哈希。保持 `renderer: auto`。未安装 Xerr 时使用独立资源包；已安装但不使用其集成时，设置 `xerr.enabled: false` 并全量重载。
+保持 `renderer: auto`。未安装 Xerr 时使用独立资源包；已安装但不使用其集成时，设置 `xerr.enabled: false` 并全量重载。
 
-1. 将服务端生成的 `plugins/LensUI/LensUI-26.2.zip` 上传到玩家能直接下载的 HTTPS 地址，不要使用需要登录的网页链接。
+1. 将服务端生成的 `plugins/LensUI/LensUI.zip` 上传到玩家能直接下载的 HTTPS 地址，不要使用需要登录的网页链接。
 2. 取启动日志中的 SHA-1，或对**实际分发的 ZIP** 执行 `shasum -a 1`。将下例中的地址和占位符换成实际值。UUID 必须与 LensUI 配置的 `pack-id` 相同。
 3. 重启服务器并重新登录，接受资源包，等待加载完成后执行 `/lensui open profile:main`。
 
 ```properties
-resource-pack=https://example.org/packs/LensUI-26.2.zip
+resource-pack=https://example.org/packs/LensUI.zip
 resource-pack-id=de5a0201-fb0e-4237-9c8f-7186dc169f31
 resource-pack-sha1=<40 位十六进制 SHA-1>
 require-resource-pack=false
@@ -39,10 +46,10 @@ require-resource-pack=false
 
 ### 使用 Xerr
 
-同服安装时，LensUI 以 `lensui` 登记当前服务器版本组的资源和着色器，Xerr 负责组合、发布及跟踪包回执。**只向客户端分发 Xerr 联合包**；不要把 LensUI 独立包再加入 `resource-pack.merge`，也不要让玩家在本地叠加它。
+同服安装时，LensUI 以 `lensui` 分别登记双方支持的全部客户端版本组，Xerr 负责组合、发布及跟踪包回执。**只向客户端分发 Xerr 联合包**；不要把 LensUI 独立包再加入 `resource-pack.merge`，也不要让玩家在本地叠加它。
 
-1. 使用带 `ShaderExtensions.cameraSceneVersions` 的 Xerr 构建。旧接口仅兼容 26.2。启动日志应同时显示 `Xerr ... ShaderExtensions` 和当前游戏版本。
-2. 保持 LensUI 的 `renderer: auto`、`xerr.enabled: true`。Xerr 的 `feature.version.cross-version` 可保持开启；若关闭，`version-id` 必须匹配目标：1.21.11 → 12111，26.1 系列 → 260100，26.2 → 260200，26.3 → 260300，26.4 → 260400。
+1. 使用带 `ShaderExtensions.cameraSceneVersions` 的 Xerr 构建。旧接口仅兼容 26.2。启动日志中的 `Xerr ... ShaderExtensions` 会列出支持的版本组。
+2. 保持 LensUI 的 `renderer: auto`、`xerr.enabled: true`。跨版本时必须开启 Xerr 的 `feature.version.cross-version`。只发布单版本包时，只有匹配 `version-id` 的客户端可用：1.21.11 → 12111，26.1 系列 → 260100，26.2 → 260200，26.3 → 260300，26.4 → 260400。
 3. 执行 `/xerr pack`，或让 Xerr 在启用进服推送后生成首包。等待生成完成，选一种方式分发：
 
 - **Xerr 推送**：开启 Xerr 资源包托管及进服推送，清除 Paper 中重复的 `resource-pack` 地址。LensUI 通过 Xerr 查询当前玩家是否已应用。

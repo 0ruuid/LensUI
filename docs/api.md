@@ -33,7 +33,7 @@
 
 ```kotlin
 dependencies {
-    compileOnly(files("libs/LensUI-0.16.0.jar"))
+    compileOnly(files("libs/LensUI-0.17.0.jar"))
 }
 ```
 
@@ -52,6 +52,7 @@ fun showProfile(player: Player) {
 ```
 
 - `tryOpen` 返回包含会话或[失败原因](../src/main/kotlin/com/hiusers/mc/lensui/LensOpenResult.kt)的结果；`open` 失败时直接提示玩家并返回 `null`。
+- 对要求增强渲染的界面，`UNSUPPORTED_PROTOCOL` 表示协议未知或未适配；`RESOURCE_PACK_REQUIRED` 表示没有匹配该客户端目标的有效回执。两者都不会创建会话。业务插件无需自行调用 ViaVersion 或选择着色器。
 - `hasScreen(id)` 查询当前目录；`session(player)` 查询活动会话。每位玩家同时只能拥有一个会话。
 - `push`、`replace`、`reset` 和 `back` 操作当前界面的页面栈。`close()` 关闭会话，`onClose` 适合释放调用方资源。
 
