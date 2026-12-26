@@ -3,21 +3,21 @@ package com.hiusers.mc.lensui.runtime
 import com.github.retrooper.packetevents.PacketEvents
 import com.github.retrooper.packetevents.protocol.attribute.Attributes
 import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemProfile
-import com.github.retrooper.packetevents.resources.ResourceLocation
-import com.hiusers.mc.lensui.platform.PacketLayout
-import com.hiusers.mc.lensui.platform.TextDisplayMetrics
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes.*
-import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType
+import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes
 import com.github.retrooper.packetevents.protocol.item.ItemStack
 import com.github.retrooper.packetevents.protocol.player.*
+import com.github.retrooper.packetevents.resources.ResourceLocation
 import com.github.retrooper.packetevents.util.*
 import com.github.retrooper.packetevents.wrapper.PacketWrapper
 import com.github.retrooper.packetevents.wrapper.play.server.*
 import com.hiusers.mc.lensui.LensPlugin
 import com.hiusers.mc.lensui.core.*
 import com.hiusers.mc.lensui.platform.MinecraftTarget
+import com.hiusers.mc.lensui.platform.PacketLayout
+import com.hiusers.mc.lensui.platform.TextDisplayMetrics
 import io.github.retrooper.packetevents.util.SpigotConversionUtil
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
@@ -46,13 +46,24 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
     override val anchor = StageAnchor(x,y-player.eyeHeight,z)
     private val camera = ids.decrementAndGet()
     private val actors = mutableMapOf<String,Int>()
+    private val displayTypes = mutableMapOf<String,EntityType>()
+    private data class Draw(val type: EntityType, val state: Any, val metadata: (Any?) -> List<EntityData<*>>)
+    private val draws = linkedMapOf<String,Draw>()
+    private val diff = MetadataDiff<EntityData<*>>({ it.index },{ it.value })
+    private var spawned=0L
+    private var destroyed=0L
+    private var reused=0L
+    private var unchanged=0L
+    private var estimated=0L
     private val profiles = mutableMapOf<String,UUID>()
     private val frame = mutableListOf<PacketWrapper<*>>()
     @Volatile var marker: Long? = null
         private set
     private var editing = false
 
-    override fun stats() = "actors=${actors.size} bundles=$bundles packets=$packets"
+    override fun stats() = "actors=${actors.size} bundles=$bundles packets=$packets " +
+        "metadata_fields=${diff.fields} skipped_fields=${diff.skipped} retained_actors=$unchanged " +
+        "spawned=$spawned destroyed=$destroyed reused=$reused metadata_bytes_est=$estimated"
     fun write(packet: PacketWrapper<*>) { frame += packet }
     fun send(packet: PacketWrapper<*>) { user.sendPacketSilently(packet) }
 
@@ -100,21 +111,65 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
 
     override fun repairView() { if (local) { lock(true); flush(false) } }
 
-    private inline fun actor(key: String, type: EntityType, state: Any,
-                             metadata: (Any?) -> List<EntityData<*>>) {
+    private fun actor(key: String, type: EntityType, state: Any, metadata: (Any?) -> List<EntityData<*>>) {
         drawing?.add(key)
         visible += key
-        val prior = previous.put(key,state)
-        if (prior == state) return
-        val id = actors.getOrPut(key) {
-            val next = ids.decrementAndGet()
-            write(WrapperPlayServerSpawnEntity(next,Optional.of(UUID.randomUUID()),type,origin,0f,180f,180f,0,Optional.empty()))
-            next
+        if (previous[key] == state && displayTypes[key] == type) {
+            draws.remove(key)
+            unchanged++
+        } else draws[key]=Draw(type,state,metadata)
+    }
+
+    // Reuse only real, already spawned displays of the same wire type, never profiles.
+    // Reset the full metadata on reassignment, before publishing the new hit map.
+    private fun commitDraws(full: Boolean) {
+        val spare = mutableMapOf<EntityType,ArrayDeque<Int>>()
+        if (full) for (key in previous.keys - visible) {
+            previous.remove(key)
+            val type = displayTypes.remove(key)
+            if (type == null) remove(key) else {
+                val id = actors.remove(key) ?: continue
+                diff.forget(id)
+                spare.getOrPut(type) { ArrayDeque() }.addLast(id)
+            }
         }
-        if (prior is Glyph && state is Glyph && prior.copy(backgroundVisible = state.backgroundVisible) == state) {
-            val color = if (state.backgroundVisible) state.background else 0
-            write(WrapperPlayServerEntityMetadata(id,listOf(EntityData(content+2,INT,color))))
-        } else write(WrapperPlayServerEntityMetadata(id,metadata(prior)))
+        for ((key,draw) in draws) {
+            if (key in actors && displayTypes[key] != draw.type) {
+                remove(key)
+                previous.remove(key)
+            }
+            val prior = previous.put(key,draw.state)
+            displayTypes[key]=draw.type
+            val id = actors.getOrPut(key) {
+                spare[draw.type]?.removeFirstOrNull()?.also { reused++ } ?: run {
+                    val next=ids.decrementAndGet()
+                    write(WrapperPlayServerSpawnEntity(next,Optional.of(UUID.randomUUID()),draw.type,origin,0f,180f,180f,0,Optional.empty()))
+                    spawned++
+                    next
+                }
+            }
+            diff.write(id,draw.metadata(prior))
+        }
+        draws.clear()
+        val unused=spare.values.flatten()
+        if (unused.isNotEmpty()) {
+            destroyed+=unused.size
+            write(WrapperPlayServerDestroyEntities(*unused.toIntArray()))
+        }
+        diff.flush { id,fields ->
+            estimated+=6+fields.sumOf { field ->
+                2L+when (val v=field.value) {
+                    is Vector3f -> 12
+                    is Quaternion4f -> 16
+                    is Byte -> 1
+                    is net.kyori.adventure.text.TextComponent -> 16+v.content().length*2
+                    is Component -> 64
+                    is ItemStack -> 32
+                    else -> 5
+                }
+            }
+            write(WrapperPlayServerEntityMetadata(id,fields))
+        }
     }
 
     override fun glyph(key: String, g: Glyph) = actor(key,EntityTypes.TEXT_DISPLAY,g) { prior ->
@@ -175,8 +230,15 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
             }
         }
 
+    override fun discard(key: String) {
+        draws.remove(key)
+        previous.remove(key)
+        remove(key)
+    }
+
     private fun remove(key: String) {
-        actors.remove(key)?.let { write(WrapperPlayServerDestroyEntities(it)) }
+        displayTypes.remove(key)
+        actors.remove(key)?.let { diff.forget(it); destroyed++; write(WrapperPlayServerDestroyEntities(it)) }
         profiles.remove(key)?.let { write(WrapperPlayServerPlayerInfoRemove(listOf(it))) }
     }
 
@@ -191,12 +253,13 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
         val pos = Vector3d(x+(240-box.cx)*unit*distance,y+(135-box.y-box.h*0.8)*unit*distance,z+distance)
         if (old != null && old.look == look && old.chest == chest) {
             write(WrapperPlayServerEntityTeleport(actors.getValue(key),pos,163f,0f,false))
-            scale(actors.getValue(key),box,depth)
+            if (old.box.w != box.w || old.box.h != box.h || old.depth != depth) scale(actors.getValue(key),box,depth)
             return
         }
         remove(key)
         val id = ids.decrementAndGet()
         actors[key] = id
+        spawned++
         val profile = figureProfile(look)
         if (layout.mannequin) {
             write(WrapperPlayServerSpawnEntity(id,Optional.of(UUID.randomUUID()),EntityTypes.MANNEQUIN,pos,0f,163f,170f,0,Optional.empty()))
@@ -284,7 +347,7 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
     override fun itemTooltip(snapshot: StackSnapshot) = packetTooltip(snapshot.bukkit, player)
 
     override fun flush(full: Boolean) {
-        if (full) for (key in previous.keys - visible) { previous.remove(key); remove(key) }
+        commitDraws(full)
         visible.clear()
         if (frame.isEmpty()) return
         bundles++
@@ -296,6 +359,8 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
 
     override fun destroy(online: Boolean) {
         marker = null
+        draws.clear()
+        diff.clear()
         frame.clear()
         if (!online) return
         if (clock != null) time(player.world.gameTime)
