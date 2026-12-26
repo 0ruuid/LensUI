@@ -86,6 +86,9 @@ class ShaderMatrixTest {
                 assertContains(source, "lensStyle")
             }
         }
+        if (target.separateText) {
+            assertContains(contribution.hooks.getValue("text.vertex"), "ProjMat[3][3] != 0.0 && lensEditing()")
+        }
         if (target.oit) {
             val fragment = contribution.hooks.getValue("text.fragment")
             assertContains(fragment, "xerrFinishFragment")
