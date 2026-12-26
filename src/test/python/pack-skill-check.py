@@ -5,6 +5,11 @@
 
 import json
 import runpy
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -130,6 +135,44 @@ def check_harbor():
     print("Harbor: screen and merged tables match the screen schema, three nested PNGs present")
 
 
+def check_delivery():
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        source = shutil.copytree(HARBOR, root / 'harbor')
+        dist = root / 'dist'
+        target = dist / 'harbor.zip'
+
+        def deliver(folder=source, output=dist, *, success=False):
+            result = subprocess.run(
+                [sys.executable, str(SKILL / 'scripts/check.py'), str(folder), '--pack',
+                 '--schema-only', '--dist', str(output)],
+                cwd=root, capture_output=True, text=True,
+            )
+            assert (result.returncode == 0) == success, (result.stdout, result.stderr)
+
+        deliver(success=True)
+        expected = target.read_bytes()
+        with ZipFile(target) as archive:
+            originals = {f.relative_to(source).as_posix(): f.read_bytes() for f in source.rglob('*') if f.is_file()}
+            assert {k: archive.read(k) for k in archive.namelist()} == originals
+        deliver()  # never overwrite an earlier delivery
+        assert target.read_bytes() == expected
+        deliver(output=root / 'second', success=True)
+        assert (root / 'second/harbor.zip').read_bytes() == expected
+        deliver(output=source / 'output')
+        assert not (source / 'output').exists()
+        deliver(folder=shutil.copytree(source, root / 'wrong-id'), output=root / 'mismatch')
+        assert not (root / 'mismatch').exists()
+        for name, content in [('.env', 'private'), ('screens/broken.json', '{}'),
+                              ('shared.json', '{"unrecognized":{}}')]:
+            bad = shutil.copytree(source, root / name.replace('/', '-') / 'harbor')
+            (bad / name).write_text(content, encoding='utf-8')
+            deliver(bad, root / 'rejected')
+            assert not (root / 'rejected').exists()
+    print('Delivery: ready-to-install ZIP layout, deterministic output and failure cases passed')
+
+
 if __name__ == "__main__":
     check_manifests()
     check_harbor()
+    check_delivery()

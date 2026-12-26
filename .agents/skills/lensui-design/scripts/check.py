@@ -1,14 +1,17 @@
 # /// script
 # dependencies = ["jsonschema>=4.18,<5"]
 # ///
-"""Run from the LensUI root. Without --schema-only also run the real plugin parser."""
+"""Validate screens or UI packages; --dist checks the exact ZIP before publishing it."""
 import argparse
 import json
 import os
+import re
+import shutil
 from pathlib import Path
 import subprocess
 import sys
-from zipfile import BadZipFile, ZipFile
+from tempfile import TemporaryDirectory
+from zipfile import BadZipFile, ZipFile, ZipInfo
 from jsonschema import Draft202012Validator
 
 
@@ -33,6 +36,7 @@ def check_json(raw, label, schema):
     if error:
         raise ValueError(f'{label} {error.json_path}: {error.message}')
     print('Schema OK:', label, flush=True)
+    return document
 
 
 def schema(name):
@@ -42,10 +46,65 @@ def schema(name):
     return Draft202012Validator(value)
 
 
+def package_directory(source, output):
+    """Only include LensUI inputs. Never ship the workspace, design sources or local secrets."""
+    if not re.fullmatch(r'[a-z][a-z0-9_-]{0,47}', source.name):
+        raise ValueError('The source folder must use the package ID')
+    asset = re.compile(r'assets/(?:[a-z][a-z0-9_-]{0,47}/){0,8}'
+                       r'(?:[a-z][a-z0-9_-]{0,47}(?:\.[1-9][0-9]?)?\.png|'
+                       r'skin\.[a-z][a-z0-9_-]{0,47}\.png|[a-z][a-z0-9_-]{0,47}\.ttf)')
+    total = 0
+    screens = 0
+    assets = 0
+    with ZipFile(output, 'x') as archive:
+        for parent, dirs, files in os.walk(source, onerror=raise_walk_error):
+            dirs.sort()
+            for name in dirs:
+                folder = Path(parent) / name
+                path = folder.relative_to(source).as_posix()
+                if folder.is_symlink() or not re.fullmatch(r'screens|assets(?:/[a-z][a-z0-9_-]{0,47}){0,8}', path):
+                    raise ValueError(f'Unexpected package directory: {path}')
+            for name in sorted(files):
+                file = Path(parent) / name
+                path = file.relative_to(source).as_posix()
+                if file.is_symlink() or not file.is_file() or len(path) > 512:
+                    raise ValueError(f'Invalid package file: {path}')
+                if path in ('manifest.json', 'LICENSE'):
+                    limit = 65536
+                elif path == 'shared.json' or re.fullmatch(r'screens/[a-z][a-z0-9_-]{0,47}\.json', path):
+                    limit = 524288
+                    if path.startswith('screens/'):
+                        screens += 1
+                elif asset.fullmatch(path):
+                    limit = 16 * 1024 * 1024
+                    assets += 1
+                else:
+                    raise ValueError(f'Unexpected package file: {path}')
+                limit = min(limit, 32 * 1024 * 1024 - total)
+                with file.open('rb') as stream:
+                    data = stream.read(limit + 1)
+                if not 0 < len(data) <= limit or screens > 32 or assets > 256:
+                    raise ValueError(f'Package file or size limit exceeded: {path}')
+                total += len(data)
+                if path == 'shared.json':
+                    shared = json.loads(data.decode('utf-8'), object_pairs_hook=unique_object, parse_constant=reject_constant)
+                    if not isinstance(shared, dict) or set(shared) - {'theme', 'components', 'scripts'}:
+                        raise ValueError('Invalid shared.json tables')
+                archive.writestr(ZipInfo(path), data)
+    if not screens:
+        raise ValueError('Expected at least one screen for UI delivery')
+
+
+def raise_walk_error(error):
+    raise error
+
+
 def check_pack(path, screens):
     manifest = schema('pack.schema.json')
     if path.is_dir():
-        check_json((path / 'manifest.json').read_bytes(), path / 'manifest.json', manifest)
+        document = check_json((path / 'manifest.json').read_bytes(), path / 'manifest.json', manifest)
+        if path.resolve().name != document['id']:
+            raise ValueError(f'{path}: directory name must match manifest ID')
         for file in sorted((path / 'screens').glob('*.json')):
             check_json(file.read_bytes(), file, screens)
         return
@@ -61,7 +120,9 @@ def check_pack(path, screens):
                 continue
             if archive.getinfo(name).file_size > 524288:
                 raise ValueError(f'{path}:{name}: over 512 KiB')
-            check_json(archive.read(name), f'{path}:{name}', manifest if name == 'manifest.json' else screens)
+            document = check_json(archive.read(name), f'{path}:{name}', manifest if name == 'manifest.json' else screens)
+            if name == 'manifest.json' and path.name != document['id'] + '.zip':
+                raise ValueError(f'{path}: ZIP name must match manifest ID')
 
 
 def main():
@@ -70,6 +131,7 @@ def main():
     parser.add_argument('--project', default=Path.cwd(), type=Path)
     parser.add_argument('--art', type=Path)
     parser.add_argument('--pack', action='store_true', help='Read an installable pack directory or ZIP')
+    parser.add_argument('--dist', type=Path, help='Package a source directory as <id>.zip in this output directory')
     parser.add_argument('--dependencies', type=Path, help='Installed dependency packs directory')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--schema-only', action='store_true')
@@ -82,6 +144,38 @@ def main():
         parser.error('--art applies to loose screens only')
     if args.dependencies and not args.pack:
         parser.error('--dependencies requires --pack')
+    if args.dist is None:
+        return validate(args)
+    if not args.pack or args.screen.is_symlink() or not args.screen.is_dir():
+        parser.error('--dist requires --pack and a source directory')
+    source = args.screen.resolve()
+    dest = args.dist.resolve()
+    if source.resolve() == dest or source.resolve() in dest.parents:
+        parser.error('--dist must be outside the source directory')
+    target = dest / (source.name + '.zip')
+    if target.exists() or target.is_symlink():
+        parser.error(f'{target} already exists; choose a new output directory')
+    with TemporaryDirectory(prefix='lensui-') as temp:
+        candidate = Path(temp) / target.name
+        package_directory(source, candidate)
+        args.screen = candidate
+        status = validate(args)
+        if status:
+            return status
+        dest.mkdir(parents=True, exist_ok=True)
+        with candidate.open('rb') as input_file, target.open('xb') as output_file:
+            try:
+                shutil.copyfileobj(input_file, output_file)
+                output_file.flush()
+            except OSError:
+                output_file.close()
+                target.unlink()
+                raise
+        print('ZIP:', target, '(schema only)' if args.schema_only else '(engine validated)')
+    return 0
+
+
+def validate(args):
     validator = schema('screen.schema.json')
     if args.pack:
         check_pack(args.screen, validator)

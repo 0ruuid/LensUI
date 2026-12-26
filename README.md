@@ -1,16 +1,38 @@
 # LensUI
 
-**为 Minecraft Java 版原版客户端构建可交互的屏幕空间界面。**
+**用自然语言设计 Minecraft 界面，让原版客户端直接使用。**
 
-LensUI 是一个 Paper 插件。它把 JSON 组件树渲染为每名玩家独立可见的 Display 实体，用资源包完成屏幕投影和指针绘制。玩家无需安装客户端 Mod，界面也不占用箱子格子。
+告诉 AI 玩家要做什么、界面要长什么样，或者直接给一张参考图。**[LensUI Design · AI Skill](docs/ai-skill.md)** 指导 AI 制作布局和素材、检查交互并打包。你看预览、提修改意见，确认后再安装，通常不需要打开配置文件。
+
+LensUI 插件在 Paper 上运行界面，玩家无需安装 Mod。AI 只参与制作，不需要在游戏服务器上配置模型或 API 密钥。
 
 **0.15.1** · Paper **26.2** · Java **25** · [GPL-3.0-only](LICENSE)
 
-[安装与配置](docs/deployment.md) · [界面包](official/README.md) · [插件 API](docs/api.md) · [组件规范](.agents/skills/lensui-design/references/components.md) · [构建与贡献](CONTRIBUTING.md)
+[用 AI 制作界面](docs/ai-skill.md) · [安装与配置](docs/deployment.md) · [界面包](official/README.md) · [插件 API](docs/api.md) · [组件规范](.agents/skills/lensui-design/references/components.md) · [构建与贡献](CONTRIBUTING.md)
 
 ![LensUI 技能树实机画面：以营火为中心的四条路线，左下为操作提示，右下为缩略图与缩放工具](docs/images/skill-tree.png)
 
-## 快速开始
+## 用 AI 制作第一个界面
+
+**1. 加载 Skill。** 在本仓库中直接使用 [`$lensui-design`](.agents/skills/lensui-design/SKILL.md)。在自己的项目中，将 `lensui-design.zip` 解压到项目的 `.agents/skills/` 下。[获取与安装说明](docs/ai-skill.md)
+
+**2. 把需求发给 AI。** 例如：
+
+```text
+$lensui-design 给我的生存服做一本新手手册。
+首页显示玩家名，下面有「领地保护」「常用指令」「社区规则」三个入口。
+点进去看正文，能返回首页，也能直接关闭。文字太长时允许滚动。
+用深色石板和暖黄色像素图标，不要大背景。先给我看首页和一页正文。
+确认后再交付 handbook.zip，入口用 handbook:main。先不要改服务器。
+```
+
+**3. 看预览，继续修改。** 直接说「正文再高一些，关闭按钮缩小一点，保留点击范围」即可。让 AI 保留原有交互，重新检查再交付。
+
+**4. 安装确认过的成品。** 例如，将 `handbook.zip` 放进 `plugins/LensUI/packs/`，执行 `/lensui reload handbook`。如资源包发生变化，先更新客户端资源，再执行 `/lensui open handbook:main`。实际命令以 AI 交付的界面 ID 为准。
+
+> `lensui-design.zip` 给 AI 使用，`handbook.zip` 是本例生成的服务端界面包，玩家只需要服务器分发的资源包。新手手册不是第四个内置界面。
+
+## 安装插件并体验官方界面
 
 1. [从源码构建](CONTRIBUTING.md#构建)，把 `build/libs/LensUI-0.15.1.jar` 放入 Paper 的 `plugins/`。首次启动需允许 TabooLib 获取运行依赖。
 2. 启动服务器，等控制台显示 `LensUI ready`。插件会安装三个独立界面包，并生成 **`plugins/LensUI/LensUI-26.2.zip`**。
@@ -36,32 +58,11 @@ LensUI 是一个 Paper 插件。它把 JSON 组件树渲染为每名玩家独立
 
 </details>
 
-## 设计一个界面
+## 界面能力
 
 - **布局与交互**：Stack、Flex、Grid、锚点、裁剪、独立横纵滚动区、虚拟列表与可缩放画布。支持输入框、滑块、复选框、物品提示、关键帧和页面过渡。
 - **资源与数据**：支持 PNG、九宫格、TTF、Bukkit `ItemStack` 和玩家皮肤。支持按会话更新数据、异步加载、失败重试与返回栈。
 - **业务接入**：用 `emit:` 派发操作意图，也可以使用 TabooLib Kether。只安装可信来源的界面包；Kether 没有安全沙盒。
-
-例如，在 `plugins/LensUI/screens/welcome.json` 中保存：
-
-```json
-{
-  "format": "lensui/v1",
-  "initial": "home",
-  "pages": {
-    "home": {
-      "id": "root",
-      "type": "stack",
-      "children": [
-        { "id": "greeting", "type": "text", "x": 140, "y": 106, "w": 200, "h": 20, "text": "欢迎，${player}" },
-        { "id": "leave", "type": "button", "x": 194, "y": 142, "w": 92, "h": 24, "text": "关闭", "action": "close" }
-      ]
-    }
-  }
-}
-```
-
-执行 `/lensui reload`，等重载成功后使用 `/lensui open welcome`。需要复用素材或交付给其他服务器时，使用[独立界面包](.agents/skills/lensui-design/references/packs.md)。仓库还提供 [LensUI 设计 Skill](.agents/skills/lensui-design/SKILL.md)、[JSON Schema](.agents/skills/lensui-design/references/screen.schema.json) 和离线预览工具。
 
 ## 命令与权限
 
@@ -78,10 +79,11 @@ LensUI 是一个 Paper 插件。它把 JSON 组件树渲染为每名玩家独立
 
 ## 兼容范围
 
-当前实现针对 **Paper 26.2** 的协议和原版客户端着色器，不支持 Folia。Xerr 和 PlaceholderAPI 均为可选依赖。其他修改核心着色器的资源包需要单独验证。LensUI 不提供 HUD、Toast、地图渲染或游戏内编辑器。
+当前实现针对 **Paper 26.2** 的协议和原版客户端着色器，不支持 Folia。Xerr 和 PlaceholderAPI 均为可选依赖。其他修改核心着色器的资源包需要单独验证。LensUI 不提供 HUD、Toast。
 
 - [部署、Xerr 集成与排错](docs/deployment.md)
-- [插件 API、回调和线程约定](docs/api.md)
+- [AI Skill 使用指南与提示词示例](docs/ai-skill.md)
+- [手写界面、插件 API 与回调](docs/api.md)
 - [架构与源码导航](docs/architecture.md)
 - [构建、验证与 Git 规范](CONTRIBUTING.md)
 

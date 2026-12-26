@@ -88,3 +88,9 @@ uv run .agents/skills/lensui-design/scripts/check.py /path/to/shop.zip --pack --
 ```
 
 同样支持安装用的包目录。包有跨包引用时，Gradle 用 `-PuiPackDependencies=/path/to/packs`，Skill 校验器用 `--dependencies /path/to/packs`。HTML 按包 ID 写入 `build/previews`，使用默认数据和实际编译的位图。Bukkit 材质、Kether 执行和实时玩家行为在服务端验收。
+
+## 从工作目录交付 ZIP
+
+`check.py <源目录> --pack --dist <交付目录>` 生成与包 ID 同名的 ZIP。源目录名、清单 ID 与 ZIP 名（不含扩展名）应一致。交付目录不得位于源目录内。只打包清单、可选共享表和许可、屏幕及运行时素材。遇到无关文件、符号链接或已有同名成品时停止，不更改旧版。纯素材依赖包可验证，但此交付命令面向至少有一个屏幕的界面包。
+
+默认调用 LensUI 源码项目的解析器，跨项目加 `--project`。配合 `--preview --strict` 时，布局告警阻止输出。独立 Skill 可使用 `--schema-only` 交付结构检查版，不能替代引擎的资产引用、依赖解析、Kether 编译或实机检查。

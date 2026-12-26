@@ -1,4 +1,4 @@
 interface:
   display_name: "LensUI 界面设计"
-  short_description: "为原版 Minecraft 设计、编译、校验并实机验收 LensUI 组件树"
-  default_prompt: "使用 $lensui-design 按目标项目的风格和业务需求设计 LensUI 屏幕，生成离线预览并区分静态检查和实机证据。"
+  short_description: "用自然语言或参考图制作 Minecraft 界面，预览、调整并打包交付"
+  default_prompt: "使用 $lensui-design 根据我的描述和参考图制作 LensUI 界面，先给我看预览。确认后请校验并交付可安装的 ZIP、源文件和打开命令，不要直接修改服务器。"

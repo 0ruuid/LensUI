@@ -24,6 +24,10 @@ export PAPER_HOME=/path/to/paper-26.2
 | `lensui-design.zip` | 设计 Skill、Schema、校验脚本和官方包源码 |
 | `LensUI-26.2.zip` | 基础着色器构建产物；不替代服务器生成的完整资源包 |
 
+## 单独构建设计 Skill
+
+只需要 AI 制作工具时，在仓库根目录执行 `./gradlew lensSkill`。此任务不编译插件，不需要 `PAPER_HOME`。生成的 `build/libs/lensui-design.zip` 包含 Skill 指令、校验和打包工具、Schema 与三份官方参考包。[使用指南](docs/ai-skill.md)
+
 ## 验证
 
 `build` 包含单元测试和 `verifyLensDistribution`。修改界面时还要检查实际包，包括可能被条件隐藏的状态。

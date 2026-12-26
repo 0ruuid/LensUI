@@ -2,6 +2,31 @@
 
 [返回 README](../README.md) · [API 入口](../src/main/kotlin/com/hiusers/mc/lensui/LensUI.kt) · [会话接口](../src/main/kotlin/com/hiusers/mc/lensui/LensSession.kt)
 
+## 可选：手写最小界面
+
+通常由 [AI Skill](ai-skill.md) 生成独立界面包。开发插件或排查布局时，也可直接使用一个具名的 JSON 文件。
+
+例如，在 `plugins/LensUI/screens/welcome.json` 中保存：
+
+```json
+{
+  "format": "lensui/v1",
+  "initial": "home",
+  "pages": {
+    "home": {
+      "id": "root",
+      "type": "stack",
+      "children": [
+        { "id": "greeting", "type": "text", "x": 140, "y": 106, "w": 200, "h": 20, "text": "欢迎，${player}" },
+        { "id": "leave", "type": "button", "x": 194, "y": 142, "w": 92, "h": 24, "text": "关闭", "action": "close" }
+      ]
+    }
+  }
+}
+```
+
+执行 `/lensui reload`，重载成功后用 `/lensui open welcome` 打开。需要复用素材或交付给其他服务器时，使用[独立界面包](../.agents/skills/lensui-design/references/packs.md)。
+
 ## 依赖
 
 用插件 JAR 作为编译期依赖，不将 LensUI 或 TabooLib 打进调用方插件。以下示例假设使用 Gradle Kotlin DSL，并已配置 Paper API。

@@ -136,6 +136,8 @@ tasks.register<JavaExec>("previewLensUiPack") {
 }
 
 val lensSkill by tasks.registering(Zip::class) {
+    group = "distribution"
+    description = "Package the LensUI design skill, delivery tools and official references"
     from("LICENSE") { into("lensui-design") }
     from(".agents/skills/lensui-design") { into("lensui-design"); exclude("**/__pycache__/**", "**/.DS_Store") }
     // Reuse the exact three shipped packages as editable references.
@@ -224,7 +226,8 @@ val verifyLensDistribution by tasks.registering {
         ZipFile(skill.get().asFile).use { zip ->
             val root = "lensui-design/"
             verifyLicense(zip, root + "LICENSE")
-            for (file in listOf("SKILL.md", "scripts/check.py", "assets/patterns.json", "references/screen.schema.json",
+            for (file in listOf("SKILL.md", "agents/openai.yaml", "scripts/check.py", "scripts/schema.py",
+                "assets/patterns.json", "references/screen.schema.json",
                 "references/pack.schema.json", "references/bindings.md", "references/ore.md", "references/styles.md",
                 "references/runtime.md", "references/kether.md", "references/packs.md", "references/acceptance.md")) {
                 checkNotNull(zip.getEntry(root + file)) { "Missing skill file: $file" }
