@@ -19,7 +19,7 @@ internal class ShaderContribution private constructor(
 
         fun from(assets: Map<String, ByteArray>, target: MinecraftTarget = MinecraftTarget.V262): ShaderContribution {
             val text = if (target.separateText) CORE + "rendertype_text" else CORE + "text"
-            val reserved = setOf(text, CORE + "rendertype_text_intensity", CORE + "gui")
+            val reserved = setOf(text, CORE + "rendertype_text_intensity", CORE + "gui", CORE + "rendertype_gui")
             val files = assets.filterKeys { path ->
                 path.startsWith("assets/lensui/") ||
                     (path.startsWith(CORE) && path.substringBeforeLast('.') !in reserved)

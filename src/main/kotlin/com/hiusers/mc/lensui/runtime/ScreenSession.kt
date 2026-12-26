@@ -17,10 +17,8 @@ import io.netty.channel.ChannelHandlerContext
 import io.netty.channel.ChannelDuplexHandler
 import io.netty.channel.ChannelPromise
 import net.minecraft.core.component.DataComponents
-import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemUseAnimation
 import net.minecraft.world.item.component.Consumable
-import net.minecraft.world.item.component.UseEffects
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.*
 import net.minecraft.network.syncher.EntityDataAccessor
@@ -147,10 +145,9 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     // A client-only, invisible long use supplies the vanilla RELEASE_USE_ITEM edge.
     // Never insert it in the real inventory or call the server's use-item handler.
     private val panHandle = if (local && config.nodes.any { it.type == Kind.CANVAS }) ItemStack(Items.PAPER).apply {
-        set(DataComponents.ITEM_MODEL,Identifier.parse("lensui:pan_handle"))
+        bridge.panModel(this)
         set(DataComponents.CONSUMABLE,Consumable.builder().consumeSeconds(3600f)
             .animation(ItemUseAnimation.NONE).hasConsumeParticles(false).build())
-        set(DataComponents.USE_EFFECTS,UseEffects(true,false,1f))
     } else ItemStack.EMPTY
     @Volatile private var offhand = ItemStack.EMPTY
     private fun maskOffhand() {
@@ -176,10 +173,8 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                 }
                 is ClientboundSetEntityMotionPacket -> if (bridge.motionId(msg) == ownerId)
                     ClientboundSetEntityMotionPacket(ownerId, net.minecraft.world.phys.Vec3.ZERO) else msg
-                is ClientboundContainerSetContentPacket -> if (msg.containerId != 0) msg else
-                    ClientboundContainerSetContentPacket(0, msg.stateId, msg.items.mapIndexed { index, item ->
-                        when (index) { 45 -> offhand; in 36..44 -> ItemStack.EMPTY; else -> item }
-                    }, msg.carriedItem)
+                is ClientboundSetTimePacket -> stage.rewriteTime(msg)
+                is ClientboundContainerSetContentPacket -> bridge.mask(msg,offhand)
                 is ClientboundContainerSetSlotPacket -> if (msg.containerId == 0 && msg.slot in 36..45)
                     ClientboundContainerSetSlotPacket(0, msg.stateId, msg.slot, if (msg.slot == 45) offhand else ItemStack.EMPTY) else msg
                 is ClientboundSetPlayerInventoryPacket -> if (msg.slot in 0..8 || msg.slot == 40)
@@ -206,7 +201,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                     local
                 }
                 is ServerboundPlayerAbilitiesPacket -> local
-                is ServerboundContainerClickPacket -> msg.containerId() == 0 || (msg.containerId() == editor && editor >= 0)
+                is ServerboundContainerClickPacket -> bridge.container(msg) == 0 || (bridge.container(msg) == editor && editor >= 0)
                 is ServerboundContainerClosePacket -> msg.containerId == editor && editor >= 0
                 is ServerboundRenameItemPacket -> editor >= 0
                 is ServerboundUseItemPacket, is ServerboundUseItemOnPacket -> true
@@ -246,7 +241,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         applyUpdates()
         view.render(true, false)
         // FreeLook resets both angles atomically in the initial position packet.
-        if (!local) connection.send(ClientboundPlayerRotationPacket(0f, false, 0f, false))
+        if (!local) connection.send(bridge.rotate(0f,0f))
         fire("open")
     }
 
@@ -261,6 +256,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
 
     private fun advance() {
         age++
+        stage.refreshClock(age)
         if (timeout.expired(age, lastActivity)) return exit(LensCloseReason.TIMEOUT)
         if (overflow || !player.isOnline || player.isDead || player.isInsideVehicle ||
             (local && (player.passengers.isNotEmpty() || player.isGliding || player.isSleeping)) ||
@@ -286,7 +282,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                     if (!msg.hasRotation()) return@repeat
                 }
             }
-            if (msg is ServerboundSetCreativeModeSlotPacket || (msg is ServerboundContainerClickPacket && msg.containerId() == 0)) {
+            if (msg is ServerboundSetCreativeModeSlotPacket || (msg is ServerboundContainerClickPacket && bridge.container(msg) == 0)) {
                 exit()
                 player.updateInventory()
                 return
@@ -311,7 +307,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                             dirty = true
                         }
                     }
-                    is ServerboundContainerClickPacket -> if (msg.containerId() == window) finishEditing(true)
+                    is ServerboundContainerClickPacket -> if (bridge.container(msg) == window) finishEditing(true)
                     is ServerboundContainerClosePacket -> if (msg.containerId == window) finishEditing(false)
                 }
             } else when (msg) {
@@ -387,12 +383,13 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         if (window < 0 && local) edge?.let { (yaw, pitch) ->
             // Correct only the overshooting axis. Replaying an old absolute angle on
             // the other axis would drag the local cursor backwards on every reply.
-            connection.send(ClientboundPlayerRotationPacket(yaw ?: 0f, yaw == null, pitch ?: 0f, pitch == null))
+            connection.send(if (bridge.relativeRotation) bridge.rotate(yaw ?: 0f,pitch ?: 0f,yaw == null,pitch == null)
+                else bridge.rotate(yaw ?: pointer.viewYaw,pitch ?: pointer.viewPitch))
         }
         if (!local && window < 0) {
             val reset = pointer.nearLimit()
             if (reset) pointer.reset()
-            connection.send(ClientboundPlayerRotationPacket(0f, true, 0f, !reset))
+            if (bridge.relativeRotation || reset) connection.send(bridge.rotate(0f, 0f, true, !reset))
         }
         applyUpdates()
         if (view.tick(age, window >= 0)) dirty = true
@@ -502,7 +499,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         window = owner.nextContainerCounter()
         stage.beginEditor(
             ClientboundOpenScreenPacket(window, MenuType.ANVIL, Component.literal("输入 · 点槽位应用 / Esc 取消")),
-            ClientboundContainerSetContentPacket(window, 0, slots, ItemStack.EMPTY)
+            bridge.content(window, 0, slots, ItemStack.EMPTY)
         )
         view.render(true, true)
         dirty = false
@@ -560,8 +557,9 @@ internal class ScreenSession(private val player: Player, override val screenId: 
             cleanupStep("held slot") { connection.send(ClientboundSetHeldSlotPacket(player.inventory.heldItemSlot)) }
         }
         if (online && restoreRotation && stageTouched) cleanupStep("rotation") {
-            if (local) connection.internalTeleport(owner.x, owner.y, owner.z, owner.yRot, owner.xRot)
-            else connection.send(ClientboundPlayerRotationPacket(owner.yRot, false, owner.xRot, false))
+            if (local) connection.internalTeleport(net.minecraft.world.entity.PositionMoveRotation(
+                owner.position(), net.minecraft.world.phys.Vec3.ZERO, owner.yRot, owner.xRot), emptySet())
+            else connection.send(bridge.rotate(owner.yRot,owner.xRot))
         }
         if (online && restoreRotation && stageTouched && reason != LensCloseReason.ERROR) {
             config.scripts.events["close"]?.let { script ->

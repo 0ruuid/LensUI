@@ -38,9 +38,10 @@ internal fun profile(player: Player, options: LensOptions) {
         .data("blades",player.getStatistic(Statistic.MOB_KILLS))
         .data("skull",player.getStatistic(Statistic.DEATHS))
     val inv = player.inventory
-    val equipment = listOf(inv.helmet,inv.chestplate,inv.leggings,inv.boots,inv.itemInMainHand,inv.itemInOffHand)
+    // Older CraftInventoryPlayer implementations return null for empty armour slots.
+    val equipment = listOf<org.bukkit.inventory.ItemStack?>(inv.helmet,inv.chestplate,inv.leggings,inv.boots,inv.itemInMainHand,inv.itemInOffHand)
     for ((index,item) in equipment.withIndex()) {
-        if (item.type.isAir || item.amount <= 0) continue
+        if (item == null || item.type.isAir || item.amount <= 0) continue
         val key = "gear$index"
         options.data(key,item)
         val meta = item.itemMeta as? Damageable ?: continue

@@ -80,6 +80,8 @@ internal object LensPlugin : Plugin(), Listener {
             requireNotNull(host.getResource(path)) { "Missing embedded UI package: $path" }
         }
         confirmation = ServerPackConfirmation(packId, host.logger)
+        if (bridge.target == MinecraftTarget.V12104) confirmation.trackLegacy()
+        else if (renderer == "auto") Bukkit.getPluginManager().registerEvents(ConfigurationEvents(confirmation), host)
         protocols = ClientProtocols(host.logger)
         shaderRegistration = SceneRegistrations(host.logger)
         xerrEnabled = host.config.getBoolean("xerr.enabled", true)
@@ -365,13 +367,6 @@ internal object LensPlugin : Plugin(), Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    fun configurePack(e: PlayerConnectionInitialConfigureEvent) {
-        if (renderer == "auto") confirmation.observe(e.connection)
-    }
-    @EventHandler fun reconfigure(e: PlayerConnectionReconfigureEvent) {
-        if (renderer == "auto") confirmation.forget(e.connection)
-    }
-    @EventHandler(priority = EventPriority.MONITOR)
     fun packStatus(e: PlayerResourcePackStatusEvent) {
         // The play-phase status contains no hash. A later push can reuse the UUID.
         if (e.id == packId) confirmation.forget(e.player)
@@ -403,5 +398,15 @@ internal object LensPlugin : Plugin(), Listener {
         if (::shaderRegistration.isInitialized) shaderRegistration.close()
         if (::workers.isInitialized) workers.shutdownNow()
         HandlerList.unregisterAll(this)
+    }
+}
+
+private class ConfigurationEvents(private val confirmation: ServerPackConfirmation) : Listener {
+    @EventHandler(priority = EventPriority.MONITOR)
+    fun configurePack(e: PlayerConnectionInitialConfigureEvent) {
+        confirmation.observe(e.connection)
+    }
+    @EventHandler fun reconfigure(e: PlayerConnectionReconfigureEvent) {
+        confirmation.forget(e.connection)
     }
 }

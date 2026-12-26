@@ -21,6 +21,22 @@ internal class ShaderCompiler(private val target: MinecraftTarget) {
             }.toMutableMap()
         files.keys.removeAll(shaders.keys)
         if (target.separateText) split(shaders) else modern(shaders)
+        if (target.legacyClock) {
+            val stage = shaders.getValue(includes + "stage.glsl")
+            shaders[includes + "stage.glsl"] = template("legacy-stage.glsl") +
+                "vec2 lensAngles" + stage.substringAfter("vec2 lensAngles")
+            val clip = shaders.getValue(includes + "clip.glsl")
+            val start = clip.indexOf("float lensStageScale()")
+            val end = clip.indexOf('}',start)
+            check(start >= 0 && end > start && "vec2 lensAngles" in stage) { "Missing stage shader entry" }
+            shaders[includes + "clip.glsl"] = clip.removeRange(start,end + 1)
+            if (target.protocol <= 772) {
+                shaders.replaceAll { _, source -> source.replace("#version 330", "#version 150")
+                    .replace("#ifdef PER_FACE_LIGHTING", "#if 0")
+                    .replace("!defined(PER_FACE_LIGHTING)", "1") }
+            }
+            if (target == MinecraftTarget.V12104) LegacyPrograms.compile(shaders)
+        }
         shaders.forEach { (path, source) -> files[path] = source.encodeToByteArray() }
     }
 
@@ -40,12 +56,12 @@ internal class ShaderCompiler(private val target: MinecraftTarget) {
             shaders[core + "rendertype_text_background_see_through.$suffix"] = background.withFlags("#define IS_SEE_THROUGH\n")
         }
         // The old item pipelines bind a light map, but not the entity overlay sampler.
-        val item = if (target == MinecraftTarget.V12111) "rendertype_item_entity_translucent_cull" else "item"
+        val item = if (target.protocol <= 774) "rendertype_item_entity_translucent_cull" else "item"
         val vertex = shaders.takeShader(core + "item.vsh").withFlags("#define NO_OVERLAY\n")
         shaders[core + "$item.vsh"] = vertex
         shaders[core + "$item.fsh"] = shaders.takeShader(core + "item.fsh").lineSequence()
             .filterNot { "overlayColor" in it }.joinToString("\n")
-        if (target == MinecraftTarget.V12111) {
+        if (target.protocol <= 774) {
             shaders.replaceAll { _, source -> source.replace("#moj_import <minecraft:sample_lightmap.glsl>", "")
                 .replace(Regex("sample_lightmap\\(Sampler2, *UV2\\)"), "texelFetch(Sampler2, UV2 / 16, 0)")
                 .replace("in ivec2 UV1;", "#ifdef LENS_ITEM_PASS\nin vec2 UV1;\n#else\nin ivec2 UV1;\n#endif") }

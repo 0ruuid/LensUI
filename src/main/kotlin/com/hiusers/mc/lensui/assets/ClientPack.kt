@@ -16,10 +16,10 @@ internal object ClientPack {
     private val metadata = run {
         fun format(target: MinecraftTarget) = "[${target.major},${target.minor}]"
         val entries = targets.joinToString(",") {
-            """{"directory":"${it.overlay}","min_format":${format(it)},"max_format":${format(it)}}"""
+            """{"directory":"${it.overlay}","formats":[${it.major},${it.major}],"min_format":${format(it)},"max_format":${format(it)}}"""
         }
         val range = """"min_format":${format(targets.first())},"max_format":${format(targets.last())}"""
-        """{"pack":{"description":"LensUI",$range},"overlays":{"entries":[$entries]}}""".encodeToByteArray()
+        """{"pack":{"description":"LensUI","pack_format":${targets.first().major},"supported_formats":[${targets.first().major},${targets.last().major}],$range},"overlays":{"entries":[$entries]}}""".encodeToByteArray()
     }
 
     fun assemble(assets: MutableMap<String, ByteArray>, previous: SceneSet): SceneSet {

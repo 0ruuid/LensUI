@@ -4,23 +4,18 @@ import com.hiusers.mc.lensui.LensPlugin.bridge
 import com.hiusers.mc.lensui.platform.MinecraftTarget
 import com.hiusers.mc.lensui.core.*
 import com.hiusers.mc.lensui.assets.*
-import com.mojang.math.Transformation
 import com.mojang.datafixers.util.Pair as Equipment
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.FontDescription
 import net.minecraft.network.chat.Style
-import net.minecraft.resources.Identifier
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.*
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.util.Brightness
 import net.minecraft.world.entity.*
-import net.minecraft.world.entity.decoration.Mannequin
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.phys.Vec3
 import org.bukkit.Material
-import org.bukkit.WeatherType
 import org.bukkit.craftbukkit.inventory.CraftItemStack
 import org.bukkit.inventory.ItemStack
 import org.joml.Quaternionf
@@ -32,7 +27,26 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
     val local = clientTarget != null
     // Brightness metadata belongs to the viewer's text pipeline, not the server ABI.
     private val mergedBackground = clientTarget?.oit == true
-    private val level = owner.level()
+    private val level = bridge.level(owner)
+    private val clock = if (clientTarget?.legacyClock == true) LegacyClock(scale,localSensitivity) else null
+    @Volatile private var clockPacket: ClientboundSetTimePacket? = null
+    private var editing = false
+    private val usePlayer = !bridge.target.mannequin || clientTarget?.mannequin == false
+
+    fun rewriteTime(packet: ClientboundSetTimePacket) = clockPacket ?: packet
+    private fun markClock() {
+        if (clock == null) return
+        val packet = bridge.time(owner, clock.ticks(editing))
+        clockPacket = packet
+        frame += packet
+    }
+
+    fun refreshClock(age: Int) {
+        if (clock != null && age % LegacyClock.REFRESH == 0) {
+            markClock()
+            flush(false)
+        }
+    }
     // The X fraction carries pointer gain and the finer screen scale used by shader clipping.
     private val origin = if (local) {
         val x = floor(owner.x) + 0.1875 + (localSensitivity - 10) / 128.0 + (scale - 0.9) * 0.001
@@ -41,11 +55,12 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
         Vec3(owner.x, maxOf(level.maxY + 12.0, owner.y + 8.0), owner.z)
     }
     val freeLook = if (local) FreeLook(owner, origin) else null
-    private val unit = STAGE_UNIT * scale
+    private val unit = STAGE_UNIT * (clock?.scale ?: scale)
     // Text background alpha 170..250 carries local hover scale without disturbing layer depth.
     private val hoverMarker = 170 + ((scale - 0.5) * 100 + 0.5).toInt()
     private val camera = Display.TextDisplay(bridge.text, level)
     private val actors = mutableMapOf<String, Entity>()
+    private val playerKeys = mutableSetOf<String>()
     private val previous = mutableMapOf<String, Any>()
     private val frame = mutableListOf<Packet<in ClientGamePacketListener>>()
     private val visible = mutableSetOf<String>()
@@ -68,14 +83,14 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
     // At the virtual altitude even warm biomes can render precipitation as snow in
     // front of the UI. Never change world weather or the player's Bukkit override.
     private fun weather(restore: Boolean) {
-        val current = owner.level()
-        val override = owner.weatherType
+        val current = bridge.level(owner)
+        val override = owner.bukkitEntity.playerWeather
         val rain = when {
-            !restore || override == WeatherType.CLEAR -> 0f
-            override == WeatherType.DOWNFALL -> 1f
+            !restore || override == org.bukkit.WeatherType.CLEAR -> 0f
+            override == org.bukkit.WeatherType.DOWNFALL -> 1f
             else -> current.rainLevel
         }
-        val thunder = if (restore && override != WeatherType.CLEAR) current.thunderLevel else 0f
+        val thunder = if (restore && override != org.bukkit.WeatherType.CLEAR) current.thunderLevel else 0f
         frame += ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE,rain)
         frame += ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE,thunder)
     }
@@ -84,11 +99,12 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
         if (local) weather(restore=false)
         if (freeLook != null) {
             freeLook.lock(frame, preserveLook = false)
-            camera.snapTo(origin.add(0.0, 0.0, 0.03125), 0f, 0f)
+            if (clock != null) return markClock()
+            bridge.place(camera,origin.add(0.0, 0.0, 0.03125), 0f)
             spawn("camera", camera)
             return
         }
-        camera.snapTo(origin, 0f, 0f)
+        bridge.place(camera,origin,0f)
         spawn("camera", camera)
         frame += ClientboundSetCameraPacket(camera)
     }
@@ -101,7 +117,8 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
     // The client processes a bundle in one main-thread task. Keep the native screen,
     // camera marker and the display diff (notably the cursor) in the same frame.
     fun beginEditor(screen: ClientboundOpenScreenPacket, slots: ClientboundContainerSetContentPacket) {
-        if (local) frame += ClientboundSetCameraPacket(camera)
+        editing = true
+        if (clock != null) markClock() else if (local) frame += ClientboundSetCameraPacket(camera)
         frame += screen
         frame += slots
     }
@@ -109,8 +126,9 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
     fun endEditor(closeWindow: ClientboundContainerClosePacket?, pointer: Pointer) {
         if (closeWindow != null) frame += closeWindow
         if (local) {
-            frame += ClientboundPlayerRotationPacket(pointer.viewYaw, false, pointer.viewPitch, false)
-            frame += ClientboundSetCameraPacket(owner)
+            editing = false
+            frame += bridge.rotate(pointer.viewYaw,pointer.viewPitch)
+            if (clock != null) markClock() else frame += ClientboundSetCameraPacket(owner)
         }
     }
 
@@ -138,29 +156,42 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
         val state = Figure(box,depth,look,chest)
         val prior = previous.put(key,state) as? Figure
         if (prior == state) return
-        val existing = actors[key] as Mannequin?
-        val figure = existing ?: Mannequin(bridge.mannequin, level)
         val moved = prior?.box != box || prior.depth != depth
         val changed = prior?.look != look || prior.chest != chest
-        if (existing == null) {
-            figure.setNoGravity(true)
-            figure.setImmovable(true)
-            figure.setHideDescription(true)
+        val pos = project(box.cx, box.y + box.h * 0.80, depth)
+        val size = depth * unit * minOf(box.h.toDouble(),box.w*2.3) * 0.67 / 1.8
+        val figure = if (usePlayer) {
+            val existing = actors[key]
+            if (existing != null && changed) {
+                frame += ClientboundRemoveEntitiesPacket(existing.id)
+                frame += ClientboundPlayerInfoRemovePacket(listOf(existing.uuid))
+            }
+            if (existing == null || changed) {
+                val proxy = Display.TextDisplay(bridge.text,level)
+                playerKeys += key
+                actors[key] = proxy
+                PlayerFigure.spawn(owner,proxy,look,pos,frame)
+                proxy
+            } else {
+                if (moved) {
+                    bridge.place(existing,pos,163f)
+                    frame += ClientboundEntityPositionSyncPacket.of(existing)
+                }
+                existing
+            }
+        } else {
+            val existing = actors[key]
+            val avatar = MannequinFigure.prepare(existing,level,owner,look,local,pos,moved,changed)
+            if (existing == null) spawn(key,avatar) else {
+                if (moved) frame += ClientboundEntityPositionSyncPacket.of(avatar)
+                if (changed) update(avatar)
+            }
+            avatar
         }
-        if (moved) {
-            figure.snapTo(project(box.cx, box.y + box.h * 0.80, depth), 163f, 0f)
-            figure.yHeadRot = 170f
-            figure.setYBodyRot(163f)
-        }
-        if (changed) figure.setProfile(look.resolveSkin(owner.gameProfile, local))
-        if (existing == null) spawn(key,figure) else {
-            if (moved) frame += ClientboundEntityPositionSyncPacket.of(figure)
-            if (changed) update(figure)
-        }
-        if (moved) {
-            val size = requireNotNull(figure.getAttribute(Attributes.SCALE))
-            size.baseValue = depth * unit * minOf(box.h.toDouble(),box.w*2.3) * 0.67 / 1.8
-            frame += ClientboundUpdateAttributesPacket(figure.id, listOf(size))
+        if (moved || (usePlayer && changed)) {
+            val attribute = net.minecraft.world.entity.ai.attributes.AttributeInstance(Attributes.SCALE) {}
+            attribute.baseValue = size
+            frame += ClientboundUpdateAttributesPacket(figure.id, listOf(attribute))
         }
         if (!changed) return
         // Explicit empty entries clear equipment from an earlier appearance on this same entity.
@@ -283,7 +314,7 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
         }
         val existing = actors[key] as Display.TextDisplay?
         val e = existing ?: Display.TextDisplay(bridge.text, level).apply {
-            snapTo(this@Stage.origin, 180f, 0f)
+            bridge.place(this,this@Stage.origin,180f)
             setBrightnessOverride(Brightness.FULL_BRIGHT)
             entityData.set(Display.TextDisplay.DATA_LINE_WIDTH_ID, 2048)
         }
@@ -301,10 +332,10 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
             ((135 - g.py - g.sy * 5) * pixel + (g.clip?.y ?: 0)).toFloat(),
             (-g.z + (g.clip?.z ?: 0)).toFloat()
         )
-        e.setTransformation(Transformation(offset, null, Vector3f((g.sx * pixel * 40).toFloat(), (g.sy * pixel * 40).toFloat(), 1f), null))
+        e.setTransformation(bridge.transform(offset, Vector3f((g.sx * pixel * 40).toFloat(), (g.sy * pixel * 40).toFloat(), 1f), null))
         val component = g.component ?: Component.literal(g.value).withColor(g.rgb).also { literal ->
             if (g.bold) literal.withStyle(net.minecraft.ChatFormatting.BOLD)
-            g.font?.let { literal.withStyle(Style.EMPTY.withFont(FontDescription.Resource(Identifier.parse(it)))) }
+            g.font?.let { literal.withStyle(bridge.font(it)) }
         }
         e.setFlags(if (g.component == null) 0 else (Display.TextDisplay.FLAG_ALIGN_LEFT.toInt() or Display.TextDisplay.FLAG_SHADOW.toInt()).toByte())
         e.entityData.set(Display.TextDisplay.DATA_LINE_WIDTH_ID, g.lineWidth)
@@ -332,7 +363,7 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
         if (prior==state) return
         val existing=actors[key] as Display.ItemDisplay?
         val e = existing ?: Display.ItemDisplay(bridge.item, level).apply {
-            snapTo(this@Stage.origin, 180f, 0f)
+            bridge.place(this,this@Stage.origin,180f)
             setBrightnessOverride(Brightness.FULL_BRIGHT)
             setItemTransform(ItemDisplayContext.GUI)
         }
@@ -344,7 +375,7 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
         // 26.2 ItemDisplayRenderer adds a Y half-turn before drawing the GUI model.
         // Cancel it in model space, before depth compression, without rotating the slot offset.
         val undoDisplayYaw = Quaternionf(0f, 1f, 0f, 0f)
-        e.setTransformation(Transformation(offset, null, Vector3f(size, size, size * 0.004f), undoDisplayYaw))
+        e.setTransformation(bridge.transform(offset, Vector3f(size, size, size * 0.004f), undoDisplayYaw))
         if (existing==null) spawn(key,e) else update(e)
     }
 
@@ -381,6 +412,8 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
         if (full) {
             val unused = previous.keys - visible
             if (unused.isNotEmpty()) {
+                val profiles = unused.filter { playerKeys.remove(it) }.mapNotNull { actors[it]?.uuid }
+                if (profiles.isNotEmpty()) frame += ClientboundPlayerInfoRemovePacket(profiles)
                 val removed = unused.mapNotNull { previous.remove(it); actors.remove(it)?.id }
                 frame += ClientboundRemoveEntitiesPacket(*removed.toIntArray())
             }
@@ -397,10 +430,15 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarge
         frame.clear()
         try {
             if (online) {
+                if (clock != null) {
+                    clockPacket = null
+                    frame += bridge.time(owner, owner.bukkitEntity.world.gameTime)
+                }
                 freeLook?.restore(frame)
                 if (local) weather(restore=true)
                 frame += ClientboundSetCameraPacket(owner)
                 if (actors.isNotEmpty()) frame += ClientboundRemoveEntitiesPacket(*actors.values.map { it.id }.toIntArray())
+                if (playerKeys.isNotEmpty()) frame += ClientboundPlayerInfoRemovePacket(playerKeys.mapNotNull { actors[it]?.uuid })
                 flush(false)
             }
         } finally {

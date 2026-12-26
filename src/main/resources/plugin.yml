@@ -1,7 +1,7 @@
 name: LensUI
 main: com.hiusers.mc.lensui.boot.BukkitPlugin
 version: '${version}'
-api-version: '1.21.11'
+api-version: '1.21.4'
 authors: [HiUsers]
 folia-supported: false
 softdepend: [PlaceholderAPI, Xerr, ViaVersion]

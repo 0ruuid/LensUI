@@ -5,7 +5,7 @@ import com.hiusers.mc.lensui.core.*
 import com.mojang.authlib.GameProfile
 import net.kyori.adventure.text.Component
 import net.minecraft.core.ClientAsset
-import net.minecraft.resources.Identifier
+import com.hiusers.mc.lensui.LensPlugin.bridge
 import net.minecraft.world.entity.player.PlayerModelType
 import net.minecraft.world.entity.player.PlayerSkin
 import net.minecraft.world.item.ItemStack as NativeItem
@@ -48,7 +48,8 @@ internal fun Appearance.resolveSkin(owner: GameProfile, local: Boolean): Resolva
     (profile as? ProfileSnapshot)?.let { return it.skin }
     val key = skin.orEmpty()
     if (local && packSkin.matches(key)) {
-        val texture = ClientAsset.ResourceTexture(Identifier.parse("lensui:generated/skin/${key.substringAfter(':')}/0"))
+        val id = bridge.identifier("lensui:generated/skin/${key.substringAfter(':')}/0")
+        val texture = ClientAsset.ResourceTexture::class.java.getConstructor(id.javaClass).newInstance(id)
         val shape = if (model == "slim") PlayerModelType.SLIM else PlayerModelType.WIDE
         val patch = PlayerSkin.Patch.create(Optional.of(texture), Optional.empty(), Optional.empty(), Optional.of(shape))
         return ResolvableProfile.Static(ResolvableProfile.createResolved(owner).unpack(), patch)

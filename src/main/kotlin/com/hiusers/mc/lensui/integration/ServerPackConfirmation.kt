@@ -52,6 +52,9 @@ internal data class ServerPackIdentity(val id: UUID, val sha1: String) {
 }
 
 internal class ServerPackConfirmation(private val id: UUID, private val logger: Logger) : AutoCloseable {
+    private var legacy: LegacyPackTracker? = null
+    fun trackLegacy() { legacy = LegacyPackTracker(id) }
+
     private val confirmed = WeakHashMap<Connection, ServerPackIdentity>()
     private val callbacks = WeakHashMap<ServerConfigurationPacketListenerImpl, ResourcePackCallback>()
     private var enabled = true
@@ -85,11 +88,17 @@ internal class ServerPackConfirmation(private val id: UUID, private val logger: 
         if (listener.packCallbacks.putIfAbsent(offered.id, callback) == null) callbacks[listener] = callback
     }
 
-    fun matches(player: Player, advertised: ServerPackIdentity?, published: String?): Boolean =
-        confirmed[(player as CraftPlayer).handle.connection.connection]?.matches(advertised, published) == true
+    fun matches(player: Player, advertised: ServerPackIdentity?, published: String?): Boolean {
+        val connection = (player as CraftPlayer).handle.connection.connection
+        return (legacy?.lookup(connection.channel) ?: confirmed[connection])?.matches(advertised, published) == true
+    }
 
+    @Suppress("UNNECESSARY_SAFE_CALL")
     fun forget(player: Player) {
-        confirmed.remove((player as CraftPlayer).handle.connection.connection)
+        // 1.21.4 also emits status during configuration, before a play listener exists.
+        val connection = (player as CraftPlayer).handle.connection?.connection ?: return
+        legacy?.forget(connection.channel)
+        confirmed.remove(connection)
     }
 
     fun forget(connection: PlayerConfigurationConnection) {
@@ -106,6 +115,7 @@ internal class ServerPackConfirmation(private val id: UUID, private val logger: 
 
     override fun close() {
         enabled = false
+        legacy?.close()
         for ((listener, callback) in callbacks) listener.packCallbacks.remove(id, callback)
         callbacks.clear()
         confirmed.clear()
