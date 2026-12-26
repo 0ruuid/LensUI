@@ -4,7 +4,7 @@ version: '${version}'
 api-version: '1.21.11'
 authors: [HiUsers]
 folia-supported: false
-softdepend: [PlaceholderAPI, Xerr]
+softdepend: [PlaceholderAPI, Xerr, ViaVersion]
 commands:
   lensui:
     description: Show LensUI help or manage screens and UI packages

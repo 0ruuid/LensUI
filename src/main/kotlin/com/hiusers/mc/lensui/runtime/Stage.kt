@@ -1,6 +1,7 @@
 package com.hiusers.mc.lensui.runtime
 
 import com.hiusers.mc.lensui.LensPlugin.bridge
+import com.hiusers.mc.lensui.platform.MinecraftTarget
 import com.hiusers.mc.lensui.core.*
 import com.hiusers.mc.lensui.assets.*
 import com.mojang.math.Transformation
@@ -27,7 +28,10 @@ import org.joml.Vector3f
 import kotlin.math.floor
 
 /** Entities are never added to the level. Each scene has exactly one receiver. */
-internal class Stage(private val owner: ServerPlayer, scale: Double, val local: Boolean, localSensitivity: Int) {
+internal class Stage(private val owner: ServerPlayer, scale: Double, clientTarget: MinecraftTarget?, localSensitivity: Int) {
+    val local = clientTarget != null
+    // Brightness metadata belongs to the viewer's text pipeline, not the server ABI.
+    private val mergedBackground = clientTarget?.oit == true
     private val level = owner.level()
     // The X fraction carries pointer gain and the finer screen scale used by shader clipping.
     private val origin = if (local) {
@@ -253,7 +257,7 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, val local: 
     // Values 247..249 carry bitmap clipping; never generate them for ordinary glyphs.
     private fun textOpacity(): Int {
         val alpha = if (opacity >= 1.0) 255 else (opacity * 246).toInt().coerceAtLeast(4)
-        return if (bridge.target.oit && alpha == 166) 165 else alpha
+        return if (mergedBackground && alpha == 166) 165 else alpha
     }
 
     fun image(key: String, box: Rect, clip: Rect, piece: Piece, depth: Double) {
@@ -285,7 +289,7 @@ internal class Stage(private val owner: ServerPlayer, scale: Double, val local: 
         }
         // 26.3+ draws backgrounds and glyphs through the same program. Mark only
         // private blank displays; real text must keep its original light values.
-        if (local && bridge.target.oit) {
+        if (mergedBackground) {
             e.setBrightnessOverride(if (g.background != 0 && g.component == null) Brightness(7, 7) else Brightness.FULL_BRIGHT)
         }
         val pixel = g.z * unit

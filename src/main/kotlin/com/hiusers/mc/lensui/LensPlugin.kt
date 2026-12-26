@@ -54,10 +54,10 @@ internal object LensPlugin : Plugin(), Listener {
     private data class Export(val sender: CommandSender, val work: CompletableFuture<File>)
     private var pending: Reload? = null
     private var exporting: Export? = null
-    private val automaticSessions = mutableSetOf<UUID>()
+    private lateinit var protocols: ClientProtocols
     private lateinit var confirmation: ServerPackConfirmation
-    private lateinit var shaderRegistration: ShaderRegistration
-    private data class XerrIntegration(val authority: PackAuthority, val api: XerrShaderApi? = null)
+    private lateinit var shaderRegistration: SceneRegistrations
+    private data class XerrIntegration(val authority: PackAuthority, val apis: Map<MinecraftTarget, XerrShaderApi> = emptyMap())
     private var xerrEnabled = true
     private lateinit var integration: XerrIntegration
     private lateinit var packId: UUID
@@ -67,7 +67,7 @@ internal object LensPlugin : Plugin(), Listener {
     override fun onEnable() {
         host = Bukkit.getPluginManager().getPlugin("LensUI") as JavaPlugin
         bridge = PaperBridge(MinecraftTarget.resolve(Bukkit.getMinecraftVersion()))
-        host.logger.info("LensUI · Paper ${Bukkit.getMinecraftVersion()}, protocol ${bridge.target.protocol}, pack ${bridge.target.packFile}")
+        host.logger.info("LensUI · Paper ${Bukkit.getMinecraftVersion()}, protocol ${bridge.target.protocol}, pack $PACK_FILE")
         if (host.dataFolder.resolve("screen.yml").exists() || host.dataFolder.resolve("screens").listFiles().orEmpty().any { it.extension == "yml" }) {
             host.logger.warning("LensUI ${host.pluginMeta.version} 仅加载 JSON 界面，原有 YAML 界面已保留但不再读取。请备份后迁移。")
         }
@@ -80,11 +80,12 @@ internal object LensPlugin : Plugin(), Listener {
             requireNotNull(host.getResource(path)) { "Missing embedded UI package: $path" }
         }
         confirmation = ServerPackConfirmation(packId, host.logger)
-        shaderRegistration = ShaderRegistration(host.logger)
+        protocols = ClientProtocols(host.logger)
+        shaderRegistration = SceneRegistrations(host.logger)
         xerrEnabled = host.config.getBoolean("xerr.enabled", true)
         integration = findXerr(xerrEnabled)
-        loader = ScreenLoader(host.dataFolder, requireNotNull(host.javaClass.classLoader.getResource(PACK_FILE)), bridge.target)
-        active = loader.prepare().use { install(it, integration.api) }
+        loader = ScreenLoader(host.dataFolder, requireNotNull(host.javaClass.classLoader.getResource(BASE_PACK_FILE)))
+        active = loader.prepare().use { install(it, integration.apis) }
         reportPack(active.bundle)
         workers = ThreadPoolExecutor(4,4,30,TimeUnit.SECONDS,ArrayBlockingQueue(128),
             java.util.concurrent.ThreadFactory { task -> Thread(task,"LensUI-source").apply { isDaemon=true } })
@@ -113,7 +114,7 @@ internal object LensPlugin : Plugin(), Listener {
             finishExport()
             if (++ticks == 20) {
                 ticks = 0
-                expireAutomaticSessions()
+                expireEnhancedSessions()
             }
             if (sessions.isEmpty()) return@Runnable
             sessions.values.toList().forEach { session ->
@@ -167,7 +168,7 @@ internal object LensPlugin : Plugin(), Listener {
                 val nextTimeout = if (job.target == null) readTimeout() else timeout
                 val enabled = if (job.target == null) host.config.getBoolean("xerr.enabled", true) else xerrEnabled
                 val nextIntegration = if (job.target == null) findXerr(enabled) else integration
-                install(prepared, nextIntegration.api, previous = active.takeIf { job.target != null }).also {
+                install(prepared, nextIntegration.apis, previous = active.takeIf { job.target != null }).also {
                     timeout = nextTimeout
                     xerrEnabled = enabled
                     integration = nextIntegration
@@ -185,18 +186,18 @@ internal object LensPlugin : Plugin(), Listener {
         sessions.values.filter { bundle.invalidates(it.screenId) }.forEach { session ->
             if (sessions[session.id] === session) close(session.id, reason=LensCloseReason.RELOAD)
         }
-        expireAutomaticSessions()
+        expireEnhancedSessions()
         accepting = host.isEnabled
         reportPack(bundle)
         val notice = when {
             !bundle.packChanged -> "。"
-            integration.api != null -> "，资源包已变更，请用 /xerr pack 重新发布并让客户端应用。"
+            integration.apis.isNotEmpty() -> "，资源包已变更，请用 /xerr pack 重新发布并让客户端应用。"
             else -> "，独立资源包已变更，请重新分发并更新 SHA-1。"
         }
         job.sender.sendMessage("LensUI · 已加载 ${bundle.screens.size} 个界面$notice")
     }
 
-    private fun install(prepared: PreparedScreens, api: XerrShaderApi?, previous: Installed? = null): Installed {
+    private fun install(prepared: PreparedScreens, apis: Map<MinecraftTarget, XerrShaderApi>, previous: Installed? = null): Installed {
         var compiled = emptyMap<String, KetherBook>()
         val bundle = prepared.commit(
             validateScripts = { trees ->
@@ -205,7 +206,7 @@ internal object LensPlugin : Plugin(), Listener {
                     else KetherBook(id, tree.scripts)
                 }
             },
-            publish = { publish -> shaderRegistration.install(api, prepared.shaderContribution, publish) },
+            publish = { publish -> shaderRegistration.install(apis, prepared.scenes, publish) },
             isItem = { name -> Material.getMaterial(name)?.let { type -> type.isItem && !type.isAir } == true }
         )
         return Installed(bundle, compiled)
@@ -215,8 +216,8 @@ internal object LensPlugin : Plugin(), Listener {
         val provider = if (enabled) Bukkit.getPluginManager().getPlugin("Xerr") else null
         val api = provider?.takeIf { it.isEnabled }?.let { xerr ->
             try {
-                XerrShaderApi.bind(host, xerr, bridge.target).also {
-                    host.logger.info("LensUI · Xerr ${xerr.pluginMeta.version} ShaderExtensions · ${bridge.target.version}")
+                XerrShaderApi.bind(host, xerr).also { groups ->
+                    host.logger.info("LensUI · Xerr ${xerr.pluginMeta.version} ShaderExtensions · ${groups.keys.joinToString { it.version }}")
                 }
             } catch (failure: Exception) {
                 host.logger.warning("LensUI · Xerr ${xerr.pluginMeta.version} 未提供兼容的 ShaderExtensions API：${failure.message}")
@@ -226,15 +227,15 @@ internal object LensPlugin : Plugin(), Listener {
                 null
             }
         }
-        return XerrIntegration(PackAuthority.select(enabled, provider != null, api != null), api)
+        return XerrIntegration(PackAuthority.select(enabled, provider != null, !api.isNullOrEmpty()), api.orEmpty())
     }
 
     private fun reportPack(bundle: ScreenBundle) {
-        if (bundle.packChanged) host.logger.info("LensUI · 已生成独立包 ${bridge.target.packFile}，SHA-1=${bundle.sha1}")
+        if (bundle.packChanged) host.logger.info("LensUI · 已生成独立包 $PACK_FILE，SHA-1=${bundle.sha1}")
         if (renderer != "auto") return
         val advertised = confirmation.advertised() ?: return
-        val expected = expectedPackSha1() ?: return
-        if (!advertised.matches(advertised, expected)) {
+        val hashes = MinecraftTarget.values().mapNotNull(::expectedPackSha1).toSet()
+        if (hashes.isNotEmpty() && hashes.none { advertised.matches(advertised, it) }) {
             host.logger.warning("LensUI · server.properties 的资源包 SHA-1 与当前发布值不同，登录协商无法启用增强渲染。")
         }
     }
@@ -243,21 +244,21 @@ internal object LensPlugin : Plugin(), Listener {
         if (event.plugin.name != "Xerr" || !xerrEnabled) return
         val next = findXerr(true)
         try {
-            shaderRegistration.install(next.api, active.bundle.shaderContribution) {}
+            shaderRegistration.install(next.apis, active.bundle.scenes) {}
             integration = next
             reportPack(active.bundle)
         } catch (failure: Exception) {
             integration = XerrIntegration(PackAuthority.UNAVAILABLE)
             host.logger.log(Level.WARNING, "LensUI · 注册 Xerr 着色器扩展失败。", failure)
         }
-        expireAutomaticSessions()
+        expireEnhancedSessions()
     }
 
     @EventHandler fun xerrDisabled(event: PluginDisableEvent) {
         if (event.plugin.name != "Xerr" || !xerrEnabled) return
         integration = XerrIntegration(PackAuthority.UNAVAILABLE)
         shaderRegistration.close()
-        expireAutomaticSessions()
+        expireEnhancedSessions()
     }
 
     fun hasScreen(id: String): Boolean = accepting && id in active.bundle.screens
@@ -293,11 +294,17 @@ internal object LensPlugin : Plugin(), Listener {
         if (player.isInsideVehicle || player.isSleeping || player.isGliding || (!player.isOnGround && !player.isFlying))
             return failure(LensOpenFailure.UNSTABLE_POSITION)
         val localPose = kotlin.math.abs(player.eyeHeight - 1.62) < 0.01 && player.passengers.isEmpty()
-        val packApplied = localPose && renderer == "auto" &&
-            automaticPackApplied(player, confirmation.advertised(), expectedPackSha1())
-        val local = localPose && (renderer == "local" || packApplied)
-        if (definition.requiresPack && !local)
-            return failure(if (localPose && renderer == "auto") LensOpenFailure.RESOURCE_PACK_REQUIRED else LensOpenFailure.RENDERER_UNAVAILABLE)
+        val client = if (localPose && renderer != "compatible") protocols.target(player) else null
+        val enhanced = client?.takeIf {
+            renderer == "local" || automaticPackApplied(player, it, confirmation.advertised())
+        }
+        if (definition.requiresPack && enhanced == null) {
+            return failure(when {
+                !localPose || renderer == "compatible" -> LensOpenFailure.RENDERER_UNAVAILABLE
+                client == null -> LensOpenFailure.UNSUPPORTED_PROTOCOL
+                else -> LensOpenFailure.RESOURCE_PACK_REQUIRED
+            })
+        }
 
         opening.add(player.uniqueId)
         var session: ScreenSession? = null
@@ -307,11 +314,10 @@ internal object LensPlugin : Plugin(), Listener {
             configure?.accept(options)
             if (!accepting || active !== installed) return failure(LensOpenFailure.NOT_READY)
             if (!player.isOnline) return failure(LensOpenFailure.PLAYER_UNAVAILABLE)
-            val created = ScreenSession(player, screen, definition, installed.bundle.art, local, options,
+            val created = ScreenSession(player, screen, definition, installed.bundle.art, enhanced, options,
                 installed.books.getValue(screen), host.logger, workers, timeout) { reason -> close(player.uniqueId,reason=reason) }
             session = created
             sessions[created.id] = created
-            if (local && renderer == "auto") automaticSessions.add(created.id)
             created.open()
             return if (created.isOpen) LensOpenResult(created, null) else failure(LensOpenFailure.START_FAILED)
         } catch (failure: Exception) {
@@ -332,24 +338,29 @@ internal object LensPlugin : Plugin(), Listener {
 
     private fun close(id: UUID, restoreRotation: Boolean = true, reason: LensCloseReason = LensCloseReason.INVALIDATED) {
         val session = sessions.remove(id) ?: return
-        automaticSessions.remove(id)
         runCatching { session.close(restoreRotation,reason) }.onFailure { host.logger.log(Level.SEVERE, "LensUI cleanup failed", it) }
     }
 
-    private fun expectedPackSha1() = integration.authority.expectedSha1(active.bundle.sha1, shaderRegistration::publishedSha1)
+    private fun expectedPackSha1(target: MinecraftTarget) =
+        integration.authority.expectedSha1(active.bundle.sha1) { shaderRegistration.publishedSha1(target) }
 
-    private fun automaticPackApplied(player: Player, advertised: ServerPackIdentity?, expected: String?) =
-        integration.authority.permitsRendering(confirmation.matches(player, advertised, expected)) {
-            shaderRegistration.isApplied(player.uniqueId)
+    private fun automaticPackApplied(player: Player, target: MinecraftTarget, advertised: ServerPackIdentity?): Boolean {
+        val expected = expectedPackSha1(target) ?: return false
+        return integration.authority.permitsRendering(confirmation.matches(player, advertised, expected)) {
+            shaderRegistration.isApplied(target, player.uniqueId)
         }
+    }
 
-    private fun expireAutomaticSessions() {
-        if (automaticSessions.isEmpty()) return
-        val expected = expectedPackSha1()
+    private fun expireEnhancedSessions() {
+        if (sessions.isEmpty()) return
         val advertised = confirmation.advertised()
-        for (id in automaticSessions.toList()) {
-            val player = Bukkit.getPlayer(id)
-            if (player == null || !automaticPackApplied(player, advertised, expected)) close(id)
+        for (session in sessions.values.toList()) {
+            val target = session.clientTarget ?: continue
+            val player = Bukkit.getPlayer(session.id)
+            if (player == null || protocols.target(player) != target ||
+                (renderer == "auto" && !automaticPackApplied(player, target, advertised))) {
+                close(session.id)
+            }
         }
     }
 

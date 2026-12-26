@@ -224,6 +224,8 @@ internal class Art(files: Map<String, ByteArray>, cache: ArtCache = ArtCache()) 
 
     fun baseSnapshot(): Map<String, ByteArray> = assets.filterKeys { it !in artworkPaths }
 
+    fun assemblePack(previous: SceneSet) = ClientPack.assemble(assets, previous)
+
     fun compileShaders(target: MinecraftTarget) = ShaderCompiler(target).compile(assets)
     fun shaderContribution(target: MinecraftTarget = MinecraftTarget.V262) = ShaderContribution.from(assets, target)
 

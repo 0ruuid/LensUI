@@ -1,20 +1,17 @@
 package com.hiusers.mc.lensui.assets
 
 import com.hiusers.mc.lensui.core.*
-import com.hiusers.mc.lensui.platform.MinecraftTarget
 import java.io.File
 import java.net.URL
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
-
-internal const val PACK_FILE = "LensUI-26.2.zip"
 
 internal data class LegacyScreens(val sources: Map<String, Map<*, *>>, val art: Map<String, ByteArray>)
 
 internal data class ScreenBundle(
     val screens: Map<String, TreeScreen>, val art: Art, val packChanged: Boolean, val sha1: String,
     val packages: Map<String, UiPackage>, val legacy: LegacyScreens, val baseAssets: Map<String, ByteArray>,
-    val affectedScreens: Set<String>, val shaderContribution: ShaderContribution,
+    val affectedScreens: Set<String>, val scenes: SceneSet,
 ) {
     fun invalidates(screen: String) = packChanged || screen in affectedScreens
 }
@@ -23,7 +20,6 @@ internal data class ScreenBundle(
 internal class ScreenLoader(
     private val root: File,
     private val base: URL,
-    private val targetVersion: MinecraftTarget = MinecraftTarget.V262,
 ) {
     private val cache = ArtCache()
 
@@ -38,15 +34,13 @@ internal class ScreenLoader(
         val (trees, art) = catalog
         val baseAssets = if (target == null) {
             art.base(base.openStream())
-            art.compileShaders(targetVersion)
             art.baseSnapshot()
         } else requireNotNull(previous).baseAssets.also(art::base)
 
-        val compiled = art.shaderContribution(targetVersion)
-        val contribution = previous?.shaderContribution?.takeIf(compiled::sameContent) ?: compiled
+        val scenes = art.assemblePack(previous?.scenes.orEmpty())
         val affected = affectedScreens(previous, packages, legacy, target)
-        return PreparedScreens(trees, art, art.stage(root.resolve(targetVersion.packFile)), packages, legacy, baseAssets,
-            affected, contribution, previous?.sha1)
+        return PreparedScreens(trees, art, art.stage(root.resolve(PACK_FILE)), packages, legacy, baseAssets,
+            affected, scenes, previous?.sha1)
     }
 
     private fun readLegacy(): LegacyScreens {
@@ -152,7 +146,7 @@ internal class PreparedScreens(
     private val legacy: LegacyScreens,
     private val baseAssets: Map<String, ByteArray>,
     private val affectedScreens: Set<String>,
-    val shaderContribution: ShaderContribution,
+    val scenes: SceneSet,
     private val previousSha1: String?
 ) : AutoCloseable {
     fun commit(validateScripts: (Map<String,TreeScreen>) -> Unit = {},
@@ -175,7 +169,7 @@ internal class PreparedScreens(
         }
         validateScripts(trees)
         val packChanged = publish(archive::commit) || (previousSha1 != null && previousSha1 != archive.sha1)
-        return ScreenBundle(trees, art, packChanged, archive.sha1, packages, legacy, baseAssets, affectedScreens, shaderContribution)
+        return ScreenBundle(trees, art, packChanged, archive.sha1, packages, legacy, baseAssets, affectedScreens, scenes)
     }
     override fun close() = archive.close()
 }

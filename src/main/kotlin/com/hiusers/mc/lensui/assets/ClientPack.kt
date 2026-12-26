@@ -1,0 +1,45 @@
+package com.hiusers.mc.lensui.assets
+
+import com.hiusers.mc.lensui.platform.MinecraftTarget
+
+internal const val BASE_PACK_FILE = "LensUI-26.2.zip"
+internal const val PACK_FILE = "LensUI.zip"
+internal typealias SceneSet = Map<MinecraftTarget, ShaderContribution>
+
+/** Compile every program from the same clean baseline. Only shaders vary by protocol. */
+internal object ClientPack {
+    private val targets = MinecraftTarget.values().sortedBy { it.protocol }
+    private const val META = "pack.mcmeta"
+    private fun isShader(path: String) = path.startsWith("assets/minecraft/shaders/") ||
+        path.startsWith("assets/lensui/shaders/")
+
+    private val metadata = run {
+        fun format(target: MinecraftTarget) = "[${target.major},${target.minor}]"
+        val entries = targets.joinToString(",") {
+            """{"directory":"${it.overlay}","min_format":${format(it)},"max_format":${format(it)}}"""
+        }
+        val range = """"min_format":${format(targets.first())},"max_format":${format(targets.last())}"""
+        """{"pack":{"description":"LensUI",$range},"overlays":{"entries":[$entries]}}""".encodeToByteArray()
+    }
+
+    fun assemble(assets: MutableMap<String, ByteArray>, previous: SceneSet): SceneSet {
+        val base = assets.filterKeys(::isShader)
+        check(base.isNotEmpty() && META in assets) { "Missing embedded shader pack" }
+        assets.keys.removeAll(base.keys)
+        assets[META] = metadata
+        val shared = assets.filterKeys { it.startsWith("assets/lensui/") }
+        return targets.associateWith { target ->
+            val layer = base.toMutableMap()
+            ShaderCompiler(target).compile(layer)
+            layer.remove(META)
+            for ((path, bytes) in layer) {
+                check(assets.putIfAbsent("${target.overlay}/$path", bytes) == null) {
+                    "Duplicate ${target.version} overlay resource: $path"
+                }
+            }
+            // Xerr places the unprefixed resources into its own exact target overlay.
+            val scene = ShaderContribution.from(shared + layer, target)
+            previous[target]?.takeIf(scene::sameContent) ?: scene
+        }
+    }
+}

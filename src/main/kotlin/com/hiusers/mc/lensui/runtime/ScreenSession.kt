@@ -2,6 +2,7 @@ package com.hiusers.mc.lensui.runtime
 
 import com.hiusers.mc.lensui.integration.placeholders
 import com.hiusers.mc.lensui.LensPlugin.bridge
+import com.hiusers.mc.lensui.platform.MinecraftTarget
 import com.hiusers.mc.lensui.core.*
 import com.hiusers.mc.lensui.assets.*
 import com.hiusers.mc.lensui.script.KetherBook
@@ -35,7 +36,7 @@ import java.util.concurrent.ArrayBlockingQueue
 
 /** Netty only enqueues immutable input. Rendering, config and Bukkit always stay on the server thread. */
 internal class ScreenSession(private val player: Player, override val screenId: String, private val config: TreeScreen,
-                             art: Art, private val local: Boolean, options: LensOptions, book: KetherBook,
+                             art: Art, val clientTarget: MinecraftTarget?, options: LensOptions, book: KetherBook,
                              private val log: Logger, workers: java.util.concurrent.Executor, private val timeout: SessionTimeout,
                              private val terminate: (LensCloseReason) -> Unit) : LensSession {
     val id = player.uniqueId
@@ -44,7 +45,8 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     private val connection = owner.connection
     private val pipeline = connection.connection.channel.pipeline()
     private val start = player.location
-    private val stage = Stage(owner, config.scale, local, config.localSensitivity)
+    private val local = clientTarget != null
+    private val stage = Stage(owner, config.scale, clientTarget, config.localSensitivity)
     private val anchor = stage.freeLook?.anchor
     private val callbacks = options.callbacks.toMap()
     private val view = TreeView(stage, config, player.name, art, Bindings(config,player.name,
@@ -119,7 +121,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     private val tickMicros = MetricSamples()
     private val packetsPerTick = MetricSamples()
 
-    fun stats() = "$screenId/$pageId · $state · ${stage.stats()} · ${view.stats()} · " +
+    fun stats() = "$screenId/$pageId · ${clientTarget?.version ?: "compatible"} · $state · ${stage.stats()} · ${view.stats()} · " +
         "tick_us_p95=${tickMicros.p95()} packets_per_tick_p95=${packetsPerTick.p95()}"
     private val pointer = view.pointer
     private val scripts = KetherRuntime(book,player,screenId,log)

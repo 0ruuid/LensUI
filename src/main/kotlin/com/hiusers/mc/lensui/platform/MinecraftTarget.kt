@@ -13,13 +13,16 @@ internal enum class MinecraftTarget(
 
     val separateText get() = this == V12111 || this == V261
     val oit get() = this == V263 || this == V264
-    val packFile get() = "LensUI-$version.zip"
+    val overlay get() = "lens_$protocol"
 
     /** The extension must not silently widen the protocol or register a partial patch family. */
     fun acceptsSceneGroup(group: List<String>): Boolean =
         group.size == patches.size + 1 && version in group && patches.all { it in group }
 
     companion object {
+        private val byProtocol = values().associateBy { it.protocol }
+        fun fromProtocol(protocol: Int?): MinecraftTarget? = byProtocol[protocol]
+
         fun resolve(version: String) = values().singleOrNull { it.version == version || version in it.patches }
             ?: error("Unsupported Paper $version; expected 1.21.11, 26.1.x, 26.2, 26.3 or 26.4")
     }

@@ -28,7 +28,7 @@ internal data class XerrShaderApi private constructor(
     }
 
     companion object {
-        fun bind(owner: Plugin, provider: Plugin, target: MinecraftTarget): XerrShaderApi {
+        fun bind(owner: Plugin, provider: Plugin): Map<MinecraftTarget, XerrShaderApi> {
             val api = ShaderExtensions::class.java
             require(api.classLoader === provider.javaClass.classLoader) { "ShaderExtensions must be supplied by Xerr" }
             // Check the published shape before selecting Xerr as the pack authority.
@@ -43,15 +43,19 @@ internal data class XerrShaderApi private constructor(
             } catch (_: NoSuchMethodException) {
                 null
             }
-            val group = if (capability == null) {
-                require(target == MinecraftTarget.V262) { "Xerr 缺少相机场景接口，请更新 Xerr 或使用独立包" }
-                listOf(target.version)
-            } else {
-                val versions = capability.invoke(null, target.version) as Array<*>
-                versions.map { it as String }
+            if (capability == null) {
+                val baseline = MinecraftTarget.V262
+                return mapOf(baseline to XerrShaderApi(owner, baseline.version, listOf(baseline.version)))
             }
-            require(target.acceptsSceneGroup(group)) { "Xerr 未提供匹配 ${target.version} 的完整相机场景版本组" }
-            return XerrShaderApi(owner, target.version, group)
+            val supported = linkedMapOf<MinecraftTarget, XerrShaderApi>()
+            for (target in MinecraftTarget.values()) {
+                val group = (capability.invoke(null, target.version) as Array<*>).map { it as String }
+                if (group.isEmpty()) continue
+                require(target.acceptsSceneGroup(group)) { "Xerr 未提供匹配 ${target.version} 的完整相机场景版本组" }
+                supported[target] = XerrShaderApi(owner, target.version, group)
+            }
+            require(supported.isNotEmpty()) { "Xerr 没有可用的相机场景版本组" }
+            return supported
         }
     }
 

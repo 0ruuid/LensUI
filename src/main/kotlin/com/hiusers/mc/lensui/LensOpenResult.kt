@@ -8,6 +8,7 @@ enum class LensOpenFailure(val message: String) {
     ALREADY_OPEN("已有界面正在打开或使用"),
     INVENTORY_OPEN("请先关闭当前容器并放下光标上的物品"),
     UNSTABLE_POSITION("请在安全位置站稳后重试"),
+    UNSUPPORTED_PROTOCOL("无法识别客户端协议或该版本不受支持"),
     RESOURCE_PACK_REQUIRED("请先应用服务器使用的 LensUI 资源包"),
     RENDERER_UNAVAILABLE("当前视角或渲染配置不支持这个界面"),
     START_FAILED("界面启动失败，请查看服务端日志"),

@@ -52,7 +52,8 @@ tasks.compileKotlin { doFirst { require(server.isFile) { "Set -PpaperHome to a b
 tasks.test {
     useJUnitPlatform()
     inputs.dir("src/test/fixtures")
-    outputs.dirs(layout.buildDirectory.dir("verification/scene"), layout.buildDirectory.dir("verification/shaders"))
+    outputs.dirs(layout.buildDirectory.dir("verification/scene"), layout.buildDirectory.dir("verification/shaders"),
+        layout.buildDirectory.dir("verification/client"))
     inputs.dir("pack")
     inputs.file(".agents/skills/lensui-design/assets/patterns.json")
 }
@@ -189,7 +190,7 @@ val verifyLensDistribution by tasks.registering {
                 check(bytes(path).contentEquals(project.file("src/main/resources/$path").readBytes())) { "Missing or altered font asset: $path" }
             }
             val descriptor = bytes("plugin.yml").decodeToString().lineSequence().toList()
-            check("version: '${project.version}'" in descriptor && "softdepend: [PlaceholderAPI, Xerr]" in descriptor)
+            check("version: '${project.version}'" in descriptor && "softdepend: [PlaceholderAPI, Xerr, ViaVersion]" in descriptor)
             check(bytes("lens-version.txt").decodeToString().trim() == project.version.toString())
             check(jar.entries().asSequence().none {
                 it.name == "screen.json" || it.name.startsWith("screens/") || it.name.startsWith("art/")
