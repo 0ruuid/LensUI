@@ -95,8 +95,10 @@ internal class TreeView(private val stage: Stage, private val screen: TreeScreen
                 drawTooltip = if (item != null || rich != null) {
                     val lines = item?.let(stage::itemTooltip).orEmpty()
                     val suffix = rich?.component ?: message?.let(net.kyori.adventure.text.Component::text)
-                    prepareRichTooltip(lines + listOfNotNull(suffix),size,stage.local)?.let { content ->
-                        { content.render(stage,pointer) }
+                    val content = lines + listOfNotNull(suffix)
+                    if (stage is ClassicStage) stage.tooltip(content, size, pointer)
+                    else prepareRichTooltip(content,size,stage.local)?.let { richTip ->
+                        { richTip.render(stage,pointer) }
                     }
                 } else if (message != null) {
                     val style = tip ?: target.node

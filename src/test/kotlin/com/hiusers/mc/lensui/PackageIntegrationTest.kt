@@ -2,6 +2,7 @@ package com.hiusers.mc.lensui
 
 import com.hiusers.mc.lensui.assets.*
 import com.hiusers.mc.lensui.core.Kind
+import com.hiusers.mc.lensui.platform.MinecraftTarget
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -233,32 +234,35 @@ class PackageIntegrationTest {
         assertTrue(File("src/test/fixtures/packs/harbor").copyRecursively(folder))
         val loader = ScreenLoader(root, base.toURI().toURL())
         val first = loader.load()
-        val contribution = first.shaderContribution
+        val target = MinecraftTarget.V262
+        val contribution = first.scenes.getValue(target)
         val core = "assets/minecraft/shaders/core/"
         val bearing = "assets/lensui/textures/generated/harbor/bearing/0.png"
         assertContains(contribution.files.keys, bearing)
         assertContains(contribution.files.keys, "assets/lensui/font/ui/harbor/bearing.json")
         assertContains(contribution.files.keys, "assets/lensui/font/ui/compass.json")
         ZipFile(root.resolve(PACK_FILE)).use { zip ->
-            val standaloneOnly = setOf("pack.mcmeta", core + "text.vsh", core + "text.fsh", core + "gui.vsh")
-            assertEquals(standaloneOnly, zip.entries().asSequence().map { it.name }.toSet() - contribution.files.keys)
+            val prefix = target.overlay + "/"
+            val effective = zip.entries().asSequence().map { it.name }
+                .filter { it.startsWith("assets/lensui/") || it.startsWith(prefix) }.map { it.removePrefix(prefix) }.toSet()
+            assertEquals(setOf(core + "text.vsh", core + "text.fsh", core + "gui.vsh"), effective - contribution.files.keys)
             for ((path, bytes) in contribution.files) {
-                val entry = assertNotNull(zip.getEntry(path))
+                val entry = assertNotNull(zip.getEntry(path) ?: zip.getEntry(prefix + path))
                 assertContentEquals(bytes, zip.getInputStream(entry).use { it.readBytes() }, path)
             }
             for (name in listOf("text.vsh", "text.fsh", "gui.vsh")) {
-                val entry = assertNotNull(zip.getEntry(core + name))
+                val entry = assertNotNull(zip.getEntry(prefix + core + name))
                 assertContentEquals(File("pack/$core$name").readBytes(), zip.getInputStream(entry).use { it.readBytes() })
             }
         }
 
-        assertSame(contribution, loader.load(first, "harbor").shaderContribution)
+        assertSame(contribution, loader.load(first, "harbor").scenes.getValue(target))
         File("src/test/fixtures/art/home.png").copyTo(
             folder.resolve("assets/navigation/signals/bearing.png"), overwrite = true,
         )
         val next = loader.load(first, "harbor")
         assertTrue(next.packChanged)
-        assertFalse(next.shaderContribution.files.getValue(bearing).contentEquals(contribution.files.getValue(bearing)))
+        assertFalse(next.scenes.getValue(target).files.getValue(bearing).contentEquals(contribution.files.getValue(bearing)))
     }
 
     @Test fun failedRegistrationDoesNotReplaceTheStandaloneZip() = fixture { root, base ->

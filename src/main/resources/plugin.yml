@@ -1,10 +1,10 @@
 name: LensUI
 main: com.hiusers.mc.lensui.boot.BukkitPlugin
 version: '${version}'
-api-version: '26.2'
+api-version: '1.20'
 authors: [HiUsers]
 folia-supported: false
-softdepend: [PlaceholderAPI, Xerr]
+softdepend: [PlaceholderAPI, Xerr, ViaVersion, packetevents]
 commands:
   lensui:
     description: Show LensUI help or manage screens and UI packages

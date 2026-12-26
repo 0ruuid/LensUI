@@ -3,8 +3,8 @@
 ## 开始前
 
 - 只有用户允许本次启动时才运行。遵循目标工作区规则及项目的 Calcite 启动脚本。按环境确认测试根、项目子目录、依赖只读位置、真实路径和符号链接；要求外盘时必须确认独立外置挂载。独立指定 `CALCITE_HOME`、`HOME`、`TMPDIR`、`TMP`、`TEMP`、`XDG_CACHE_HOME`、`-Duser.home`、`-Djava.io.tmpdir`，所有实例、缓存、截图、日志都在该项目指定的隔离测试目录。任一条件无法确认就停止，不回退系统目录。只使用已获授权的官方会话，不复制、打印凭据。
-- 核对启动脚本没有硬编码旧 JAR。用隔离、仅回环监听的 Paper 26.2 / Java 25，plugins 只放一个 LensUI 版本。备份旧配置。旧入口的待测界面放 `plugins/LensUI/screens/`，素材放 `plugins/LensUI/art/`；界面包目录或 ZIP 放 `plugins/LensUI/packs/`。
-- 核对 `renderer: auto`。独立部署时将 LensUI 生成的 `LensUI-26.2.zip` 同步到下载地址，在 `server.properties` 使用与 LensUI `pack-id` 一致的 UUID 和该 ZIP 的 SHA-1。集成部署按下方步骤分发 Xerr 联合包。连接后查看插件启用及客户端资源加载日志，检查 Shader 错误、缺失字形和旧包命中。[Xerr 集成验收](#xerr-集成验收)
+- 核对启动脚本没有硬编码旧 JAR。用隔离、仅回环监听的 Paper 与客户端（1.20.1–1.21.11 用 Java 21，26.x 用 Java 25），plugins 只放一个 LensUI 版本。Paper 1.20.1–1.21.1 额外安装 PacketEvents 2.14.0，只测资源包模式。旧端操作提示以鼠标右键拖动为准；检查拖动时没有副手遮挡、放开即停止、装备图标对齐、退出后视角和手持物恢复。备份旧配置。旧入口的待测界面放 `plugins/LensUI/screens/`，素材放 `plugins/LensUI/art/`；界面包目录或 ZIP 放 `plugins/LensUI/packs/`。
+- 核对 `renderer: auto`。独立部署时将 LensUI 生成的 `LensUI.zip` 同步到下载地址，在 `server.properties` 使用与 LensUI `pack-id` 一致的 UUID 和该 ZIP 的 SHA-1。集成部署按下方步骤分发 Xerr 联合包。连接后查看插件启用及客户端资源加载日志，检查 Shader 错误、缺失字形和旧包命中。[Xerr 集成验收](#xerr-集成验收)
 
 ## 证据矩阵
 
@@ -18,6 +18,8 @@
 | `04-list` | 纵向和横向列表分别滚到两端，检查 `smoothTicks`、`snapToItems`、稳定 ID 锚点和搜索换组重置；滑块点左右端和中点，单击抓取移动后再次单击释放，并点轨道跳转；复选两次；列表滚到底再返回。画面裁剪与命中一致，底层按钮不误点，Tooltip 短暂划过不闪烁，停留 5 tick 后稳定显示且不越屏，滚动条不被列表内容切断。给动态列表补数据时确认 `onEnd` 只发一次、事件没有 `itemId`，并分别验证 `hasMore=false`、请求进行中、失败重试和多个滚动区域互不影响。 |
 | `05-page` | 录下切页过程及返回，检查动画末态、物品选择反馈、旧实体清理、表单保留。业务接收方如已装载，核对每次有效点击恰好一次事件。 |
 | `06-close` | Shift、F 或关闭按钮，检查镜头、物品栏、输入、移动恢复；复测退出重连、无资源包回退。`/lensui` 与 `/lens` 只显示帮助，不改变当前会话；`/lensui open` 也只显示帮助。 |
+
+跨版本对齐：相同分辨率、GUI 缩放、悬停位置和数据下，分别用 1.21.1 及以前、1.21.2 及以后的客户端截图，等待动画结束再比较。记录大图上下边缘、底行文字和按钮边框的像素坐标，允许 1 个物理像素的取整差异。三选一的属性行必须在卡片内，编号与卡片留有空隙；档案的死亡次数与数字必须在右侧面板内，所有装备都在槽位内。只确认已加载、实体数量或非空截图不能判定通过。出现随图片高度变化的偏移时先检查引擎对客户端 TextDisplay 行高的处理，不要为旧版另调界面坐标。
 
 官方界面：三选一测试重抽、选择与跳过，档案测试空槽、受损装备及提示，技能树测试右键按住平移、松开后静止、左键定位、缩放和退点。
 
@@ -52,11 +54,15 @@
 
 启动完成后先询问用户是否关闭；获得关闭授权后正常退出本次客户端，再向本次服务端发送 `stop`，最后关闭本次临时 HTTP 服务。核对进程与监听端口；不要误停别的项目。报告按项列出通过、失败、未测，附代表截图和必要日志位置。
 
+## ViaVersion / ViaBackwards 验收
+
+在隔离服以 `renderer: auto` 分别测试新客户端进旧服、旧客户端进新服。不要预装资源包或以 `local` 跳过回执。记录 Paper 版本、ViaVersion 玩家协议、`/lensui stats` 对应的客户端版本组和发包 SHA-1。确认没有资源回退、粉色方块或边缘漏景。按住右键拖动画布，松开后移动指针，检查画布停止移动；点击重抽并核对卡片与次数。关闭界面后确认会话数为零。拒绝资源包后再试一次，官方界面不得打开。
+
 ## Xerr 集成验收
 
-1. 在 26.2 启用 `xerr.enabled`，安装提供 `ShaderExtensions` 的 Xerr。LensUI 以 `lensui` 注册已编译的界面资源。更换 档案 素材后执行 `/lensui reload [pack]`（指定包用 `/lensui reload profile`）。资源变化触发重新注册，随后执行 `/xerr pack` 发布新版联合包。
-2. 分发联合包时二选一。**Xerr 自托管**启用 Xerr HTTP 托管及进服推送，留空 `server.properties` 的 `resource-pack`，客户端应用后核对 Xerr 的 `isApplied` 确认。**Paper 登录分发**关闭 Xerr 的 `resource-pack.self-host.send-on-join`，用 `server.properties` 指向 Xerr 发布的联合包地址，填写与 LensUI `pack-id` 一致的 UUID 和 Xerr 的 `publishedSha1("lensui")`，重启服务端并重新进服。HTTP 托管可继续由 Xerr 提供。
-3. 客户端成功应用新版包后，在 `auto` 下打开 `/lensui open profile:main`，确认增强渲染和新版素材。使用旧 SHA-1 的 Paper 登录包或拒绝应用新版包时，核对官方包拒绝打开、允许降级的自定义屏幕进入兼容渲染。启用集成但安装缺少 `ShaderExtensions` 的旧 Xerr 时，核对日志提示及 `auto` 降级。卸载 Xerr 或设置 `xerr.enabled: false` 后，用 LensUI 独立包复测 `auto`。
+1. 先测同版本。跨版本再启用 Xerr 的 `feature.version.cross-version`，逐一检查实际玩家所属的版本组。启用 `renderer: auto` 和 `xerr.enabled`，安装提供 `ShaderExtensions.cameraSceneVersions` 的 Xerr（旧接口只测 26.2）。LensUI 以 `lensui` 注册已编译的界面资源。更换档案素材后执行 `/lensui reload [pack]`（指定包用 `/lensui reload profile`）。资源变化触发重新注册，随后执行 `/xerr pack` 发布新版联合包。
+2. 分发联合包时二选一。**Xerr 自托管**启用 Xerr HTTP 托管及进服推送，留空 `server.properties` 的 `resource-pack`，客户端应用后核对 Xerr 的 `isApplied` 确认。**Paper 登录分发**关闭 Xerr 的 `resource-pack.self-host.send-on-join`，用 `server.properties` 指向 Xerr 发布的联合包地址，填写与 LensUI `pack-id` 一致的 UUID 和 Xerr 的 `publishedSha1("lensui", version)`，重启服务端并重新进服。HTTP 托管可继续由 Xerr 提供。
+3. 移除本地独立包，确认进服能看到 Xerr HUD，打开界面时原 HUD 不穿透，退出后 HUD 恢复。客户端成功应用新版包后，在 `auto` 下打开 `/lensui open profile:main`，确认增强渲染和新版素材。使用旧 SHA-1 的 Paper 登录包或拒绝应用新版包时，核对官方包拒绝打开、允许降级的自定义屏幕进入兼容渲染。启用集成但安装缺少 `ShaderExtensions` 的旧 Xerr 时，核对日志提示及 `auto` 降级。卸载 Xerr 或设置 `xerr.enabled: false` 后，用 LensUI 独立包复测 `auto`。
 
 ## 动画验收
 

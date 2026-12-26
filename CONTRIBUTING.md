@@ -5,7 +5,7 @@
 ## 构建
 
 - **JDK 21**：运行仓库内的 Gradle Wrapper 和 Kotlin 编译工具链。
-- **Java 25 / Paper 26.2**：运行服务器。编译时使用本地已经初始化的 Paper 目录，不需要常驻的服务器进程。
+- **Paper 26.2**：统一编译基线，不是唯一运行版本。[运行版本和 Java 要求](docs/deployment.md#版本与资源包)。编译时使用本地已经初始化的 Paper 目录，不需要常驻的服务器进程。
 - 可选：用 `uv` 运行 Python 验证脚本。修改官方素材时才需要 Node.js、Playwright Core 和 Chromium。
 
 `PAPER_HOME` 必须包含 `versions/26.2/paper-26.2.jar` 和 `libraries/`。不要提交服务器本体、登录凭据或测试世界。构建不启动 Minecraft。
@@ -42,6 +42,21 @@ uv run .agents/skills/lensui-design/scripts/check.py build/libs/skills.zip --pac
 没有 Python 时可以直接运行 `./gradlew validateLensUiPack previewLensUiPack -PuiPack=official/skills -Pstrict=true`。跨包引用追加 `-PuiPackDependencies=/path/to/packs`。散装界面使用 `previewLensUi -Pscreen=/path/to/screen.json -Part=/path/to/art`。
 
 HTML 报告位于 `build/previews/`，只模拟静态布局。涉及输入、相机、实体和着色器时，注明实际验证的客户端版本、GUI 缩放、资源包分发方式以及未测试的情况。请勿在真实玩家数据上测试扣款、发货或删除。
+
+<details>
+<summary>可选：跨仓库 Shader 扩展契约测试</summary>
+
+先在 LensUI 执行 `./gradlew test`，再将导出的场景样本传给独立的 Xerr 仓库：
+
+```sh
+export XERR_SCENE_FIXTURES="$PWD/build/verification/scene"
+cd /path/to/Xerr
+./gradlew :project:module-core:test --tests '*ShaderExtensionsTest'
+```
+
+Xerr 在 TAB 背景开关的两种状态下，对各版本分别调用真实的注册、模板加工与组合逻辑。输出位于 Xerr 的 `project/module-core/build/verification/joint/`。两边都不依赖对方的源码路径。此步骤不启动客户端，也不代表游戏已经加载生成的 GLSL。
+
+</details>
 
 <details>
 <summary>可选：macOS 离屏着色器回归</summary>

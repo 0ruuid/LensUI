@@ -20,7 +20,8 @@ internal class Offers(data: Dataset) {
 }
 
 internal object OfficialScreens {
-    fun defaults(id: String, data: Dataset, viewer: Player, options: LensOptions) {
+    fun defaults(id: String, data: Dataset, viewer: Player, options: LensOptions, canJump: Boolean) {
+        if (id=="skills:main" && data.fields["preset"]=="skills") options.data("canJump",canJump)
         if (id=="profile:main" && data.fields["preset"]=="profile") profile(viewer,options)
     }
 
