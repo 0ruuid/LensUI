@@ -1,6 +1,7 @@
 package com.hiusers.mc.lensui.integration
 
 import com.hiusers.mc.lensui.assets.ShaderContribution
+import com.hiusers.mc.lensui.platform.MinecraftTarget
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -138,6 +139,30 @@ class ShaderExtensionTest {
         assertFalse(registered.permitsRendering(advertised.matches(advertised, published)) { false })
         val combined = advertised.copy(sha1 = assertNotNull(published))
         assertTrue(registered.permitsRendering(combined.matches(combined, published)) { false })
+    }
+
+    @Test fun `later group rejection and ZIP failure roll back every earlier scene`() {
+        val targets = MinecraftTarget.values().toList()
+        val apis = targets.associateWith { FixtureApi() }
+        val original = targets.associateWith { ShaderContribution.from(source) }
+        val update = targets.associateWith { ShaderContribution.from(source + ("assets/lensui/change" to byteArrayOf(1))) }
+        SceneRegistrations(Logger.getAnonymousLogger()).use { groups ->
+            groups.install(apis, original) {}
+            apis.getValue(targets.last()).reject = true
+            assertFailsWith<IllegalStateException> { groups.install(apis, update) { fail("unexpected publication") } }
+            for (target in targets) assertSame(original[target], apis.getValue(target).current?.contribution)
+            apis.getValue(targets.last()).reject = false
+            assertFailsWith<IOException> { groups.install(apis, update) { throw IOException("disk") } }
+            for (target in targets) assertSame(original[target], apis.getValue(target).current?.contribution)
+            val viewer = UUID.randomUUID()
+            val active = targets.first()
+            apis.getValue(active).apply { sha1 = "a".repeat(40); player = viewer }
+            assertTrue(groups.isApplied(active, viewer))
+            assertFalse(groups.isApplied(targets.last(), viewer))
+            assertNull(groups.publishedSha1(targets.last()))
+            groups.install(emptyMap(), original) {}
+            assertTrue(apis.values.all { it.current == null })
+        }
     }
 
     private class FixtureApi : ShaderExtensionApi {
