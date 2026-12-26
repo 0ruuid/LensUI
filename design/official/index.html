@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LensUI · 官方界面设计室</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101014;color:#f3f1ed;font:14px/1.55 system-ui,"PingFang SC",sans-serif;display:grid;align-content:center;min-height:100svh;padding:20px}
+main{max-width:1440px;width:min(100%,calc((100svh - 160px)*16/9));min-width:min(820px,100%);margin:auto}
+header,footer,nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header{justify-content:space-between;margin-bottom:14px}
+strong{font-size:21px;font-weight:900;letter-spacing:-.8px} strong span{color:#ffc65e}
+button{background:#26262d;border:0;border-bottom:3px solid #17171e;color:#cccbd5;cursor:pointer;font:inherit;padding:7px 13px}
+button:hover{background:#41414b;color:white}
+button[aria-pressed=true]{background:#ffd373;color:#271e1b;font-weight:650;border-color:#bc752d}
+canvas{background:#19191d;display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;box-shadow:0 0 0 1px #313137;touch-action:manipulation}
+footer{margin-top:13px;justify-content:space-between;color:#aaaab5;font-size:13px}
+footer b{color:#ffcf74;margin-right:12px}
+@media(max-width:750px){body{padding:9px}button{font-size:12px;padding:5px 7px}nav{gap:4px}footer{font-size:11px}}
+</style>
+<main>
+<header><strong>Lens<span>UI</span>　·　设计预览</strong><nav aria-label="切换设计稿"></nav></header>
+<canvas width="480" height="270" aria-label="界面交互预览"></canvas>
+<footer><div><b id="name"></b><span id="help"></span></div><button id="reset">重置当前页</button></footer>
+</main>
+<script src="pixels.js"></script>
+<script src="augments/survival.js"></script>
+<script src="profile/design.js"></script>
+<script src="skills/art.js"></script>
+<script src="skills/tree.js"></script>
+<script src="skills/design.js"></script>
+<script src="studio.js"></script>
+</html>

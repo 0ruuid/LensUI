@@ -1,0 +1,37 @@
+# 架构
+
+[返回 README](../README.md) · [构建与验证](../CONTRIBUTING.md)
+
+LensUI 是一个 Gradle 项目，包含插件、离线工具与测试三个源集。游戏内与离线工具共享解析器、布局和资源编译器，避免维护第二套界面语义。
+
+## 源码边界
+
+下表路径相对于 [com.hiusers.mc.lensui](../src/main/kotlin/com/hiusers/mc/lensui)。
+
+| 位置 | 责任 |
+| --- | --- |
+| `LensUI.kt`、`LensSession.kt`、`LensActionEvent.kt`、`LensOpenResult.kt` | 面向 Java / Kotlin 业务插件的公开契约 |
+| `LensPlugin.kt` | 组装各模块、生命周期、会话准入、重载与资源释放 |
+| `command/` | 命令解析、权限、自动补全与 Bukkit 分发 |
+| `core/` | JSON 组件树、绑定、布局、命中测试、动画、画布与会话状态；不直接调用 Bukkit 或 NMS |
+| `assets/` | 界面包读取、命名空间与依赖校验、字体和贴图编译、资源快照 |
+| `runtime/` | 玩家连接、输入桥、Display 舞台、模型快照与绘制差异更新 |
+| `integration/` | Paper 登录资源包确认、Xerr 着色器扩展、PlaceholderAPI 适配 |
+| `script/` | TabooLib Kether 的编译、执行和 LensUI 动作 |
+| `official/` | 官方包首次释放、档案数据与隔离的命令演示逻辑 |
+
+[离线工具](../src/authoring/kotlin/com/hiusers/mc/lensui/authoring) 通过 `authoring` 源集访问内部接口。Gradle 运行它们生成 HTML 或检查配置，插件 JAR 不包含这些类。[回归样本](../src/test/fixtures/) 只供测试使用。
+
+## 从界面包到屏幕
+
+1. `ScreenLoader` 读取安装目录中的独立包及具名 JSON。`UiPackages` 校验包结构、相互依赖、资源引用和预算，`TreeParser` 把页面编译为可共享的定义。
+2. `Art` 将图片、字体及 [基础着色器](../pack/) 组装成资源包。重载在后台准备候选快照，主线程检查材质、编译脚本并提交。校验失败时保留旧快照。组件声明不直接操作文件或发布资源。
+3. `ScreenSession` 为一个查看者持有状态。`TreeState` 接受输入和数据补丁，`Layout` 计算最终可见区域，`ComponentPainter` 生成绘制指令，`Stage` 只向该玩家发送差异。点击需要同时匹配已发出的布局和当前布局。
+4. 页面退出、会话失效或插件停用时清理输入桥、异步任务和显示实体，同步玩家实际的手持物与视角状态。
+
+## 扩展与维护
+
+- 扩展组件时同步更新解析器、预算、绘制、命中、预览、Schema 与测试。交互状态属于会话，不写回共享的屏幕定义。
+- [官方包](../official/) 和自定义包使用同一加载路径。业务逻辑通过事件、回调或 Kether 接入，不在通用渲染器中判断业务 ID。
+- 核心着色器改动必须同时检查独立包与 Xerr 的扩展路径。Xerr 类型只能从 `integration/XerrShaderApi.kt` 直接引用。
+- `verifyLensDistribution` 检查最终 TabooLib JAR、许可证、资源包、设计 Skill、可选依赖隔离和公开 API，而不仅检查 Kotlin 编译输出。

@@ -1,0 +1,55 @@
+{
+  "format": "lensui/v1",
+  "initial": "prepare",
+  "scale": 1.06,
+  "data": { "status": "请检查补给", "summary": "未填写" },
+  "scripts": {
+    "init": "lens-set status *请先确认装备",
+    "sync": "if &field_ready then lens-set status *装备已确认 else lens-set status *请先确认装备",
+    "rename": "lens-set summary &value",
+    "undo": "lens-refresh",
+    "allowed": "check &field_ready == *true",
+    "blocked": "lens-set status *请勾选装备检查",
+    "proceed": ["lens-set team &field_team", "lens-page review"],
+    "checked": "lens-set heading *出发清单",
+    "notify": ["lens-set status *已提交出发意向", "lens-emit depart"],
+    "leave": "lens-close"
+  },
+  "on": {"open":"init", "page":"checked"},
+  "theme": {"paper":"#d0d1d4", "gold":"#ffca61", "ink":"#222326", "surface":"#4c4d54"},
+  "components": {
+    "head":{"type":"nine","src":"title","h":26},
+    "caption":{"type":"text","align":"left","color":"@ink","bold":true,"x":10,"h":24,"w":260,"size":1.2},
+    "surface":{"type":"panel","y":31,"h":122,"background":"@surface"},
+    "primary":{"type":"button","x":151,"y":158,"w":145,"h":25,"bold":true,"background":"@gold"},
+    "secondary":{"type":"button","y":158,"w":145,"h":25,"background":"@paper"}
+  },
+  "pages": {
+    "prepare": {
+      "id":"prep", "type":"stack", "w":296, "h":183, "anchor":[0.5,0.5], "pivot":[0.5,0.5],
+      "children":[
+        {"id":"prep-bar","use":"head"},
+        {"id":"title","use":"caption","text":"出发准备"},
+        {"id":"prep-body","use":"surface"},
+        {"id":"team","type":"input","x":12,"y":43,"w":272,"h":26,"placeholder":"队伍名称","on":{"submit":"rename","cancel":"undo"}},
+        {"id":"ready","type":"checkbox","x":12,"y":77,"w":272,"h":25,"text":"已检查随身装备","on":{"change":"sync"}},
+        {"id":"status","type":"text","x":12,"y":110,"w":272,"h":30,"text":"${status}","color":"@gold"},
+        {"id":"close","use":"secondary","text":"关闭","action":"kether:leave"},
+        {"id":"continue","use":"primary","text":"下一步","condition":"allowed","denied":"blocked","cooldown":6,"action":"kether:proceed"}
+      ]
+    },
+    "review": {
+      "id":"review", "type":"stack", "w":296, "h":183, "anchor":[0.5,0.5], "pivot":[0.5,0.5],
+      "children":[
+        {"id":"review-bar","use":"head"},
+        {"id":"review-title","use":"caption","text":"${heading}"},
+        {"id":"review-body","use":"surface"},
+        {"id":"compass","type":"item","x":122,"y":40,"w":52,"h":52,"src":"COMPASS"},
+        {"id":"team-label","type":"text","x":12,"y":94,"w":272,"h":21,"text":"队伍  /  ${summary}"},
+        {"id":"ready-label","type":"text","x":12,"y":119,"w":272,"h":22,"text":"${status}","color":"@gold"},
+        {"id":"back","use":"secondary","text":"返回","action":"page:prepare"},
+        {"id":"depart","use":"primary","text":"提交意向","action":"kether:notify","cooldown":20}
+      ]
+    }
+  }
+}

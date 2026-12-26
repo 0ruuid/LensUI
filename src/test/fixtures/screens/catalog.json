@@ -1,0 +1,587 @@
+{
+  "format": "lensui/v1",
+  "initial": "gallery",
+  "scale": 1.06,
+  "theme": {
+    "ink": "#222326",
+    "panel": "#4c4d54",
+    "row": "#323337",
+    "muted": "#c7c8cd",
+    "gold": "#ffca61",
+    "tile": "#333438"
+  },
+  "components": {
+    "primary": {
+      "type": "button",
+      "x": 278,
+      "y": 195,
+      "w": 116,
+      "h": 23,
+      "background": "@gold",
+      "bold": true
+    },
+    "card": {
+      "type": "panel",
+      "surface": "flat",
+      "background": "@tile",
+      "action": "select",
+      "states": {
+        "hover": "#5b5c62",
+        "selected": "#614b2b"
+      },
+      "children": [
+        {
+          "id": "item",
+          "type": "item",
+          "x": 5,
+          "y": 1,
+          "w": 16,
+          "h": 16,
+          "src": "${item.material}"
+        },
+        {
+          "id": "name",
+          "type": "text",
+          "x": 24,
+          "y": 0,
+          "w": 95,
+          "h": 18,
+          "text": "${item.name}",
+          "color": "#ffffff",
+          "size": 0.92,
+          "align": "left"
+        }
+      ]
+    }
+  },
+  "transition": [
+    {
+      "tick": 0,
+      "y": 4
+    },
+    {
+      "tick": 6,
+      "y": 0,
+      "easing": "out"
+    }
+  ],
+  "pages": {
+    "gallery": {
+      "id": "gallery-root",
+      "type": "stack",
+      "w": 394,
+      "h": 218,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "children": [
+        {
+          "id": "g-titlebar",
+          "type": "nine",
+          "x": 0,
+          "y": 0,
+          "w": 394,
+          "h": 26,
+          "src": "title"
+        },
+        {
+          "id": "g-title",
+          "type": "text",
+          "x": 9,
+          "y": 1,
+          "w": 77,
+          "h": 22,
+          "text": "装备图鉴",
+          "color": "@ink",
+          "size": 1.36,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "g-sub",
+          "type": "text",
+          "x": 87,
+          "y": 1,
+          "w": 241,
+          "h": 22,
+          "text": "查看装备，选择你需要的物品",
+          "color": "#505156",
+          "size": 0.88,
+          "align": "left"
+        },
+        {
+          "id": "leave",
+          "type": "button",
+          "x": 367,
+          "y": 2,
+          "w": 23,
+          "h": 20,
+          "text": "×",
+          "action": "close",
+          "color": "@ink",
+          "size": 1.35,
+          "bold": true,
+          "surface": "flat",
+          "background": "#d0d1d4",
+          "states": {
+            "hover": "#eeeeef",
+            "pressed": "#adadb1"
+          }
+        },
+        {
+          "id": "portrait",
+          "type": "panel",
+          "x": 0,
+          "y": 31,
+          "w": 134,
+          "h": 187,
+          "background": "@panel"
+        },
+        {
+          "id": "actor",
+          "type": "player",
+          "x": 18,
+          "y": 32,
+          "w": 98,
+          "h": 139,
+          "chest": "IRON_CHESTPLATE"
+        },
+        {
+          "id": "band",
+          "type": "panel",
+          "x": 5,
+          "y": 166,
+          "w": 124,
+          "h": 21,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "badge",
+          "type": "icon",
+          "x": 9,
+          "y": 169,
+          "w": 15,
+          "h": 15,
+          "src": "satchel"
+        },
+        {
+          "id": "user",
+          "type": "text",
+          "x": 27,
+          "y": 166,
+          "w": 99,
+          "h": 21,
+          "text": "${player}",
+          "color": "#ffffff",
+          "size": 1,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "x": 7,
+          "y": 189,
+          "w": 120,
+          "h": 22,
+          "text": "角色预览  /  当前装备",
+          "color": "@muted",
+          "size": 0.82,
+          "align": "left"
+        },
+        {
+          "id": "catalog",
+          "type": "panel",
+          "x": 139,
+          "y": 31,
+          "w": 134,
+          "h": 159,
+          "background": "@panel"
+        },
+        {
+          "id": "items-label-icon",
+          "type": "icon",
+          "x": 145,
+          "y": 36,
+          "w": 14,
+          "h": 14,
+          "src": "satchel"
+        },
+        {
+          "id": "items-label",
+          "type": "text",
+          "x": 161,
+          "y": 33,
+          "w": 107,
+          "h": 20,
+          "text": "装备列表",
+          "color": "#ffffff",
+          "size": 1.02,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "page",
+          "type": "text",
+          "x": 230,
+          "y": 33,
+          "w": 36,
+          "h": 20,
+          "text": "${products.page}/${products.pages}",
+          "color": "@muted",
+          "size": 0.86,
+          "align": "right"
+        },
+        {
+          "id": "search",
+          "type": "input",
+          "x": 145,
+          "y": 55,
+          "w": 98,
+          "h": 21,
+          "placeholder": "搜索物品",
+          "align": "left",
+          "tooltip": "点击屏幕边缘应用，Esc 取消"
+        },
+        {
+          "id": "clear",
+          "type": "button",
+          "x": 246,
+          "y": 55,
+          "w": 21,
+          "h": 21,
+          "text": "×",
+          "action": "clear:search",
+          "enabled": "${field.search}"
+        },
+        {
+          "id": "products",
+          "type": "grid",
+          "x": 145,
+          "y": 80,
+          "w": 122,
+          "h": 103,
+          "columns": 1,
+          "rows": 5,
+          "gap": 2,
+          "items": "${products}",
+          "filter": "search",
+          "template": {
+            "id": "card",
+            "use": "card"
+          }
+        },
+        {
+          "id": "empty",
+          "type": "text",
+          "x": 146,
+          "y": 80,
+          "w": 120,
+          "h": 103,
+          "text": "没有匹配的物品",
+          "color": "@muted",
+          "size": 0.9,
+          "align": "center",
+          "visible": "${products.empty}"
+        },
+        {
+          "id": "info",
+          "type": "panel",
+          "x": 278,
+          "y": 31,
+          "w": 116,
+          "h": 159,
+          "background": "@panel"
+        },
+        {
+          "id": "details",
+          "type": "text",
+          "x": 284,
+          "y": 33,
+          "w": 102,
+          "h": 20,
+          "text": "物品详情",
+          "color": "#ffffff",
+          "size": 1.02,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "slot",
+          "type": "panel",
+          "x": 284,
+          "y": 55,
+          "w": 104,
+          "h": 59,
+          "background": "#28292e",
+          "surface": "flat"
+        },
+        {
+          "id": "preview-item",
+          "type": "item",
+          "x": 308,
+          "y": 56,
+          "w": 56,
+          "h": 56,
+          "src": "${products.preview.material}",
+          "visible": "!${products.empty}"
+        },
+        {
+          "id": "preview-name",
+          "type": "text",
+          "x": 284,
+          "y": 115,
+          "w": 104,
+          "h": 21,
+          "text": "${products.preview.name}",
+          "color": "@gold",
+          "size": 1.05,
+          "align": "center",
+          "bold": true
+        },
+        {
+          "id": "type-bg",
+          "type": "panel",
+          "x": 284,
+          "y": 138,
+          "w": 104,
+          "h": 20,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "type-key",
+          "type": "text",
+          "x": 288,
+          "y": 138,
+          "w": 33,
+          "h": 20,
+          "text": "类别",
+          "color": "@muted",
+          "size": 0.85,
+          "align": "left"
+        },
+        {
+          "id": "type-value",
+          "type": "text",
+          "x": 319,
+          "y": 138,
+          "w": 65,
+          "h": 20,
+          "text": "${products.preview.kind}",
+          "color": "#ffffff",
+          "size": 0.88,
+          "align": "right"
+        },
+        {
+          "id": "select-bg",
+          "type": "panel",
+          "x": 284,
+          "y": 160,
+          "w": 104,
+          "h": 22,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "status",
+          "type": "text",
+          "x": 288,
+          "y": 160,
+          "w": 36,
+          "h": 22,
+          "text": "状态",
+          "color": "@muted",
+          "size": 0.85,
+          "align": "left"
+        },
+        {
+          "id": "selected",
+          "type": "text",
+          "x": 318,
+          "y": 160,
+          "w": 66,
+          "h": 22,
+          "text": "已选中",
+          "color": "@gold",
+          "size": 0.9,
+          "align": "right",
+          "visible": "${selected}"
+        },
+        {
+          "id": "not-selected",
+          "type": "text",
+          "x": 318,
+          "y": 160,
+          "w": 66,
+          "h": 22,
+          "text": "待选择",
+          "color": "@muted",
+          "size": 0.9,
+          "align": "right",
+          "visible": "!${selected}"
+        },
+        {
+          "id": "prev",
+          "type": "button",
+          "x": 139,
+          "y": 195,
+          "w": 65,
+          "h": 23,
+          "text": "上一页",
+          "action": "prev:products",
+          "enabled": "${products.prev}",
+          "bold": true
+        },
+        {
+          "id": "next",
+          "type": "button",
+          "x": 208,
+          "y": 195,
+          "w": 65,
+          "h": 23,
+          "text": "下一页",
+          "action": "next:products",
+          "enabled": "${products.next}",
+          "bold": true
+        },
+        {
+          "id": "confirm",
+          "use": "primary",
+          "text": "确认选择",
+          "action": "emit:confirm",
+          "enabled": "${selected}"
+        }
+      ]
+    }
+  },
+  "data": {
+    "products": [
+      {
+        "id": "iron_sword",
+        "material": "IRON_SWORD",
+        "name": "铁剑",
+        "keywords": "武器 jian",
+        "kind": "近战武器"
+      },
+      {
+        "id": "golden_pickaxe",
+        "material": "GOLDEN_PICKAXE",
+        "name": "金镐",
+        "keywords": "工具 gao",
+        "kind": "采集工具"
+      },
+      {
+        "id": "bow",
+        "material": "BOW",
+        "name": "弓",
+        "keywords": "武器 gong",
+        "kind": "远程武器"
+      },
+      {
+        "id": "shield",
+        "material": "SHIELD",
+        "name": "盾牌",
+        "keywords": "防御 dun",
+        "kind": "防御装备"
+      },
+      {
+        "id": "elytra",
+        "material": "ELYTRA",
+        "name": "鞘翅",
+        "keywords": "飞行",
+        "kind": "飞行装备"
+      },
+      {
+        "id": "crossbow",
+        "material": "CROSSBOW",
+        "name": "弩",
+        "kind": "远程武器"
+      },
+      {
+        "id": "golden_apple",
+        "material": "GOLDEN_APPLE",
+        "name": "金苹果",
+        "keywords": "食物",
+        "kind": "消耗品"
+      },
+      {
+        "id": "firework",
+        "material": "FIREWORK_ROCKET",
+        "name": "烟花火箭",
+        "kind": "消耗品"
+      },
+      {
+        "id": "netherite_helmet",
+        "material": "NETHERITE_HELMET",
+        "name": "下界合金头盔",
+        "keywords": "防具",
+        "kind": "防御装备"
+      },
+      {
+        "id": "netherite_chestplate",
+        "material": "NETHERITE_CHESTPLATE",
+        "name": "下界合金胸甲",
+        "keywords": "防具",
+        "kind": "防御装备"
+      },
+      {
+        "id": "netherite_leggings",
+        "material": "NETHERITE_LEGGINGS",
+        "name": "下界合金护腿",
+        "keywords": "防具",
+        "kind": "防御装备"
+      },
+      {
+        "id": "netherite_boots",
+        "material": "NETHERITE_BOOTS",
+        "name": "下界合金靴子",
+        "keywords": "防具",
+        "kind": "防御装备"
+      },
+      {
+        "id": "totem_of_undying",
+        "material": "TOTEM_OF_UNDYING",
+        "name": "不死图腾",
+        "kind": "特殊物品"
+      },
+      {
+        "id": "diamond_sword",
+        "material": "DIAMOND_SWORD",
+        "name": "钻石剑",
+        "keywords": "武器 jian",
+        "kind": "近战武器"
+      },
+      {
+        "id": "diamond_pickaxe",
+        "material": "DIAMOND_PICKAXE",
+        "name": "钻石镐",
+        "keywords": "工具 gao",
+        "kind": "采集工具"
+      },
+      {
+        "id": "diamond",
+        "material": "DIAMOND",
+        "name": "钻石",
+        "kind": "材料"
+      }
+    ]
+  },
+  "exit": [
+    {
+      "tick": 0
+    },
+    {
+      "tick": 4,
+      "y": 3,
+      "alpha": 0,
+      "easing": "in"
+    }
+  ]
+}

@@ -1,0 +1,1540 @@
+{
+  "format": "lensui/v1",
+  "initial": "home",
+  "scale": 1.06,
+  "theme": {
+    "text": "#282442",
+    "muted": "#615872",
+    "ink": "#ffffff",
+    "accent": "#7946bb",
+    "panel": "#f8f4ea",
+    "row": "#e9e1f1",
+    "hover": "#dfd2ec",
+    "select": "#d3c0ef",
+    "button": "#e3d9ef",
+    "buttonText": "#452f62",
+    "well": "#38304d",
+    "inactive": "#c7c0cf",
+    "active": "#6938ae"
+  },
+  "data": {
+    "server": "星港",
+    "balance": "—",
+    "group": "全部",
+    "reset": "",
+    "category": "",
+    "products": [
+      {
+        "id": "bread",
+        "name": "面包",
+        "material": "BREAD",
+        "kind": "补给",
+        "price": 12,
+        "stock": 64
+      },
+      {
+        "id": "apple",
+        "name": "金苹果",
+        "material": "GOLDEN_APPLE",
+        "kind": "补给",
+        "price": 96,
+        "stock": 8
+      },
+      {
+        "id": "torch",
+        "name": "火把",
+        "material": "TORCH",
+        "kind": "补给",
+        "price": 6,
+        "stock": 48
+      },
+      {
+        "id": "meal",
+        "name": "烤牛肉",
+        "material": "COOKED_BEEF",
+        "kind": "补给",
+        "price": 18,
+        "stock": 20
+      },
+      {
+        "id": "rocket",
+        "name": "烟花火箭",
+        "material": "FIREWORK_ROCKET",
+        "kind": "补给",
+        "price": 24,
+        "stock": 0
+      },
+      {
+        "id": "lamp",
+        "name": "提灯",
+        "material": "LANTERN",
+        "kind": "建材",
+        "price": 36,
+        "stock": 12
+      },
+      {
+        "id": "oak",
+        "name": "橡木原木",
+        "material": "OAK_LOG",
+        "kind": "建材",
+        "price": 10,
+        "stock": 64
+      },
+      {
+        "id": "brick",
+        "name": "石砖",
+        "material": "STONE_BRICKS",
+        "kind": "建材",
+        "price": 8,
+        "stock": 64
+      },
+      {
+        "id": "bookcase",
+        "name": "书架",
+        "material": "BOOKSHELF",
+        "kind": "建材",
+        "price": 50,
+        "stock": 16
+      },
+      {
+        "id": "quartz",
+        "name": "石英块",
+        "material": "QUARTZ_BLOCK",
+        "kind": "建材",
+        "price": 26,
+        "stock": 32
+      },
+      {
+        "id": "axe",
+        "name": "铁斧",
+        "material": "IRON_AXE",
+        "kind": "工具",
+        "price": 80,
+        "stock": 3
+      },
+      {
+        "id": "pick",
+        "name": "铁镐",
+        "material": "IRON_PICKAXE",
+        "kind": "工具",
+        "price": 88,
+        "stock": 6
+      },
+      {
+        "id": "compass",
+        "name": "指南针",
+        "material": "COMPASS",
+        "kind": "工具",
+        "price": 45,
+        "stock": 4
+      },
+      {
+        "id": "clock",
+        "name": "时钟",
+        "material": "CLOCK",
+        "kind": "工具",
+        "price": 60,
+        "stock": 10
+      },
+      {
+        "id": "scope",
+        "name": "望远镜",
+        "material": "SPYGLASS",
+        "kind": "工具",
+        "price": 70,
+        "stock": 2
+      }
+    ],
+    "connected": false,
+    "completed": false,
+    "awaiting": false,
+    "checkout": false,
+    "warning": false,
+    "result": "",
+    "headline": "出发前请检查",
+    "summary": "随身工具与食物",
+    "notices": [
+      {
+        "id": "welcome",
+        "name": "欢迎来到星港",
+        "note": "从服务大厅进入集市，查找出发物资。"
+      },
+      {
+        "id": "controls",
+        "name": "操作提示",
+        "note": "左键选择，滚轮翻页，按 Shift 退出。"
+      },
+      {
+        "id": "input",
+        "name": "搜索物品",
+        "note": "输入后点击屏幕边缘应用，Esc 撤销。"
+      }
+    ],
+    "mode": "商品目录",
+    "tip": "选择商品查看报价"
+  },
+  "scripts": {
+    "all": [
+      "lens-set category &data_reset",
+      "lens-set group *全部",
+      "lens-set warning *false"
+    ],
+    "quote": [
+      "lens-set completed *false",
+      "lens-set result &data_reset",
+      "lens-set warning *false",
+      "lens-set quote &selectedId",
+      "lens-set quotedName &selected_name",
+      "lens-set cost &selected_price",
+      "lens-set total math mul [ &selected_price &field_quantity ]",
+      "lens-set checkout *true"
+    ],
+    "available": "check &selected_stock >= &field_quantity",
+    "short": "lens-set warning *true",
+    "edit": [
+      "lens-set checkout *false",
+      "lens-set warning *false"
+    ],
+    "valid": "if check &data_quote == &selectedId then check &data_cost == &selected_price else *false",
+    "expired": "lens-set result *商品已变更，请返回重新选择",
+    "order": [
+      "lens-set awaiting *true",
+      "lens-set result *等待商店回应",
+      "lens-emit purchase"
+    ],
+    "reset": "lens-set warning *false",
+    "food": [
+      "lens-set category *补给",
+      "lens-set group *补给",
+      "lens-set warning *false"
+    ],
+    "blocks": [
+      "lens-set category *建材",
+      "lens-set group *建材",
+      "lens-set warning *false"
+    ],
+    "tools": [
+      "lens-set category *工具",
+      "lens-set group *工具",
+      "lens-set warning *false"
+    ]
+  },
+  "components": {
+    "btn": {
+      "type": "button",
+      "surface": "flat",
+      "color": "@buttonText",
+      "background": "@button",
+      "states": {
+        "hover": "#d7c4ec",
+        "pressed": "#cdb5ee",
+        "disabled": "@inactive"
+      }
+    },
+    "cta": {
+      "type": "button",
+      "surface": "flat",
+      "color": "@ink",
+      "bold": true,
+      "background": "@accent",
+      "states": {
+        "hover": "@active",
+        "pressed": "#613099",
+        "disabled": "@inactive"
+      }
+    },
+    "product": {
+      "type": "panel",
+      "action": "select",
+      "on": {
+        "select": "reset"
+      },
+      "surface": "flat",
+      "background": "@row",
+      "states": {
+        "hover": "@hover",
+        "selected": "@select",
+        "pressed": "@select"
+      },
+      "children": [
+        {
+          "id": "model",
+          "type": "item",
+          "x": 0,
+          "y": 0,
+          "w": 28,
+          "h": 28,
+          "src": "${item.material}",
+          "anchor": [
+            0.5,
+            0
+          ],
+          "pivot": [
+            0.5,
+            0
+          ]
+        },
+        {
+          "id": "name",
+          "type": "text",
+          "x": 0,
+          "y": 27,
+          "w": 78,
+          "h": 14,
+          "text": "${item.name}",
+          "size": 0.82,
+          "color": "@text",
+          "align": "center"
+        },
+        {
+          "id": "cost",
+          "type": "text",
+          "x": 0,
+          "y": 40,
+          "w": 78,
+          "h": 13,
+          "text": "${item.price} 金币",
+          "size": 0.77,
+          "color": "@accent",
+          "align": "center"
+        }
+      ]
+    }
+  },
+  "pages": {
+    "home": {
+      "id": "home-root",
+      "type": "stack",
+      "children": [
+        {
+          "id": "home-sheet",
+          "type": "panel",
+          "x": 0,
+          "y": 0,
+          "w": 394,
+          "h": 218,
+          "background": "@panel",
+          "surface": "flat"
+        },
+        {
+          "id": "home-ribbon",
+          "type": "panel",
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 218,
+          "background": "@accent",
+          "surface": "flat"
+        },
+        {
+          "id": "home-title",
+          "type": "text",
+          "x": 14,
+          "y": 5,
+          "w": 120,
+          "h": 21,
+          "text": "${server}大厅",
+          "size": 1.26,
+          "color": "@text",
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "home-sub",
+          "type": "text",
+          "x": 147,
+          "y": 5,
+          "w": 202,
+          "h": 21,
+          "text": "欢迎回来，${player}",
+          "size": 0.85,
+          "color": "@muted",
+          "align": "right"
+        },
+        {
+          "id": "home-exit",
+          "use": "btn",
+          "text": "×",
+          "x": 360,
+          "y": 6,
+          "w": 23,
+          "h": 19,
+          "action": "close",
+          "size": 1.05
+        },
+        {
+          "id": "banner",
+          "type": "panel",
+          "x": 15,
+          "y": 32,
+          "w": 365,
+          "h": 53,
+          "background": "@well",
+          "surface": "flat"
+        },
+        {
+          "id": "issue",
+          "type": "text",
+          "x": 24,
+          "y": 39,
+          "w": 251,
+          "h": 17,
+          "text": "${server}通讯    /    ${player}",
+          "size": 0.91,
+          "color": "#e4d9ff",
+          "align": "left"
+        },
+        {
+          "id": "message",
+          "type": "text",
+          "x": 24,
+          "y": 57,
+          "w": 255,
+          "h": 21,
+          "text": "${headline}${summary}",
+          "size": 1,
+          "color": "#ffffff",
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "wallet",
+          "type": "text",
+          "x": 274,
+          "y": 44,
+          "w": 95,
+          "h": 24,
+          "text": "${balance} 金币",
+          "size": 1,
+          "color": "#ffda91",
+          "align": "right"
+        },
+        {
+          "id": "store",
+          "type": "panel",
+          "x": 15,
+          "y": 93,
+          "w": 119,
+          "h": 80,
+          "background": "@row",
+          "surface": "flat",
+          "action": "page:shop",
+          "states": {
+            "hover": "@hover",
+            "selected": "@select",
+            "pressed": "@select"
+          },
+          "children": [
+            {
+              "id": "store-picture",
+              "type": "item",
+              "x": 42,
+              "y": 4,
+              "w": 35,
+              "h": 35,
+              "src": "CHEST"
+            },
+            {
+              "id": "store-title",
+              "type": "text",
+              "x": 3,
+              "y": 40,
+              "w": 113,
+              "h": 17,
+              "text": "物资集市",
+              "size": 1,
+              "color": "@text",
+              "align": "center",
+              "bold": true
+            },
+            {
+              "id": "store-detail",
+              "type": "text",
+              "x": 3,
+              "y": 58,
+              "w": 113,
+              "h": 16,
+              "text": "选购物品",
+              "size": 0.85,
+              "color": "@muted",
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "id": "mailbox",
+          "type": "panel",
+          "x": 138,
+          "y": 93,
+          "w": 119,
+          "h": 80,
+          "background": "@row",
+          "surface": "flat",
+          "action": "page:news",
+          "states": {
+            "hover": "@hover",
+            "selected": "@select",
+            "pressed": "@select"
+          },
+          "children": [
+            {
+              "id": "mailbox-picture",
+              "type": "item",
+              "x": 42,
+              "y": 4,
+              "w": 35,
+              "h": 35,
+              "src": "WRITABLE_BOOK"
+            },
+            {
+              "id": "mailbox-title",
+              "type": "text",
+              "x": 3,
+              "y": 40,
+              "w": 113,
+              "h": 17,
+              "text": "公告栏",
+              "size": 1,
+              "color": "@text",
+              "align": "center",
+              "bold": true
+            },
+            {
+              "id": "mailbox-detail",
+              "type": "text",
+              "x": 3,
+              "y": 58,
+              "w": 113,
+              "h": 16,
+              "text": "查看消息",
+              "size": 0.85,
+              "color": "@muted",
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "id": "manual",
+          "type": "panel",
+          "x": 261,
+          "y": 93,
+          "w": 119,
+          "h": 80,
+          "background": "@row",
+          "surface": "flat",
+          "action": "page:guide",
+          "states": {
+            "hover": "@hover",
+            "selected": "@select",
+            "pressed": "@select"
+          },
+          "children": [
+            {
+              "id": "manual-picture",
+              "type": "item",
+              "x": 42,
+              "y": 4,
+              "w": 35,
+              "h": 35,
+              "src": "SPYGLASS"
+            },
+            {
+              "id": "manual-title",
+              "type": "text",
+              "x": 3,
+              "y": 40,
+              "w": 113,
+              "h": 17,
+              "text": "新手手册",
+              "size": 1,
+              "color": "@text",
+              "align": "center",
+              "bold": true
+            },
+            {
+              "id": "manual-detail",
+              "type": "text",
+              "x": 3,
+              "y": 58,
+              "w": 113,
+              "h": 16,
+              "text": "操作说明",
+              "size": 0.85,
+              "color": "@muted",
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "id": "shop-mode",
+          "type": "text",
+          "x": 13,
+          "y": 181,
+          "w": 255,
+          "h": 24,
+          "text": "${mode}    /    ${tip}",
+          "size": 0.85,
+          "color": "@muted",
+          "align": "left"
+        },
+        {
+          "id": "resume",
+          "use": "cta",
+          "text": "返回游戏",
+          "x": 281,
+          "y": 181,
+          "w": 99,
+          "h": 24,
+          "action": "close"
+        }
+      ],
+      "w": 394,
+      "h": 218,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    "shop": {
+      "id": "shop-root",
+      "type": "stack",
+      "children": [
+        {
+          "id": "market-sheet",
+          "type": "panel",
+          "x": 0,
+          "y": 0,
+          "w": 394,
+          "h": 218,
+          "background": "@panel",
+          "surface": "flat"
+        },
+        {
+          "id": "market-ribbon",
+          "type": "panel",
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 218,
+          "background": "@accent",
+          "surface": "flat"
+        },
+        {
+          "id": "market-title",
+          "type": "text",
+          "x": 14,
+          "y": 5,
+          "w": 120,
+          "h": 21,
+          "text": "物资集市",
+          "size": 1.26,
+          "color": "@text",
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "market-sub",
+          "type": "text",
+          "x": 147,
+          "y": 5,
+          "w": 202,
+          "h": 21,
+          "text": "${server}   /   ${balance} 金币",
+          "size": 0.85,
+          "color": "@muted",
+          "align": "right"
+        },
+        {
+          "id": "market-exit",
+          "use": "btn",
+          "text": "×",
+          "x": 360,
+          "y": 6,
+          "w": 23,
+          "h": 19,
+          "action": "close",
+          "size": 1.05
+        },
+        {
+          "id": "browse",
+          "type": "stack",
+          "children": [
+            {
+              "id": "cat-all",
+              "use": "btn",
+              "text": "全部",
+              "x": 15,
+              "y": 33,
+              "w": 49,
+              "h": 20,
+              "action": "kether:all"
+            },
+            {
+              "id": "cat-food",
+              "use": "btn",
+              "text": "补给",
+              "x": 68,
+              "y": 33,
+              "w": 49,
+              "h": 20,
+              "action": "kether:food"
+            },
+            {
+              "id": "cat-blocks",
+              "use": "btn",
+              "text": "建材",
+              "x": 121,
+              "y": 33,
+              "w": 49,
+              "h": 20,
+              "action": "kether:blocks"
+            },
+            {
+              "id": "cat-tools",
+              "use": "btn",
+              "text": "工具",
+              "x": 174,
+              "y": 33,
+              "w": 49,
+              "h": 20,
+              "action": "kether:tools"
+            },
+            {
+              "id": "search",
+              "type": "input",
+              "x": 232,
+              "y": 33,
+              "w": 119,
+              "h": 20,
+              "placeholder": "搜索商品",
+              "align": "left",
+              "surface": "flat",
+              "background": "@well"
+            },
+            {
+              "id": "clear",
+              "use": "btn",
+              "text": "×",
+              "x": 356,
+              "y": 33,
+              "w": 24,
+              "h": 20,
+              "action": "clear:search"
+            },
+            {
+              "id": "prev",
+              "use": "btn",
+              "text": "上一页",
+              "x": 15,
+              "y": 185,
+              "w": 52,
+              "h": 21,
+              "action": "prev:goods",
+              "enabled": "${goods.prev}"
+            },
+            {
+              "id": "page-no",
+              "type": "text",
+              "x": 68,
+              "y": 185,
+              "w": 75,
+              "h": 21,
+              "text": "${group}  ${goods.page}/${goods.pages}",
+              "size": 0.84,
+              "color": "@muted",
+              "align": "center"
+            },
+            {
+              "id": "next",
+              "use": "btn",
+              "text": "下一页",
+              "x": 145,
+              "y": 185,
+              "w": 52,
+              "h": 21,
+              "action": "next:goods",
+              "enabled": "${goods.next}"
+            },
+            {
+              "id": "shop-home",
+              "use": "btn",
+              "text": "大厅",
+              "x": 203,
+              "y": 185,
+              "w": 54,
+              "h": 21,
+              "action": "page:home"
+            },
+            {
+              "id": "goods",
+              "type": "grid",
+              "x": 15,
+              "y": 62,
+              "w": 242,
+              "h": 115,
+              "gap": 4,
+              "columns": 3,
+              "rows": 2,
+              "items": "products",
+              "filter": "search",
+              "match": {
+                "kind": "${category}"
+              },
+              "template": {
+                "id": "tile",
+                "use": "product"
+              }
+            },
+            {
+              "id": "nothing",
+              "type": "text",
+              "x": 15,
+              "y": 62,
+              "w": 242,
+              "h": 115,
+              "text": "没有匹配的商品",
+              "size": 1,
+              "color": "@muted",
+              "align": "center",
+              "visible": "${goods.empty}"
+            },
+            {
+              "id": "item-heading",
+              "type": "text",
+              "x": 265,
+              "y": 62,
+              "w": 115,
+              "h": 18,
+              "text": "${goods.preview.name}",
+              "size": 1.03,
+              "color": "@text",
+              "align": "center",
+              "bold": true
+            },
+            {
+              "id": "price-row",
+              "type": "panel",
+              "x": 265,
+              "y": 83,
+              "w": 115,
+              "h": 21,
+              "background": "@row",
+              "surface": "flat"
+            },
+            {
+              "id": "price",
+              "type": "text",
+              "x": 268,
+              "y": 83,
+              "w": 32,
+              "h": 21,
+              "text": "单价",
+              "size": 0.85,
+              "color": "@muted",
+              "align": "left"
+            },
+            {
+              "id": "price-number",
+              "type": "text",
+              "x": 302,
+              "y": 83,
+              "w": 73,
+              "h": 21,
+              "text": "${goods.preview.price}",
+              "size": 0.96,
+              "color": "@accent",
+              "align": "right"
+            },
+            {
+              "id": "stock-row",
+              "type": "panel",
+              "x": 265,
+              "y": 107,
+              "w": 115,
+              "h": 21,
+              "background": "@row",
+              "surface": "flat"
+            },
+            {
+              "id": "stock-key",
+              "type": "text",
+              "x": 268,
+              "y": 107,
+              "w": 32,
+              "h": 21,
+              "text": "库存",
+              "size": 0.85,
+              "color": "@muted",
+              "align": "left"
+            },
+            {
+              "id": "stock-value",
+              "type": "text",
+              "x": 302,
+              "y": 107,
+              "w": 73,
+              "h": 21,
+              "text": "${goods.preview.stock}",
+              "size": 0.96,
+              "color": "@text",
+              "align": "right"
+            },
+            {
+              "id": "qty-label",
+              "type": "text",
+              "x": 265,
+              "y": 131,
+              "w": 51,
+              "h": 17,
+              "text": "数量",
+              "size": 0.91,
+              "color": "@text",
+              "align": "left"
+            },
+            {
+              "id": "qty-value",
+              "type": "text",
+              "x": 317,
+              "y": 131,
+              "w": 61,
+              "h": 17,
+              "text": "${field.quantity}",
+              "size": 0.91,
+              "color": "@accent",
+              "align": "right"
+            },
+            {
+              "id": "quantity",
+              "type": "slider",
+              "x": 265,
+              "y": 149,
+              "w": 115,
+              "h": 19,
+              "min": 1,
+              "max": 8,
+              "value": 1,
+              "step": 1,
+              "color": "@accent",
+              "on": {
+                "change": "reset"
+              }
+            },
+            {
+              "id": "selection-warning",
+              "type": "stack",
+              "children": [
+                {
+                  "id": "stock-alert",
+                  "type": "text",
+                  "x": 265,
+                  "y": 169,
+                  "w": 115,
+                  "h": 15,
+                  "text": "数量超过库存",
+                  "size": 0.79,
+                  "color": "#972242",
+                  "align": "center",
+                  "visible": "${warning}"
+                }
+              ],
+              "visible": "${selected}"
+            },
+            {
+              "id": "review",
+              "use": "cta",
+              "text": "核对订单",
+              "x": 265,
+              "y": 185,
+              "w": 115,
+              "h": 21,
+              "action": "kether:quote",
+              "enabled": "${selected}",
+              "condition": "available",
+              "denied": "short"
+            }
+          ],
+          "visible": "!${checkout}"
+        },
+        {
+          "id": "checkout",
+          "type": "stack",
+          "children": [
+            {
+              "id": "receipt",
+              "type": "panel",
+              "x": 12,
+              "y": 34,
+              "w": 370,
+              "h": 144,
+              "background": "@panel",
+              "surface": "flat"
+            },
+            {
+              "id": "focus",
+              "type": "panel",
+              "x": 20,
+              "y": 42,
+              "w": 106,
+              "h": 126,
+              "background": "@row",
+              "surface": "flat"
+            },
+            {
+              "id": "order-product",
+              "type": "item",
+              "x": 39,
+              "y": 62,
+              "w": 68,
+              "h": 68,
+              "src": "${selected.material}",
+              "visible": "${selected}"
+            },
+            {
+              "id": "order-name",
+              "type": "text",
+              "x": 21,
+              "y": 136,
+              "w": 104,
+              "h": 23,
+              "text": "${quotedName}",
+              "size": 1.03,
+              "color": "@text",
+              "align": "center",
+              "bold": true
+            },
+            {
+              "id": "order-label",
+              "type": "text",
+              "x": 136,
+              "y": 43,
+              "w": 148,
+              "h": 22,
+              "text": "订单确认",
+              "size": 1.1,
+              "color": "@text",
+              "align": "left",
+              "bold": true
+            },
+            {
+              "id": "unit",
+              "type": "text",
+              "x": 136,
+              "y": 70,
+              "w": 220,
+              "h": 20,
+              "text": "单价  ${cost}    ×    ${field.quantity} 件",
+              "size": 1,
+              "color": "@muted",
+              "align": "left"
+            },
+            {
+              "id": "amount",
+              "type": "text",
+              "x": 136,
+              "y": 94,
+              "w": 220,
+              "h": 23,
+              "text": "合计   ${total} 金币",
+              "size": 1.12,
+              "color": "@accent",
+              "align": "left",
+              "bold": true
+            },
+            {
+              "id": "feedback",
+              "type": "text",
+              "x": 136,
+              "y": 120,
+              "w": 231,
+              "h": 20,
+              "text": "${result}",
+              "size": 0.85,
+              "color": "@text",
+              "align": "left"
+            },
+            {
+              "id": "preview-mode",
+              "type": "text",
+              "x": 136,
+              "y": 142,
+              "w": 230,
+              "h": 20,
+              "text": "仅预览 · 未接入交易服务",
+              "size": 0.87,
+              "color": "@muted",
+              "align": "left",
+              "visible": "!${connected}"
+            },
+            {
+              "id": "no-product",
+              "type": "stack",
+              "children": [
+                {
+                  "id": "stale",
+                  "type": "text",
+                  "x": 16,
+                  "y": 77,
+                  "w": 113,
+                  "h": 39,
+                  "text": "商品已变化，请返回重选",
+                  "size": 0.78,
+                  "color": "@muted",
+                  "align": "center",
+                  "visible": "!${completed}"
+                },
+                {
+                  "id": "done",
+                  "type": "text",
+                  "x": 21,
+                  "y": 77,
+                  "w": 104,
+                  "h": 39,
+                  "text": "订单回执",
+                  "size": 1.13,
+                  "color": "@accent",
+                  "align": "center",
+                  "bold": true,
+                  "visible": "${completed}"
+                }
+              ],
+              "visible": "!${selected}"
+            },
+            {
+              "id": "revise",
+              "use": "btn",
+              "text": "返回修改",
+              "x": 12,
+              "y": 184,
+              "w": 181,
+              "h": 24,
+              "action": "kether:edit",
+              "enabled": "!${awaiting}"
+            },
+            {
+              "type": "stack",
+              "id": "unfulfilled",
+              "enabled": "!${completed}",
+              "children": [
+                {
+                  "id": "allow-order",
+                  "type": "stack",
+                  "children": [
+                    {
+                      "id": "active-order",
+                      "type": "stack",
+                      "children": [
+                        {
+                          "id": "purchase",
+                          "use": "cta",
+                          "text": "确认下单",
+                          "x": 201,
+                          "y": 184,
+                          "w": 181,
+                          "h": 24,
+                          "action": "kether:order",
+                          "enabled": "${connected}",
+                          "condition": "valid",
+                          "denied": "expired",
+                          "cooldown": 20
+                        }
+                      ],
+                      "enabled": "!${awaiting}"
+                    }
+                  ],
+                  "enabled": "${selected}"
+                }
+              ]
+            }
+          ],
+          "visible": "${checkout}"
+        }
+      ],
+      "w": 394,
+      "h": 218,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    "news": {
+      "id": "news-root",
+      "type": "stack",
+      "children": [
+        {
+          "id": "notice-sheet",
+          "type": "panel",
+          "x": 0,
+          "y": 0,
+          "w": 394,
+          "h": 218,
+          "background": "@panel",
+          "surface": "flat"
+        },
+        {
+          "id": "notice-ribbon",
+          "type": "panel",
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 218,
+          "background": "@accent",
+          "surface": "flat"
+        },
+        {
+          "id": "notice-title",
+          "type": "text",
+          "x": 14,
+          "y": 5,
+          "w": 120,
+          "h": 21,
+          "text": "公告栏",
+          "size": 1.26,
+          "color": "@text",
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "notice-sub",
+          "type": "text",
+          "x": 147,
+          "y": 5,
+          "w": 202,
+          "h": 21,
+          "text": "${server}  /  站内消息",
+          "size": 0.85,
+          "color": "@muted",
+          "align": "right"
+        },
+        {
+          "id": "notice-exit",
+          "use": "btn",
+          "text": "×",
+          "x": 360,
+          "y": 6,
+          "w": 23,
+          "h": 19,
+          "action": "close",
+          "size": 1.05
+        },
+        {
+          "id": "messages",
+          "type": "scroll",
+          "x": 13,
+          "y": 37,
+          "w": 368,
+          "h": 135,
+          "gap": 5,
+          "rowHeight": 41,
+          "items": "notices",
+          "template": {
+            "id": "entry",
+            "type": "panel",
+            "surface": "flat",
+            "background": "@row",
+            "children": [
+              {
+                "id": "name",
+                "type": "text",
+                "x": 9,
+                "y": 4,
+                "w": 344,
+                "h": 16,
+                "text": "${item.name}",
+                "size": 1,
+                "color": "@accent",
+                "align": "left",
+                "bold": true
+              },
+              {
+                "id": "description",
+                "type": "text",
+                "x": 9,
+                "y": 21,
+                "w": 344,
+                "h": 16,
+                "text": "${item.note}",
+                "size": 0.9,
+                "color": "@text",
+                "align": "left"
+              }
+            ]
+          }
+        },
+        {
+          "id": "return-news",
+          "use": "btn",
+          "text": "返回大厅",
+          "x": 13,
+          "y": 184,
+          "w": 116,
+          "h": 23,
+          "action": "page:home"
+        },
+        {
+          "id": "news-shop",
+          "use": "cta",
+          "text": "前往集市",
+          "x": 265,
+          "y": 184,
+          "w": 116,
+          "h": 23,
+          "action": "page:shop"
+        }
+      ],
+      "w": 394,
+      "h": 218,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    "guide": {
+      "id": "guide-root",
+      "type": "stack",
+      "children": [
+        {
+          "id": "handbook-sheet",
+          "type": "panel",
+          "x": 0,
+          "y": 0,
+          "w": 394,
+          "h": 218,
+          "background": "@panel",
+          "surface": "flat"
+        },
+        {
+          "id": "handbook-ribbon",
+          "type": "panel",
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 218,
+          "background": "@accent",
+          "surface": "flat"
+        },
+        {
+          "id": "handbook-title",
+          "type": "text",
+          "x": 14,
+          "y": 5,
+          "w": 120,
+          "h": 21,
+          "text": "新手手册",
+          "size": 1.26,
+          "color": "@text",
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "handbook-sub",
+          "type": "text",
+          "x": 147,
+          "y": 5,
+          "w": 202,
+          "h": 21,
+          "text": "${server}  /  操作说明",
+          "size": 0.85,
+          "color": "@muted",
+          "align": "right"
+        },
+        {
+          "id": "handbook-exit",
+          "use": "btn",
+          "text": "×",
+          "x": 360,
+          "y": 6,
+          "w": 23,
+          "h": 19,
+          "action": "close",
+          "size": 1.05
+        },
+        {
+          "id": "step0",
+          "type": "panel",
+          "x": 13,
+          "y": 36,
+          "w": 368,
+          "h": 42,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "number0",
+          "type": "text",
+          "x": 18,
+          "y": 36,
+          "w": 48,
+          "h": 42,
+          "text": "01",
+          "size": 1.38,
+          "color": "@accent",
+          "align": "center",
+          "bold": true
+        },
+        {
+          "id": "guide-title0",
+          "type": "text",
+          "x": 72,
+          "y": 39,
+          "w": 292,
+          "h": 17,
+          "text": "选择商品",
+          "size": 1,
+          "color": "@text",
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "guide-body0",
+          "type": "text",
+          "x": 72,
+          "y": 56,
+          "w": 297,
+          "h": 17,
+          "text": "先选择分类，再搜索商品。点击商品后选择数量。",
+          "size": 0.9,
+          "color": "@muted",
+          "align": "left"
+        },
+        {
+          "id": "step1",
+          "type": "panel",
+          "x": 13,
+          "y": 83,
+          "w": 368,
+          "h": 42,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "number1",
+          "type": "text",
+          "x": 18,
+          "y": 83,
+          "w": 48,
+          "h": 42,
+          "text": "02",
+          "size": 1.38,
+          "color": "@accent",
+          "align": "center",
+          "bold": true
+        },
+        {
+          "id": "guide-title1",
+          "type": "text",
+          "x": 72,
+          "y": 86,
+          "w": 292,
+          "h": 17,
+          "text": "核对订单",
+          "size": 1,
+          "color": "@text",
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "guide-body1",
+          "type": "text",
+          "x": 72,
+          "y": 103,
+          "w": 297,
+          "h": 17,
+          "text": "核对数量、单价与合计。未接入交易服务时只能预览。",
+          "size": 0.9,
+          "color": "@muted",
+          "align": "left"
+        },
+        {
+          "id": "step2",
+          "type": "panel",
+          "x": 13,
+          "y": 130,
+          "w": 368,
+          "h": 42,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "number2",
+          "type": "text",
+          "x": 18,
+          "y": 130,
+          "w": 48,
+          "h": 42,
+          "text": "03",
+          "size": 1.38,
+          "color": "@accent",
+          "align": "center",
+          "bold": true
+        },
+        {
+          "id": "guide-title2",
+          "type": "text",
+          "x": 72,
+          "y": 133,
+          "w": 292,
+          "h": 17,
+          "text": "退出界面",
+          "size": 1,
+          "color": "@text",
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "guide-body2",
+          "type": "text",
+          "x": 72,
+          "y": 150,
+          "w": 297,
+          "h": 17,
+          "text": "点击右上角关闭，或按 Shift / F 返回游戏。",
+          "size": 0.9,
+          "color": "@muted",
+          "align": "left"
+        },
+        {
+          "id": "guide-return",
+          "use": "btn",
+          "text": "返回大厅",
+          "x": 13,
+          "y": 184,
+          "w": 116,
+          "h": 23,
+          "action": "page:home"
+        },
+        {
+          "id": "guide-market",
+          "use": "cta",
+          "text": "前往集市",
+          "x": 265,
+          "y": 184,
+          "w": 116,
+          "h": 23,
+          "action": "page:shop"
+        }
+      ],
+      "w": 394,
+      "h": 218,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    }
+  }
+}

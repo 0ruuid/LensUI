@@ -1,0 +1,45 @@
+{
+  "format":"lensui/v1", "initial":"outfit", "scale":1.06,
+  "theme":{"panel":"#343541","well":"#222330","accent":"#ffcb68","muted":"#c0bfce","ink":"#282532"},
+  "data":{"pilot":"pack:pilot","coat":"AIR","hand":"DIAMOND_SWORD","badge":"AMETHYST_SHARD","linked":false,
+    "gear":[{"id":"badge","name":"星晶徽章","icon":"AMETHYST_SHARD"},{"id":"sword","name":"远航佩剑","icon":"DIAMOND_SWORD"}]},
+  "scripts":{"swap":"lens-emit swap","details":"lens-page detail","recover":"lens-retry rank","up":"lens-back"},
+  "components":{
+    "button":{"type":"button","background":"@accent","color":"@ink","bold":true},
+    "body":{"type":"panel","surface":"flat","background":"@panel"}
+  },
+  "pages":{
+    "outfit":{"id":"outfit-root","type":"stack","x":51,"y":30,"w":378,"h":210,"children":[
+      {"id":"left","use":"body","w":130,"h":210},
+      {"id":"right","use":"body","x":135,"w":243,"h":210},
+      {"id":"tag","type":"text","x":8,"y":8,"w":114,"h":18,"text":"远航小队","bold":true,"color":"@accent"},
+      {"id":"figure","type":"player","x":8,"y":26,"w":114,"h":151,"skin":"${pilot}","inheritEquipment":false,
+        "equipment":{"chest":"${coat}","mainhand":"${hand}","feet":"IRON_BOOTS"}},
+      {"id":"user","type":"text","x":6,"y":178,"w":118,"h":22,"text":"${player}","bold":true},
+      {"id":"title","type":"text","x":148,"y":8,"w":162,"h":20,"align":"left","size":1.2,"bold":true,"text":"装备试衣间"},
+      {"id":"exit","type":"button","x":345,"y":8,"w":23,"h":19,"text":"×","action":"close"},
+      {"id":"strip","type":"panel","surface":"flat","background":"@well","x":146,"y":36,"w":221,"h":37},
+      {"id":"medal","type":"item","src":"${badge}","x":151,"y":39,"w":31,"h":31},
+      {"id":"intro","type":"text","x":184,"y":42,"w":177,"h":25,"text":"外观预览 · 未连接档案","color":"@muted","visible":"!${load.rank.attempt}"},
+      {"id":"loading","type":"text","x":184,"y":42,"w":177,"h":25,"text":"正在读取档案…","visible":"${load.rank.loading}"},
+      {"id":"error","type":"text","x":184,"y":42,"w":106,"h":25,"text":"档案加载失败","visible":"${load.rank.failed}"},
+      {"id":"retry","use":"button","x":295,"y":43,"w":64,"h":22,"text":"重试","action":"kether:recover","visible":"${load.rank.failed}"},
+      {"id":"rank","type":"text","x":184,"y":42,"w":177,"h":25,"text":"${rankName}   /   ${points} 积分","visible":"${load.rank.ready}"},
+      {"id":"choices","type":"grid","x":146,"y":80,"w":221,"h":57,"columns":2,"rows":1,"gap":5,"items":"gear",
+        "template":{"id":"card","type":"panel","surface":"flat","background":"@well","states":{"selected":"#654c32","hover":"#514c63"},"action":"select","children":[
+          {"id":"icon","type":"item","x":37,"y":2,"w":34,"h":34,"src":"${item.icon}"},
+          {"id":"label","type":"text","x":3,"y":36,"w":102,"h":17,"text":"${item.name}"}
+        ]}},
+      {"id":"personal","type":"checkbox","x":146,"y":145,"w":221,"h":21,"text":"换回我的皮肤","align":"left","enabled":"${linked}","on":{"change":"swap"}},
+      {"id":"detail","use":"button","x":146,"y":175,"w":221,"h":24,"text":"查看所选装备","enabled":"${selected}","action":"kether:details"}
+    ]},
+    "detail":{"id":"detail-root","type":"stack","x":118,"y":43,"w":244,"h":184,"children":[
+      {"id":"sheet","use":"body"},
+      {"id":"item-name","type":"text","x":12,"y":11,"w":220,"h":22,"size":1.2,"bold":true,"text":"${picked.outfit.name}"},
+      {"id":"hero","type":"item","x":78,"y":36,"w":88,"h":88,"src":"${picked.outfit.icon}","visible":"${picked.outfit.id}"},
+      {"id":"depth","type":"text","x":12,"y":124,"w":220,"h":20,"text":"返回层级  ${session.depth}","color":"@muted"},
+      {"id":"go-back","use":"button","x":12,"y":150,"w":106,"h":23,"text":"返回","enabled":"${session.canBack}","action":"kether:up"},
+      {"id":"home","type":"button","x":126,"y":150,"w":106,"h":23,"text":"回到首页","action":"reset:outfit"}
+    ]}
+  }
+}

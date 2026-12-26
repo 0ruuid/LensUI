@@ -1,0 +1,65 @@
+# 接入业务插件
+
+[返回 README](../README.md) · [API 入口](../src/main/kotlin/com/hiusers/mc/lensui/LensUI.kt) · [会话接口](../src/main/kotlin/com/hiusers/mc/lensui/LensSession.kt)
+
+## 依赖
+
+用插件 JAR 作为编译期依赖，不将 LensUI 或 TabooLib 打进调用方插件。以下示例假设使用 Gradle Kotlin DSL，并已配置 Paper API。
+
+```kotlin
+dependencies {
+    compileOnly(files("libs/LensUI-0.15.1.jar"))
+}
+```
+
+调用方的 `plugin.yml` 声明 `depend: [LensUI]`。以下函数在 Bukkit 主线程调用，`player` 是已经进入游戏的玩家。
+
+## 打开与关闭
+
+```kotlin
+import com.hiusers.mc.lensui.LensUI
+import org.bukkit.entity.Player
+
+fun showProfile(player: Player) {
+    val result = LensUI.tryOpen(player, "profile:main")
+    result.failure?.let { player.sendMessage(it.message) }
+}
+```
+
+- `tryOpen` 返回包含会话或[失败原因](../src/main/kotlin/com/hiusers/mc/lensui/LensOpenResult.kt)的结果；`open` 失败时直接提示玩家并返回 `null`。
+- `hasScreen(id)` 查询当前目录；`session(player)` 查询活动会话。每位玩家同时只能拥有一个会话。
+- `push`、`replace`、`reset` 和 `back` 操作当前界面的页面栈。`close()` 关闭会话，`onClose` 适合释放调用方资源。
+
+## 接管天赋选择
+
+命令入口有独立的演示逻辑。通过 API 打开界面时，把服务端提供的选项作为本轮的唯一依据。以下示例仅回显选项，不赋予效果。
+
+```kotlin
+fun showOffers(player: Player) {
+    LensUI.open(player, "augments:main") { options ->
+        options.data("level", player.level)
+        options.data("remaining", 0)
+        options.on("choose") { event ->
+            val id = event.itemId ?: return@on
+            event.player.sendMessage("选择了 $id")
+            event.session.close()
+        }
+        options.on("skip") { it.session.close() }
+    }
+}
+```
+
+`emit:choose` 先派发 [LensActionEvent](../src/main/kotlin/com/hiusers/mc/lensui/LensActionEvent.kt)，会话仍开放时再调用已注册的回调。**两种入口只选一个执行写操作**。在服务端重新核验权限、会话、轮次、选项和余额；用业务记录去重。不要信任显示的价格、按钮启用状态或客户端输入。
+
+动态行用稳定的 `id`。非行按钮可以把 `actionContext` 绑定到当前详情版本，以拒绝重新布局期间的过时点击。这个检查不能代替业务授权。
+
+## 动态数据
+
+- `data` 提供初始字段；`session.update(map)` 适合同时替换列表、余额和状态。显式失效缓存使用 `refresh()` 或 `refresh(key)`。
+- 在主线程传入 Bukkit `ItemStack` 和 `PlayerProfile`。LensUI 读取快照；后续修改原对象时，需再次更新字段。
+- `source(id, timeoutMillis, supplier)` 的加载函数运行在工作线程。捕获 UUID 等不可变参数，不在后台读取玩家、世界或背包。结果回到主线程提交。用 `sourceState`、`retry` 和 `reloadSource` 管理可重试失败。
+- 外部异步回调应回到主线程，并检查会话仍有效、请求仍对应当前业务对象。
+
+## 延伸阅读
+
+[字段与动态行](../.agents/skills/lensui-design/references/bindings.md) · [物品、皮肤和异步状态](../.agents/skills/lensui-design/references/runtime.md) · [Kether](../.agents/skills/lensui-design/references/kether.md) · [Java 调用样例](../src/test/consumer/ConsumerCheck.java)

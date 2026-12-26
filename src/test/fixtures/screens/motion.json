@@ -1,0 +1,153 @@
+{
+  "format":"lensui/v1", "initial":"market", "requiresPack":true, "scale":1.06,
+  "transition":[{"tick":0,"y":5},{"tick":4,"y":0,"easing":"out"}],
+  "exit":[{"tick":0,"y":0},{"tick":3,"y":4,"easing":"in"}],
+  "theme":{"ink":"#222326","accent":"#FFCA61","panel":"#4C4D54","row":"#34353B","muted":"#D1D2D5"},
+  "data":{
+    "wares":[
+      {"id":"bread","name":"小麦面包","icon":"BREAD","price":6,"stock":64},
+      {"id":"lamp","name":"营地灯笼","icon":"LANTERN","price":12,"stock":32},
+      {"id":"map","name":"探险地图","icon":"MAP","price":20,"stock":15},
+      {"id":"pick","name":"精铁镐","icon":"IRON_PICKAXE","price":36,"stock":9},
+      {"id":"apple","name":"金苹果","icon":"GOLDEN_APPLE","price":48,"stock":8},
+      {"id":"blade","name":"钻石剑","icon":"DIAMOND_SWORD","price":120,"stock":2}
+    ],
+    "kits":[
+      {"id":"plain","name":"轻装","icon":"FEATHER","head":"AIR","coat":"AIR","legs":"AIR","feet":"AIR","hand":"AIR","off":"AIR"},
+      {"id":"guard","name":"重卫","icon":"SHIELD","head":"IRON_HELMET","coat":"IRON_CHESTPLATE","legs":"IRON_LEGGINGS","feet":"IRON_BOOTS","hand":"IRON_SWORD","off":"SHIELD"},
+      {"id":"scout","name":"斥候","icon":"BOW","head":"AIR","coat":"CHAINMAIL_CHESTPLATE","legs":"AIR","feet":"LEATHER_BOOTS","hand":"BOW","off":"TORCH"}
+    ],
+    "lots":[
+      {"id":"00001","ore":"IRON_INGOT","qty":32},
+      {"id":"00002","ore":"GOLD_INGOT","qty":16},
+      {"id":"00003","ore":"DIAMOND","qty":3},
+      {"id":"00004","ore":"COAL","qty":64},
+      {"id":"00005","ore":"COPPER_INGOT","qty":48},
+      {"id":"00006","ore":"REDSTONE","qty":24},
+      {"id":"00007","ore":"QUARTZ","qty":12},
+      {"id":"00008","ore":"LAPIS_LAZULI","qty":18}
+    ]
+  },
+  "components":{
+    "window":{"type":"stack","w":394,"h":218,"anchor":[0.5,0.5],"pivot":[0.5,0.5],"stateTransition":{"ticks":2},"tooltipTransition":{"ticks":2}},
+    "bar":{"type":"stack","h":26,"children":[
+      {"id":"plate","type":"nine","src":"title","w":363},
+      {"id":"depth","type":"text","x":242,"w":110,"color":"@ink","align":"right","text":"返回层级  ${session.depth}"},
+      {"id":"exit","type":"button","x":368,"w":26,"text":"×","action":"close","tooltip":"关闭"}
+    ]},
+    "heading":{"type":"text","h":26,"x":10,"w":225,"align":"left","size":1.18,"bold":true,"color":"@ink"},
+    "toggle":{"type":"checkbox","align":"left","h":23,"color":"@ink"},
+    "next":{"type":"button","background":"@accent","color":"@ink","h":23,"y":195,"bold":true},
+    "nav":{"type":"stack","y":195,"h":23,"w":245,"children":[
+      {"id":"back","type":"button","w":120,"text":"返回上页","action":"back","enabled":"${session.canBack}"},
+      {"id":"home","type":"button","x":125,"w":120,"text":"回到集市","action":"reset:market"}
+    ]},
+    "card":{"type":"panel","background":"@row","action":"select","states":{"hover":"#5C5E64","selected":"#644B26"}},
+    "avatar":{"type":"player","w":116,"h":135,"x":9,"y":2,"inheritEquipment":false,"sharedKey":"figure",
+      "contentTransition":{"ticks":3,"preset":"scale"},
+      "equipment":{"head":"${wear-outfits.preview.head}","chest":"${wear-outfits.preview.coat}","legs":"${wear-outfits.preview.legs}","feet":"${wear-outfits.preview.feet}","mainhand":"${wear-outfits.preview.hand}","offhand":"${wear-outfits.preview.off}"}}
+  },
+  "pages":{
+    "market":{"id":"shop","use":"window","children":[
+      {"id":"header","use":"bar"},
+      {"id":"title","use":"heading","text":"远征集市  /  行前补给"},
+      {"id":"body","type":"flex","y":31,"h":159,"gap":5,"clip":true,"layoutTransition":{"ticks":6,"easing":"in-out"},"children":[
+        {"id":"shelf","type":"flex","direction":"column","gap":5,"grow":1,"children":[
+          {"id":"goods","type":"grid","grow":1,"columns":3,"rows":2,"gap":4,"items":"wares","sort":"price","descending":"${field.shop-reverse}",
+            "template":{"id":"tile","use":"card","tooltip":"${item.name} · 库存 ${item.stock}","children":[
+              {"id":"icon","type":"item","w":28,"h":28,"anchor":[0.5,0.5],"pivot":[0.5,0.5],"y":-12,"src":"${item.icon}"},
+              {"id":"label","type":"text","h":13,"anchor":[0,0.5],"y":2,"text":"${item.name}"},
+              {"id":"price","type":"text","h":12,"anchor":[0,0.5],"y":15,"color":"@accent","text":"${item.price} 金","size":0.88}
+            ]}},
+          {"id":"summary","type":"panel","h":23,"background":"@panel","visible":"${field.shop-details}","enter":{"preset":"expand","ticks":6},"leave":{"preset":"collapse","ticks":6},"children":[
+            {"id":"stock","type":"text","text":"${shop-goods.count} 件商品    /    余量 ${shop-goods.preview.stock} 件"}
+          ]}
+        ]},
+        {"id":"inspect","type":"panel","w":134,"background":"@panel","visible":"${field.shop-details}",
+          "enter":{"preset":"slide-left","distance":139,"ticks":6,"easing":"in-out"},"leave":{"preset":"slide-right","distance":139,"ticks":6,"easing":"in-out"},
+          "children":[
+            {"id":"tag","type":"text","y":6,"h":16,"color":"@muted","text":"商品预览"},
+            {"id":"hero","type":"item","x":30,"y":25,"w":74,"h":74,"src":"${shop-goods.preview.icon}","contentTransition":{"preset":"scale","ticks":3}},
+            {"id":"name","type":"text","y":106,"h":18,"bold":true,"text":"${shop-goods.preview.name}"},
+            {"id":"cost","type":"text","y":129,"h":18,"color":"@accent","text":"${shop-goods.preview.price} 金币"}
+          ]}
+      ]},
+      {"id":"reverse","use":"toggle","y":195,"w":94,"text":"价格降序"},
+      {"id":"details","use":"toggle","x":99,"y":195,"w":92,"text":"商品详情","checked":true},
+      {"id":"stockroom","type":"button","x":196,"y":195,"w":59,"h":23,"text":"仓库","action":"page:warehouse"},
+      {"id":"fit","use":"next","x":260,"w":134,"text":"试穿装备","action":"page:fitting"}
+    ]},
+    "fitting":{"id":"wear","use":"window","children":[
+      {"id":"header","use":"bar"},
+      {"id":"title","use":"heading","text":"远征集市  /  试衣间"},
+      {"id":"portrait","type":"panel","y":31,"w":134,"h":159,"background":"@panel","children":[
+        {"id":"self","use":"avatar","visible":"!${field.wear-custom}"},
+        {"id":"pilot","type":"stack","visible":"${field.wear-custom}","children":[
+          {"id":"wide","use":"avatar","skin":"pack:pilot","model":"wide","visible":"!${field.wear-slim-switch}"},
+          {"id":"slim","use":"avatar","skin":"pack:pilot","model":"slim","visible":"${field.wear-slim-switch}"}
+        ]},
+        {"id":"player","type":"text","y":134,"h":18,"text":"${player}","bold":true}
+      ]},
+      {"id":"custom","use":"toggle","x":139,"y":31,"w":125,"text":"飞行员皮肤","checked":true},
+      {"id":"slim-switch","use":"toggle","x":269,"y":31,"w":125,"text":"纤细手臂","enabled":"${field.wear-custom}"},
+      {"id":"outfits","type":"grid","x":139,"y":59,"w":255,"h":80,"columns":3,"rows":1,"gap":5,"items":"kits",
+        "template":{"id":"kit","use":"card","children":[
+          {"id":"icon","type":"item","w":36,"h":36,"anchor":[0.5,0],"pivot":[0.5,0],"y":9,"src":"${item.icon}"},
+          {"id":"name","type":"text","y":52,"h":16,"text":"${item.name}"}
+        ]}},
+      {"id":"result","type":"panel","background":"@panel","x":139,"y":144,"w":255,"h":46,"children":[
+        {"id":"kit-label","type":"text","y":4,"h":18,"text":"当前装束  /  ${wear-outfits.preview.name}","color":"@accent","bold":true},
+        {"id":"note","type":"text","y":23,"h":16,"size":0.88,"text":"只改变预览，不会替换身上的装备。","color":"@muted"}
+      ]},
+      {"id":"links","use":"nav"},
+      {"id":"pack","use":"next","x":250,"w":144,"text":"配置行囊","action":"page:packing"}
+    ]},
+    "packing":{"id":"pack","use":"window","children":[
+      {"id":"header","use":"bar"},
+      {"id":"title","use":"heading","text":"远征集市  /  行囊配置"},
+      {"id":"controls","type":"panel","y":31,"w":180,"h":159,"background":"@panel","children":[
+        {"id":"load-label","type":"text","x":10,"y":9,"w":160,"h":18,"text":"负重上限   ${field.pack-weight}%","bold":true,"align":"left"},
+        {"id":"weight","type":"slider","x":10,"y":33,"w":160,"h":21,"min":0,"max":100,"step":5,"value":65,"tooltip":"点击或滚轮调整"},
+        {"id":"fill","type":"slider","x":10,"y":62,"w":160,"h":15,"meter":"${field.pack-weight}","color":"#AA7523"},
+        {"id":"extras","use":"toggle","x":10,"y":91,"w":160,"text":"携带补给","checked":true},
+        {"id":"tools","use":"toggle","x":10,"y":123,"w":160,"text":"携带工具","checked":true}
+      ]},
+      {"id":"group","type":"flex","x":185,"y":31,"w":209,"h":159,"direction":"column","gap":5,"layoutTransition":{"ticks":5,"easing":"in-out"},"clip":true,"children":[
+        {"id":"bag","type":"grid","columns":2,"grow":1,"gap":4,"children":[
+          {"id":"map","type":"panel","background":"@row","tooltip":"地图","children":[{"id":"chart","type":"item","src":"MAP","w":30,"h":30,"anchor":[0.5,0.5],"pivot":[0.5,0.5]}]},
+          {"id":"food","type":"panel","background":"@row","tooltip":"面包","visible":"${field.pack-extras}","enter":{"preset":"scale","ticks":5},"leave":{"preset":"fade","ticks":3},"children":[{"id":"bread","type":"item","src":"BREAD","w":30,"h":30,"anchor":[0.5,0.5],"pivot":[0.5,0.5]}]},
+          {"id":"compass","type":"panel","background":"@row","tooltip":"指南针","children":[{"id":"dial","type":"item","src":"COMPASS","w":30,"h":30,"anchor":[0.5,0.5],"pivot":[0.5,0.5]}]},
+          {"id":"tool","type":"panel","background":"@row","tooltip":"铁镐","visible":"${field.pack-tools}","enter":{"preset":"scale","ticks":5},"leave":{"preset":"fade","ticks":3},"children":[{"id":"pick","type":"item","src":"IRON_PICKAXE","w":30,"h":30,"anchor":[0.5,0.5],"pivot":[0.5,0.5]}]}
+        ]},
+        {"id":"ration","type":"panel","h":25,"background":"@panel","visible":"${field.pack-extras}","enter":{"preset":"slide-up","ticks":5,"distance":30},"leave":{"preset":"slide-down","ticks":5,"distance":30},"children":[
+          {"id":"ration-text","type":"text","color":"@accent","text":"已装入三天的口粮"}
+        ]}
+      ]},
+      {"id":"links","use":"nav"},
+      {"id":"warehouse","use":"next","x":250,"w":144,"text":"查看仓库","action":"page:warehouse"}
+    ]},
+    "warehouse":{"id":"store","use":"window","children":[
+      {"id":"header","use":"bar"},
+      {"id":"title","use":"heading","text":"远征集市  /  物资仓库"},
+      {"id":"query","type":"input","x":250,"y":31,"w":115,"h":23,"placeholder":"查找批次编号","align":"left"},
+      {"id":"clear","type":"button","x":370,"y":31,"w":24,"h":23,"action":"clear:store-query","text":"×","tooltip":"清空搜索"},
+      {"id":"bins","type":"scroll","y":31,"w":245,"h":159,"items":"lots","filter":"store-query","rowHeight":21,"gap":2,
+        "snapToItems":true,"smoothTicks":3,"scrollbar":{"width":5,"track":"#222326"},
+        "template":{"id":"bin","use":"card","w":237,"children":[
+          {"id":"ore","type":"item","x":6,"y":2,"w":17,"h":17,"src":"${item.ore}"},
+          {"id":"code","type":"text","x":30,"w":115,"align":"left","text":"批次  #${item.id}"},
+          {"id":"qty","type":"text","x":152,"w":75,"align":"right","color":"@accent","text":"× ${item.qty}"}
+        ]}},
+      {"id":"none","type":"text","y":31,"w":245,"h":159,"visible":"${store-bins.empty}","text":"没有匹配的批次"},
+      {"id":"stock","type":"panel","background":"@panel","x":250,"y":59,"w":144,"h":131,"children":[
+        {"id":"count","type":"text","y":6,"h":18,"text":"共 ${store-bins.count} 批","bold":true},
+        {"id":"sample","type":"item","visible":"!${store-bins.empty}","x":45,"y":29,"w":54,"h":54,"src":"${store-bins.preview.ore}"},
+        {"id":"batch","type":"text","visible":"!${store-bins.empty}","y":89,"h":16,"text":"#${store-bins.preview.id}  × ${store-bins.preview.qty}","color":"@accent"},
+        {"id":"hint","type":"text","y":107,"h":16,"size":0.84,"color":"@muted","text":"滚轮或拖动右侧滑块"}
+      ]},
+      {"id":"links","use":"nav"},
+      {"id":"prev","type":"button","x":250,"y":195,"w":70,"h":23,"text":"上一批","action":"prev:store-bins"},
+      {"id":"next","type":"button","x":325,"y":195,"w":69,"h":23,"text":"下一批","action":"next:store-bins"}
+    ]}
+  }
+}

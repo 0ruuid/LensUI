@@ -1,0 +1,51 @@
+{
+  "theme": {
+    "navy": "#222345",
+    "indigo-hover": "#383963",
+    "indigo-pressed": "#2c2c52",
+    "paper": "#f2e4ca",
+    "ink": "#26233b",
+    "muted": "#5c4b59",
+    "cream": "#fff3db",
+    "accent": "#efb75e",
+    "amber-hover": "#ffdfa4",
+    "amber-pressed": "#efb560"
+  },
+  "components": {
+    "signal-well": {
+      "type": "nine",
+      "src": "signal-well",
+      "w": 88,
+      "h": 46
+    },
+    "log-caption": {
+      "type": "text",
+      "align": "left",
+      "color": "@muted",
+      "w": 184,
+      "h": 16
+    },
+    "signal-button": {
+      "type": "button",
+      "align": "center",
+      "color": "@ink",
+      "background": "@accent",
+      "states": {"hover": "@amber-hover", "pressed": "@amber-pressed"}
+    },
+    "close-button": {
+      "type": "button",
+      "align": "center",
+      "color": "@cream",
+      "background": "@navy",
+      "states": {"hover": "@indigo-hover", "pressed": "@indigo-pressed"}
+    }
+  },
+  "scripts": {
+    "write-note": [
+      "lens-set note &value",
+      "lens-set status *本次值班记录已更新"
+    ],
+    "cancel-note": "lens-refresh",
+    "light-signal": "lens-set signal *引航灯已亮"
+  }
+}

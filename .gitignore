@@ -1,0 +1,43 @@
+# Gradle, Kotlin and local tooling
+.gradle/
+.kotlin/
+build/
+out/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.zip
+*.bundle
+*.hprof
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+Thumbs.db
+
+# Server data, local credentials and recordings
+/paper/
+/server/
+/run/
+/plugins/
+/logs/
+/crash-reports/
+local.properties
+.env
+.env.*
+!.env.example
+*.log
+*.jks
+*.p12
+*.key
+*.pem
+*.mov
+*.mp4
+*.webm

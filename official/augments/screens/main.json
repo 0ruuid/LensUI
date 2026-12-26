@@ -1,0 +1,723 @@
+{
+  "format": "lensui/v1",
+  "font": "lensui:pixel",
+  "requiresPack": true,
+  "initial": "main",
+  "data": {
+    "preset": "augments",
+    "level": 11,
+    "remaining": 2,
+    "round": 1,
+    "offers": [
+      {
+        "id": "edge-book",
+        "name": "锋利",
+        "rarity": "普通",
+        "lv": 2,
+        "info": "提升近战武器的伤害",
+        "picture": "augments:edge-book",
+        "card": "augments:card0",
+        "number": 1,
+        "stat0": "攻击伤害",
+        "before0": "7",
+        "after0": "7.5"
+      },
+      {
+        "id": "iron-legs",
+        "name": "铁护腿",
+        "rarity": "稀有",
+        "lv": 1,
+        "info": "替换皮革护腿",
+        "picture": "augments:iron-legs",
+        "card": "augments:card1",
+        "number": 2,
+        "stat0": "护甲值",
+        "before0": "2",
+        "after0": "5"
+      },
+      {
+        "id": "oak-guard",
+        "name": "保护",
+        "rarity": "普通",
+        "lv": 2,
+        "info": "降低受到的伤害",
+        "picture": "augments:oak-guard",
+        "card": "augments:card0",
+        "number": 3,
+        "stat0": "伤害减免",
+        "before0": "4%",
+        "after0": "8%"
+      }
+    ],
+    "second": [
+      {
+        "id": "hammer",
+        "name": "重锤",
+        "rarity": "稀有",
+        "lv": 3,
+        "info": "",
+        "picture": "augments:hammer",
+        "card": "augments:card1",
+        "number": 1,
+        "stat0": "范围",
+        "before0": "2.5",
+        "after0": "3.0",
+        "stat1": "冷却",
+        "before1": "1.6s",
+        "after1": "1.4s",
+        "stat2": "伤害",
+        "before2": "23.5",
+        "after2": "28.5"
+      },
+      {
+        "id": "carrot",
+        "name": "好胃口",
+        "rarity": "普通",
+        "lv": 4,
+        "info": "更快吃完手中的食物",
+        "picture": "augments:carrot",
+        "card": "augments:card0",
+        "number": 2,
+        "stat0": "进食耗时",
+        "before0": "1.6s",
+        "after0": "1.2s"
+      },
+      {
+        "id": "pick",
+        "name": "铁镐",
+        "rarity": "普通",
+        "lv": 1,
+        "info": "替换石镐",
+        "picture": "augments:pick",
+        "card": "augments:card0",
+        "number": 3,
+        "stat0": "挖掘速度",
+        "before0": "4",
+        "after0": "6"
+      }
+    ],
+    "third": [
+      {
+        "id": "feather",
+        "name": "摔落缓冲",
+        "rarity": "普通",
+        "lv": 2,
+        "info": "降低摔落伤害",
+        "picture": "augments:feather",
+        "card": "augments:card0",
+        "number": 1,
+        "stat0": "伤害减免",
+        "before0": "12%",
+        "after0": "24%"
+      },
+      {
+        "id": "iron-blade",
+        "name": "铁剑",
+        "rarity": "稀有",
+        "lv": 1,
+        "info": "替换石剑",
+        "picture": "augments:iron-blade",
+        "card": "augments:card1",
+        "number": 2,
+        "stat0": "攻击伤害",
+        "before0": "5",
+        "after0": "6"
+      },
+      {
+        "id": "edge-book",
+        "name": "锋利",
+        "rarity": "普通",
+        "lv": 2,
+        "info": "提升近战武器的伤害",
+        "picture": "augments:edge-book",
+        "card": "augments:card0",
+        "number": 3,
+        "stat0": "攻击伤害",
+        "before0": "7",
+        "after0": "7.5"
+      }
+    ]
+  },
+  "exit": [
+    {
+      "tick": 0
+    },
+    {
+      "tick": 4,
+      "y": 5,
+      "alpha": 0,
+      "easing": "in"
+    }
+  ],
+  "pages": {
+    "main": {
+      "type": "stack",
+      "id": "root",
+      "x": 0,
+      "y": 0,
+      "w": 480,
+      "h": 270,
+      "children": [
+        {
+          "type": "text",
+          "id": "title-shadow",
+          "x": 183,
+          "y": 19,
+          "w": 82,
+          "h": 22,
+          "text": "LEVEL UP!",
+          "size": 1.42,
+          "color": "#333443",
+          "align": "center",
+          "bold": true
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "x": 183,
+          "y": 17,
+          "w": 82,
+          "h": 22,
+          "text": "LEVEL UP!",
+          "size": 1.42,
+          "color": "#ffffff",
+          "align": "center",
+          "bold": true
+        },
+        {
+          "type": "text",
+          "id": "level",
+          "x": 264,
+          "y": 16,
+          "w": 39,
+          "h": 23,
+          "text": "${level}",
+          "size": 1.7,
+          "color": "#ffe32b",
+          "align": "left",
+          "bold": true
+        },
+        {
+          "type": "text",
+          "id": "instruction",
+          "x": 160,
+          "y": 37,
+          "w": 160,
+          "h": 11,
+          "text": "选择一项强化",
+          "size": 0.71,
+          "color": "#ffffff",
+          "align": "center"
+        },
+        {
+          "type": "stack",
+          "id": "deal",
+          "x": 115,
+          "y": 48,
+          "w": 249,
+          "h": 144,
+          "children": [
+            {
+              "type": "grid",
+              "id": "choices",
+              "x": 0,
+              "y": 0,
+              "w": 249,
+              "h": 144,
+              "items": "offers",
+              "columns": 3,
+              "template": {
+                "type": "stack",
+                "id": "offer",
+                "x": 3,
+                "y": 4,
+                "w": 76,
+                "h": 137,
+                "children": [
+                  {
+                    "type": "image",
+                    "id": "key",
+                    "x": 28,
+                    "y": 0,
+                    "w": 19,
+                    "h": 19,
+                    "src": "number"
+                  },
+                  {
+                    "type": "text",
+                    "id": "number",
+                    "x": 28,
+                    "y": 0,
+                    "w": 19,
+                    "h": 16,
+                    "text": "${item.number}",
+                    "size": 1.07,
+                    "color": "#ffffff",
+                    "align": "center"
+                  },
+                  {
+                    "type": "icon",
+                    "id": "plate",
+                    "x": 0,
+                    "y": 23,
+                    "w": 76,
+                    "h": 114,
+                    "src": "${item.card}"
+                  },
+                  {
+                    "type": "text",
+                    "id": "rarity",
+                    "x": 2,
+                    "y": 25,
+                    "w": 20,
+                    "h": 9,
+                    "text": "${item.rarity}",
+                    "size": 0.58,
+                    "color": "#ffffff",
+                    "align": "center"
+                  },
+                  {
+                    "type": "text",
+                    "id": "lv",
+                    "x": 54,
+                    "y": 25,
+                    "w": 20,
+                    "h": 9,
+                    "text": "LV. ${item.lv}",
+                    "size": 0.55,
+                    "color": "#ffffff",
+                    "align": "center"
+                  },
+                  {
+                    "type": "icon",
+                    "id": "picture",
+                    "x": 14,
+                    "y": 30,
+                    "w": 48,
+                    "h": 48,
+                    "src": "${item.picture}"
+                  },
+                  {
+                    "type": "text",
+                    "id": "name",
+                    "x": 1,
+                    "y": 76,
+                    "w": 74,
+                    "h": 13,
+                    "text": "${item.name}",
+                    "size": 1,
+                    "color": "#ffffff",
+                    "align": "center"
+                  },
+                  {
+                    "type": "text",
+                    "id": "info",
+                    "x": 1,
+                    "y": 105,
+                    "w": 74,
+                    "h": 11,
+                    "text": "${item.info}",
+                    "size": 0.69,
+                    "color": "#ffffff",
+                    "align": "center",
+                    "visible": "${item.info}"
+                  },
+                  {
+                    "type": "stack",
+                    "id": "line0",
+                    "x": 3,
+                    "y": 120,
+                    "w": 70,
+                    "h": 9,
+                    "children": [
+                      {
+                        "type": "text",
+                        "id": "stat0",
+                        "x": 0,
+                        "y": 0,
+                        "w": 31,
+                        "h": 9,
+                        "text": "${item.stat0}",
+                        "size": 0.62,
+                        "color": "#ffffff",
+                        "align": "left"
+                      },
+                      {
+                        "type": "text",
+                        "id": "old0",
+                        "x": 28,
+                        "y": 0,
+                        "w": 18,
+                        "h": 9,
+                        "text": "${item.before0}",
+                        "size": 0.58,
+                        "color": "#ffffff",
+                        "align": "right"
+                      },
+                      {
+                        "type": "text",
+                        "id": "arrow0",
+                        "x": 44,
+                        "y": 0,
+                        "w": 11,
+                        "h": 9,
+                        "text": ">",
+                        "size": 0.75,
+                        "color": "#ffffff",
+                        "align": "center"
+                      },
+                      {
+                        "type": "text",
+                        "id": "new0",
+                        "x": 52,
+                        "y": 0,
+                        "w": 18,
+                        "h": 9,
+                        "text": "${item.after0}",
+                        "size": 0.58,
+                        "color": "#fff354",
+                        "align": "right"
+                      }
+                    ],
+                    "visible": "${item.stat0}"
+                  },
+                  {
+                    "type": "stack",
+                    "id": "line1",
+                    "x": 3,
+                    "y": 110,
+                    "w": 70,
+                    "h": 9,
+                    "children": [
+                      {
+                        "type": "text",
+                        "id": "stat1",
+                        "x": 0,
+                        "y": 0,
+                        "w": 31,
+                        "h": 9,
+                        "text": "${item.stat1}",
+                        "size": 0.62,
+                        "color": "#ffffff",
+                        "align": "left"
+                      },
+                      {
+                        "type": "text",
+                        "id": "old1",
+                        "x": 28,
+                        "y": 0,
+                        "w": 18,
+                        "h": 9,
+                        "text": "${item.before1}",
+                        "size": 0.58,
+                        "color": "#ffffff",
+                        "align": "right"
+                      },
+                      {
+                        "type": "text",
+                        "id": "arrow1",
+                        "x": 44,
+                        "y": 0,
+                        "w": 11,
+                        "h": 9,
+                        "text": ">",
+                        "size": 0.75,
+                        "color": "#ffffff",
+                        "align": "center"
+                      },
+                      {
+                        "type": "text",
+                        "id": "new1",
+                        "x": 52,
+                        "y": 0,
+                        "w": 18,
+                        "h": 9,
+                        "text": "${item.after1}",
+                        "size": 0.58,
+                        "color": "#fff354",
+                        "align": "right"
+                      }
+                    ],
+                    "visible": "${item.stat1}"
+                  },
+                  {
+                    "type": "stack",
+                    "id": "line2",
+                    "x": 3,
+                    "y": 100,
+                    "w": 70,
+                    "h": 9,
+                    "children": [
+                      {
+                        "type": "text",
+                        "id": "stat2",
+                        "x": 0,
+                        "y": 0,
+                        "w": 31,
+                        "h": 9,
+                        "text": "${item.stat2}",
+                        "size": 0.62,
+                        "color": "#ffffff",
+                        "align": "left"
+                      },
+                      {
+                        "type": "text",
+                        "id": "old2",
+                        "x": 28,
+                        "y": 0,
+                        "w": 18,
+                        "h": 9,
+                        "text": "${item.before2}",
+                        "size": 0.58,
+                        "color": "#ffffff",
+                        "align": "right"
+                      },
+                      {
+                        "type": "text",
+                        "id": "arrow2",
+                        "x": 44,
+                        "y": 0,
+                        "w": 11,
+                        "h": 9,
+                        "text": ">",
+                        "size": 0.75,
+                        "color": "#ffffff",
+                        "align": "center"
+                      },
+                      {
+                        "type": "text",
+                        "id": "new2",
+                        "x": 52,
+                        "y": 0,
+                        "w": 18,
+                        "h": 9,
+                        "text": "${item.after2}",
+                        "size": 0.58,
+                        "color": "#fff354",
+                        "align": "right"
+                      }
+                    ],
+                    "visible": "${item.stat2}"
+                  }
+                ],
+                "action": "emit:choose",
+                "actionContext": "${item.id}",
+                "selectOnEmit": false,
+                "hover": [
+                  {
+                    "tick": 0
+                  },
+                  {
+                    "tick": 3,
+                    "y": -3,
+                    "easing": "out"
+                  }
+                ],
+                "press": [
+                  {
+                    "tick": 0,
+                    "y": 1
+                  },
+                  {
+                    "tick": 2,
+                    "y": 0
+                  }
+                ]
+              },
+              "keyframes": [
+                {
+                  "tick": 0,
+                  "x": 0,
+                  "y": 8,
+                  "alpha": 0
+                },
+                {
+                  "tick": 6,
+                  "x": 0,
+                  "y": 0,
+                  "alpha": 1,
+                  "easing": "out"
+                }
+              ]
+            }
+          ],
+          "replayOn": "${round}",
+          "keyframes": [
+            {
+              "tick": 0,
+              "x": 0,
+              "y": 8,
+              "alpha": 0
+            },
+            {
+              "tick": 5,
+              "x": 0,
+              "y": 0,
+              "alpha": 1,
+              "easing": "out"
+            }
+          ]
+        },
+        {
+          "type": "stack",
+          "id": "roll",
+          "x": 177,
+          "y": 196,
+          "w": 68,
+          "h": 42,
+          "children": [
+            {
+              "type": "image",
+              "id": "roll-counter",
+              "x": 26,
+              "y": 0,
+              "w": 17,
+              "h": 12,
+              "src": "counter"
+            },
+            {
+              "type": "text",
+              "id": "roll-amount",
+              "x": 25,
+              "y": 0,
+              "w": 19,
+              "h": 11,
+              "text": "${remaining}",
+              "size": 0.88,
+              "color": "#ffe955",
+              "align": "center"
+            },
+            {
+              "type": "image",
+              "id": "roll-metal",
+              "x": 0,
+              "y": 13,
+              "w": 68,
+              "h": 28,
+              "src": "roll",
+              "visible": "${remaining}"
+            },
+            {
+              "type": "image",
+              "id": "spent",
+              "x": 0,
+              "y": 13,
+              "w": 68,
+              "h": 28,
+              "src": "spent",
+              "visible": "!${remaining}"
+            },
+            {
+              "type": "text",
+              "id": "roll-text",
+              "x": 24,
+              "y": 16,
+              "w": 40,
+              "h": 18,
+              "text": "重抽",
+              "size": 1.02,
+              "color": "#141829",
+              "align": "center"
+            }
+          ],
+          "action": "emit:roll",
+          "hover": [
+            {
+              "tick": 0
+            },
+            {
+              "tick": 2,
+              "y": -1,
+              "easing": "out"
+            }
+          ],
+          "press": [
+            {
+              "tick": 0,
+              "y": 1
+            },
+            {
+              "tick": 2,
+              "y": 0
+            }
+          ],
+          "enabled": "${remaining}",
+          "actionContext": "${round}"
+        },
+        {
+          "type": "stack",
+          "id": "skip",
+          "x": 251,
+          "y": 196,
+          "w": 52,
+          "h": 42,
+          "children": [
+            {
+              "type": "image",
+              "id": "skip-counter",
+              "x": 18,
+              "y": 0,
+              "w": 17,
+              "h": 12,
+              "src": "counter"
+            },
+            {
+              "type": "text",
+              "id": "skip-amount",
+              "x": 17,
+              "y": 0,
+              "w": 19,
+              "h": 11,
+              "text": "1",
+              "size": 0.88,
+              "color": "#ffe955",
+              "align": "center"
+            },
+            {
+              "type": "image",
+              "id": "skip-metal",
+              "x": 0,
+              "y": 13,
+              "w": 52,
+              "h": 28,
+              "src": "skip"
+            },
+            {
+              "type": "text",
+              "id": "skip-text",
+              "x": 21,
+              "y": 16,
+              "w": 28,
+              "h": 18,
+              "text": "跳过",
+              "size": 1.02,
+              "color": "#141829",
+              "align": "center"
+            }
+          ],
+          "action": "emit:skip",
+          "hover": [
+            {
+              "tick": 0
+            },
+            {
+              "tick": 2,
+              "y": -1,
+              "easing": "out"
+            }
+          ],
+          "press": [
+            {
+              "tick": 0,
+              "y": 1
+            },
+            {
+              "tick": 2,
+              "y": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

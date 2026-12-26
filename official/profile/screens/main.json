@@ -1,0 +1,1151 @@
+{
+  "format": "lensui/v1",
+  "font": "lensui:pixel",
+  "requiresPack": true,
+  "initial": "main",
+  "data": {
+    "preset": "profile",
+    "level": 34,
+    "xp": "103 / 148",
+    "progress": 70,
+    "life": "18/20",
+    "lifeRatio": 90,
+    "food": "14/20",
+    "foodRatio": 70,
+    "armor": "15/20",
+    "armorRatio": 75,
+    "time": "128 小时 32 分",
+    "step": "46.8 km",
+    "blades": "2,416",
+    "skull": "12"
+  },
+  "exit": [
+    {
+      "tick": 0
+    },
+    {
+      "tick": 4,
+      "y": 5,
+      "alpha": 0,
+      "easing": "in"
+    }
+  ],
+  "pages": {
+    "main": {
+      "type": "stack",
+      "id": "root",
+      "x": 0,
+      "y": 0,
+      "w": 480,
+      "h": 270,
+      "children": [
+        {
+          "type": "text",
+          "id": "name",
+          "x": 77,
+          "y": 13,
+          "w": 177,
+          "h": 28,
+          "text": "${player}",
+          "size": 1.76,
+          "color": "#ffffff",
+          "align": "right"
+        },
+        {
+          "type": "text",
+          "id": "level",
+          "x": 255,
+          "y": 15,
+          "w": 112,
+          "h": 24,
+          "text": "Lv. ${level}",
+          "size": 1.36,
+          "color": "#ffe136",
+          "align": "left"
+        },
+        {
+          "type": "player",
+          "id": "avatar",
+          "x": 184,
+          "y": 40,
+          "w": 112,
+          "h": 167,
+          "inheritEquipment": true
+        },
+        {
+          "type": "image",
+          "id": "close",
+          "x": 397,
+          "y": 22,
+          "w": 18,
+          "h": 19,
+          "src": "close",
+          "action": "close",
+          "hover": [
+            {
+              "tick": 0
+            },
+            {
+              "tick": 2,
+              "y": -1,
+              "easing": "out"
+            }
+          ],
+          "press": [
+            {
+              "tick": 0,
+              "y": 1
+            },
+            {
+              "tick": 2,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "type": "stack",
+          "id": "life",
+          "x": 65,
+          "y": 58,
+          "w": 102,
+          "h": 39,
+          "children": [
+            {
+              "type": "image",
+              "id": "life-plate",
+              "x": 0,
+              "y": 0,
+              "w": 102,
+              "h": 39,
+              "src": "profile-panel-life"
+            },
+            {
+              "type": "image",
+              "id": "life-icon",
+              "x": 6,
+              "y": 5,
+              "w": 24,
+              "h": 24,
+              "src": "profile-life"
+            },
+            {
+              "type": "text",
+              "id": "life-title",
+              "x": 33,
+              "y": 5,
+              "w": 34,
+              "h": 14,
+              "text": "生命值",
+              "size": 0.87,
+              "color": "#ffffff",
+              "align": "left"
+            },
+            {
+              "type": "text",
+              "id": "life-value",
+              "x": 61,
+              "y": 5,
+              "w": 37,
+              "h": 14,
+              "text": "${life}",
+              "size": 0.8,
+              "color": "#ffffff",
+              "align": "right"
+            },
+            {
+              "type": "slider",
+              "id": "life-fill",
+              "x": 36,
+              "y": 22,
+              "w": 58,
+              "h": 3,
+              "meter": "${lifeRatio}",
+              "color": "#ffceca",
+              "background": "#292d40"
+            },
+            {
+              "type": "image",
+              "id": "life-frame",
+              "x": 35,
+              "y": 21,
+              "w": 60,
+              "h": 5,
+              "src": "gauge"
+            }
+          ],
+          "keyframes": [
+            {
+              "tick": 0,
+              "x": -7,
+              "y": 0,
+              "alpha": 0
+            },
+            {
+              "tick": 5,
+              "x": 0,
+              "y": 0,
+              "alpha": 1,
+              "easing": "out"
+            }
+          ]
+        },
+        {
+          "type": "stack",
+          "id": "food",
+          "x": 65,
+          "y": 100,
+          "w": 102,
+          "h": 39,
+          "children": [
+            {
+              "type": "image",
+              "id": "food-plate",
+              "x": 0,
+              "y": 0,
+              "w": 102,
+              "h": 39,
+              "src": "profile-panel-food"
+            },
+            {
+              "type": "image",
+              "id": "food-icon",
+              "x": 6,
+              "y": 5,
+              "w": 24,
+              "h": 24,
+              "src": "profile-food"
+            },
+            {
+              "type": "text",
+              "id": "food-title",
+              "x": 33,
+              "y": 5,
+              "w": 34,
+              "h": 14,
+              "text": "饥饿值",
+              "size": 0.87,
+              "color": "#ffffff",
+              "align": "left"
+            },
+            {
+              "type": "text",
+              "id": "food-value",
+              "x": 61,
+              "y": 5,
+              "w": 37,
+              "h": 14,
+              "text": "${food}",
+              "size": 0.8,
+              "color": "#ffffff",
+              "align": "right"
+            },
+            {
+              "type": "slider",
+              "id": "food-fill",
+              "x": 36,
+              "y": 22,
+              "w": 58,
+              "h": 3,
+              "meter": "${foodRatio}",
+              "color": "#ffe5a1",
+              "background": "#292d40"
+            },
+            {
+              "type": "image",
+              "id": "food-frame",
+              "x": 35,
+              "y": 21,
+              "w": 60,
+              "h": 5,
+              "src": "gauge"
+            }
+          ],
+          "keyframes": [
+            {
+              "tick": 0,
+              "x": -7,
+              "y": 0,
+              "alpha": 0
+            },
+            {
+              "tick": 6,
+              "x": 0,
+              "y": 0,
+              "alpha": 1,
+              "easing": "out"
+            }
+          ]
+        },
+        {
+          "type": "stack",
+          "id": "armor",
+          "x": 65,
+          "y": 142,
+          "w": 102,
+          "h": 39,
+          "children": [
+            {
+              "type": "image",
+              "id": "armor-plate",
+              "x": 0,
+              "y": 0,
+              "w": 102,
+              "h": 39,
+              "src": "profile-panel-armor"
+            },
+            {
+              "type": "image",
+              "id": "armor-icon",
+              "x": 6,
+              "y": 5,
+              "w": 24,
+              "h": 24,
+              "src": "profile-armor"
+            },
+            {
+              "type": "text",
+              "id": "armor-title",
+              "x": 33,
+              "y": 5,
+              "w": 34,
+              "h": 14,
+              "text": "护甲值",
+              "size": 0.87,
+              "color": "#ffffff",
+              "align": "left"
+            },
+            {
+              "type": "text",
+              "id": "armor-value",
+              "x": 61,
+              "y": 5,
+              "w": 37,
+              "h": 14,
+              "text": "${armor}",
+              "size": 0.8,
+              "color": "#ffffff",
+              "align": "right"
+            },
+            {
+              "type": "slider",
+              "id": "armor-fill",
+              "x": 36,
+              "y": 22,
+              "w": 58,
+              "h": 3,
+              "meter": "${armorRatio}",
+              "color": "#c4ecff",
+              "background": "#292d40"
+            },
+            {
+              "type": "image",
+              "id": "armor-frame",
+              "x": 35,
+              "y": 21,
+              "w": 60,
+              "h": 5,
+              "src": "gauge"
+            }
+          ],
+          "keyframes": [
+            {
+              "tick": 0,
+              "x": -7,
+              "y": 0,
+              "alpha": 0
+            },
+            {
+              "tick": 7,
+              "x": 0,
+              "y": 0,
+              "alpha": 1,
+              "easing": "out"
+            }
+          ]
+        },
+        {
+          "type": "stack",
+          "id": "records",
+          "x": 313,
+          "y": 58,
+          "w": 102,
+          "h": 123,
+          "children": [
+            {
+              "type": "image",
+              "id": "plate",
+              "x": 0,
+              "y": 0,
+              "w": 102,
+              "h": 123,
+              "src": "profile-records"
+            },
+            {
+              "type": "image",
+              "id": "time-icon",
+              "x": 8,
+              "y": 9,
+              "w": 16,
+              "h": 16,
+              "src": "profile-time"
+            },
+            {
+              "type": "text",
+              "id": "time-label",
+              "x": 29,
+              "y": 7,
+              "w": 70,
+              "h": 10,
+              "text": "游玩时长",
+              "size": 0.68,
+              "color": "#cddbf5",
+              "align": "left"
+            },
+            {
+              "type": "text",
+              "id": "time-value",
+              "x": 29,
+              "y": 17,
+              "w": 70,
+              "h": 12,
+              "text": "${time}",
+              "size": 0.82,
+              "color": "#ffe368",
+              "align": "left"
+            },
+            {
+              "type": "image",
+              "id": "step-icon",
+              "x": 8,
+              "y": 37,
+              "w": 16,
+              "h": 16,
+              "src": "profile-step"
+            },
+            {
+              "type": "text",
+              "id": "step-label",
+              "x": 29,
+              "y": 35,
+              "w": 70,
+              "h": 10,
+              "text": "步行距离",
+              "size": 0.68,
+              "color": "#cddbf5",
+              "align": "left"
+            },
+            {
+              "type": "text",
+              "id": "step-value",
+              "x": 29,
+              "y": 45,
+              "w": 70,
+              "h": 12,
+              "text": "${step}",
+              "size": 0.82,
+              "color": "#ffe368",
+              "align": "left"
+            },
+            {
+              "type": "image",
+              "id": "blades-icon",
+              "x": 8,
+              "y": 65,
+              "w": 16,
+              "h": 16,
+              "src": "profile-blades"
+            },
+            {
+              "type": "text",
+              "id": "blades-label",
+              "x": 29,
+              "y": 63,
+              "w": 70,
+              "h": 10,
+              "text": "击杀生物",
+              "size": 0.68,
+              "color": "#cddbf5",
+              "align": "left"
+            },
+            {
+              "type": "text",
+              "id": "blades-value",
+              "x": 29,
+              "y": 73,
+              "w": 70,
+              "h": 12,
+              "text": "${blades}",
+              "size": 0.82,
+              "color": "#ffe368",
+              "align": "left"
+            },
+            {
+              "type": "image",
+              "id": "skull-icon",
+              "x": 8,
+              "y": 93,
+              "w": 16,
+              "h": 16,
+              "src": "profile-skull"
+            },
+            {
+              "type": "text",
+              "id": "skull-label",
+              "x": 29,
+              "y": 91,
+              "w": 70,
+              "h": 10,
+              "text": "死亡次数",
+              "size": 0.68,
+              "color": "#cddbf5",
+              "align": "left"
+            },
+            {
+              "type": "text",
+              "id": "skull-value",
+              "x": 29,
+              "y": 101,
+              "w": 70,
+              "h": 12,
+              "text": "${skull}",
+              "size": 0.82,
+              "color": "#ffe368",
+              "align": "left"
+            }
+          ],
+          "keyframes": [
+            {
+              "tick": 0,
+              "x": 7,
+              "y": 0,
+              "alpha": 0
+            },
+            {
+              "tick": 6,
+              "x": 0,
+              "y": 0,
+              "alpha": 1,
+              "easing": "out"
+            }
+          ]
+        },
+        {
+          "type": "stack",
+          "id": "experience",
+          "x": 184,
+          "y": 180,
+          "w": 112,
+          "h": 19,
+          "children": [
+            {
+              "type": "text",
+              "id": "progress",
+              "x": 0,
+              "y": 0,
+              "w": 50,
+              "h": 11,
+              "text": "升级进度",
+              "size": 0.75,
+              "color": "#ffffff",
+              "align": "left"
+            },
+            {
+              "type": "text",
+              "id": "xp",
+              "x": 47,
+              "y": 0,
+              "w": 65,
+              "h": 11,
+              "text": "${xp}",
+              "size": 0.75,
+              "color": "#c0f77a",
+              "align": "right"
+            },
+            {
+              "type": "slider",
+              "id": "xp-fill",
+              "x": 1,
+              "y": 13,
+              "w": 109,
+              "h": 3,
+              "meter": "${progress}",
+              "color": "#79c633",
+              "background": "#292d40"
+            },
+            {
+              "type": "image",
+              "id": "xp-frame",
+              "x": 0,
+              "y": 12,
+              "w": 111,
+              "h": 5,
+              "src": "xp"
+            }
+          ],
+          "keyframes": [
+            {
+              "tick": 0,
+              "x": 0,
+              "y": 3,
+              "alpha": 0
+            },
+            {
+              "tick": 6,
+              "x": 0,
+              "y": 0,
+              "alpha": 1,
+              "easing": "out"
+            }
+          ]
+        },
+        {
+          "type": "stack",
+          "id": "equipment",
+          "x": 145,
+          "y": 212,
+          "w": 190,
+          "h": 29,
+          "children": [
+            {
+              "type": "stack",
+              "id": "gear0",
+              "x": 0,
+              "y": 0,
+              "w": 27,
+              "h": 29,
+              "children": [
+                {
+                  "type": "image",
+                  "id": "gear0-well",
+                  "x": 0,
+                  "y": 0,
+                  "w": 27,
+                  "h": 29,
+                  "src": "profile-well"
+                },
+                {
+                  "type": "item",
+                  "id": "gear0-item",
+                  "x": 3,
+                  "y": 2,
+                  "w": 21,
+                  "h": 21,
+                  "src": "${gear0}",
+                  "tooltipItem": "${gear0}",
+                  "visible": "${gear0}",
+                  "surface": "flat",
+                  "hover": [
+                    {
+                      "tick": 0
+                    },
+                    {
+                      "tick": 2,
+                      "y": -1,
+                      "easing": "out"
+                    }
+                  ],
+                  "press": [
+                    {
+                      "tick": 0,
+                      "y": 1
+                    },
+                    {
+                      "tick": 2,
+                      "y": 0
+                    }
+                  ]
+                },
+                {
+                  "type": "slider",
+                  "id": "gear0-good",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear0-left}",
+                  "color": "#79df32",
+                  "background": "#292d40",
+                  "visible": "${gear0-good}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear0-mid",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear0-left}",
+                  "color": "#ffce27",
+                  "background": "#292d40",
+                  "visible": "${gear0-mid}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear0-low",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear0-left}",
+                  "color": "#ff4545",
+                  "background": "#292d40",
+                  "visible": "${gear0-low}"
+                }
+              ]
+            },
+            {
+              "type": "stack",
+              "id": "gear1",
+              "x": 31,
+              "y": 0,
+              "w": 27,
+              "h": 29,
+              "children": [
+                {
+                  "type": "image",
+                  "id": "gear1-well",
+                  "x": 0,
+                  "y": 0,
+                  "w": 27,
+                  "h": 29,
+                  "src": "profile-well"
+                },
+                {
+                  "type": "item",
+                  "id": "gear1-item",
+                  "x": 3,
+                  "y": 2,
+                  "w": 21,
+                  "h": 21,
+                  "src": "${gear1}",
+                  "tooltipItem": "${gear1}",
+                  "visible": "${gear1}",
+                  "surface": "flat",
+                  "hover": [
+                    {
+                      "tick": 0
+                    },
+                    {
+                      "tick": 2,
+                      "y": -1,
+                      "easing": "out"
+                    }
+                  ],
+                  "press": [
+                    {
+                      "tick": 0,
+                      "y": 1
+                    },
+                    {
+                      "tick": 2,
+                      "y": 0
+                    }
+                  ]
+                },
+                {
+                  "type": "slider",
+                  "id": "gear1-good",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear1-left}",
+                  "color": "#79df32",
+                  "background": "#292d40",
+                  "visible": "${gear1-good}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear1-mid",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear1-left}",
+                  "color": "#ffce27",
+                  "background": "#292d40",
+                  "visible": "${gear1-mid}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear1-low",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear1-left}",
+                  "color": "#ff4545",
+                  "background": "#292d40",
+                  "visible": "${gear1-low}"
+                }
+              ]
+            },
+            {
+              "type": "stack",
+              "id": "gear2",
+              "x": 62,
+              "y": 0,
+              "w": 27,
+              "h": 29,
+              "children": [
+                {
+                  "type": "image",
+                  "id": "gear2-well",
+                  "x": 0,
+                  "y": 0,
+                  "w": 27,
+                  "h": 29,
+                  "src": "profile-well"
+                },
+                {
+                  "type": "item",
+                  "id": "gear2-item",
+                  "x": 3,
+                  "y": 2,
+                  "w": 21,
+                  "h": 21,
+                  "src": "${gear2}",
+                  "tooltipItem": "${gear2}",
+                  "visible": "${gear2}",
+                  "surface": "flat",
+                  "hover": [
+                    {
+                      "tick": 0
+                    },
+                    {
+                      "tick": 2,
+                      "y": -1,
+                      "easing": "out"
+                    }
+                  ],
+                  "press": [
+                    {
+                      "tick": 0,
+                      "y": 1
+                    },
+                    {
+                      "tick": 2,
+                      "y": 0
+                    }
+                  ]
+                },
+                {
+                  "type": "slider",
+                  "id": "gear2-good",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear2-left}",
+                  "color": "#79df32",
+                  "background": "#292d40",
+                  "visible": "${gear2-good}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear2-mid",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear2-left}",
+                  "color": "#ffce27",
+                  "background": "#292d40",
+                  "visible": "${gear2-mid}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear2-low",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear2-left}",
+                  "color": "#ff4545",
+                  "background": "#292d40",
+                  "visible": "${gear2-low}"
+                }
+              ]
+            },
+            {
+              "type": "stack",
+              "id": "gear3",
+              "x": 93,
+              "y": 0,
+              "w": 27,
+              "h": 29,
+              "children": [
+                {
+                  "type": "image",
+                  "id": "gear3-well",
+                  "x": 0,
+                  "y": 0,
+                  "w": 27,
+                  "h": 29,
+                  "src": "profile-well"
+                },
+                {
+                  "type": "item",
+                  "id": "gear3-item",
+                  "x": 3,
+                  "y": 2,
+                  "w": 21,
+                  "h": 21,
+                  "src": "${gear3}",
+                  "tooltipItem": "${gear3}",
+                  "visible": "${gear3}",
+                  "surface": "flat",
+                  "hover": [
+                    {
+                      "tick": 0
+                    },
+                    {
+                      "tick": 2,
+                      "y": -1,
+                      "easing": "out"
+                    }
+                  ],
+                  "press": [
+                    {
+                      "tick": 0,
+                      "y": 1
+                    },
+                    {
+                      "tick": 2,
+                      "y": 0
+                    }
+                  ]
+                },
+                {
+                  "type": "slider",
+                  "id": "gear3-good",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear3-left}",
+                  "color": "#79df32",
+                  "background": "#292d40",
+                  "visible": "${gear3-good}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear3-mid",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear3-left}",
+                  "color": "#ffce27",
+                  "background": "#292d40",
+                  "visible": "${gear3-mid}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear3-low",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear3-left}",
+                  "color": "#ff4545",
+                  "background": "#292d40",
+                  "visible": "${gear3-low}"
+                }
+              ]
+            },
+            {
+              "type": "stack",
+              "id": "gear4",
+              "x": 132,
+              "y": 0,
+              "w": 27,
+              "h": 29,
+              "children": [
+                {
+                  "type": "image",
+                  "id": "gear4-well",
+                  "x": 0,
+                  "y": 0,
+                  "w": 27,
+                  "h": 29,
+                  "src": "profile-well"
+                },
+                {
+                  "type": "item",
+                  "id": "gear4-item",
+                  "x": 3,
+                  "y": 2,
+                  "w": 21,
+                  "h": 21,
+                  "src": "${gear4}",
+                  "tooltipItem": "${gear4}",
+                  "visible": "${gear4}",
+                  "surface": "flat",
+                  "hover": [
+                    {
+                      "tick": 0
+                    },
+                    {
+                      "tick": 2,
+                      "y": -1,
+                      "easing": "out"
+                    }
+                  ],
+                  "press": [
+                    {
+                      "tick": 0,
+                      "y": 1
+                    },
+                    {
+                      "tick": 2,
+                      "y": 0
+                    }
+                  ]
+                },
+                {
+                  "type": "slider",
+                  "id": "gear4-good",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear4-left}",
+                  "color": "#79df32",
+                  "background": "#292d40",
+                  "visible": "${gear4-good}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear4-mid",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear4-left}",
+                  "color": "#ffce27",
+                  "background": "#292d40",
+                  "visible": "${gear4-mid}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear4-low",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear4-left}",
+                  "color": "#ff4545",
+                  "background": "#292d40",
+                  "visible": "${gear4-low}"
+                }
+              ]
+            },
+            {
+              "type": "stack",
+              "id": "gear5",
+              "x": 163,
+              "y": 0,
+              "w": 27,
+              "h": 29,
+              "children": [
+                {
+                  "type": "image",
+                  "id": "gear5-well",
+                  "x": 0,
+                  "y": 0,
+                  "w": 27,
+                  "h": 29,
+                  "src": "profile-well"
+                },
+                {
+                  "type": "item",
+                  "id": "gear5-item",
+                  "x": 3,
+                  "y": 2,
+                  "w": 21,
+                  "h": 21,
+                  "src": "${gear5}",
+                  "tooltipItem": "${gear5}",
+                  "visible": "${gear5}",
+                  "surface": "flat",
+                  "hover": [
+                    {
+                      "tick": 0
+                    },
+                    {
+                      "tick": 2,
+                      "y": -1,
+                      "easing": "out"
+                    }
+                  ],
+                  "press": [
+                    {
+                      "tick": 0,
+                      "y": 1
+                    },
+                    {
+                      "tick": 2,
+                      "y": 0
+                    }
+                  ]
+                },
+                {
+                  "type": "slider",
+                  "id": "gear5-good",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear5-left}",
+                  "color": "#79df32",
+                  "background": "#292d40",
+                  "visible": "${gear5-good}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear5-mid",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear5-left}",
+                  "color": "#ffce27",
+                  "background": "#292d40",
+                  "visible": "${gear5-mid}"
+                },
+                {
+                  "type": "slider",
+                  "id": "gear5-low",
+                  "x": 5,
+                  "y": 22,
+                  "w": 17,
+                  "h": 2,
+                  "meter": "${gear5-left}",
+                  "color": "#ff4545",
+                  "background": "#292d40",
+                  "visible": "${gear5-low}"
+                }
+              ]
+            }
+          ],
+          "keyframes": [
+            {
+              "tick": 0,
+              "x": 0,
+              "y": 6,
+              "alpha": 0
+            },
+            {
+              "tick": 8,
+              "x": 0,
+              "y": 0,
+              "alpha": 1,
+              "easing": "out"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

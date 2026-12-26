@@ -1,0 +1,11 @@
+#!/bin/sh
+# Check the subject only. Let Git create merge, revert and autosquash commits.
+set -eu
+subject=$(sed -n '1p' "$1")
+case "$subject" in
+    'Merge '*|'Revert "'*|'fixup! '*|'squash! '*) exit 0 ;;
+esac
+if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|refactor|perf|test|build|ci|style|chore|revert)(\([a-z0-9][a-z0-9._/-]*\))?!?: [^[:space:]].*$'; then
+    echo 'Expected: type(scope): summary  (e.g. fix(canvas): keep the cursor anchored during zoom)' >&2
+    exit 1
+fi

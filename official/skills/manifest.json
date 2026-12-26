@@ -1,0 +1,6 @@
+{
+  "format": "lensui/pack-v1",
+  "id": "skills",
+  "version": "1.2.0",
+  "minLensUI": "0.15.1"
+}

@@ -1,0 +1,20 @@
+# compatible: vanilla fallback. local: use only with a verified client resource pack.
+# auto: match the negotiated SHA-1 to LensUI's standalone pack when Xerr is absent or disabled.
+# With Xerr integration enabled, require its published SHA-1 or its per-player confirmation.
+renderer: auto
+pack-id: 'de5a0201-fb0e-4237-9c8f-7186dc169f31'
+
+# Detect the optional Xerr ShaderExtensions API. Changes apply on a full /lensui reload.
+xerr:
+  enabled: true
+
+# Idle counts real input. Set idle-seconds to 0 to use only the absolute cap.
+session:
+  idle-seconds: 180
+  max-seconds: 1800
+
+# Seed each independent ZIP once. Existing packages and subsequent removals are respected.
+official:
+  augments: true
+  profile: true
+  skills: true

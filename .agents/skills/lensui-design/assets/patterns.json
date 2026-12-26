@@ -1,0 +1,311 @@
+{
+  "format": "lensui/v1",
+  "initial": "explore",
+  "theme": {
+    "accent": "#ffbc3e",
+    "surface": "#45454a",
+    "ink": "#202024",
+    "gap": 6,
+    "title": 1.25
+  },
+  "data": {
+    "progress": 65,
+    "places": [
+      {
+        "id": "beach",
+        "name": "月影海岸",
+        "material": "NAUTILUS_SHELL"
+      },
+      {
+        "id": "cave",
+        "name": "暗河洞窟",
+        "material": "AMETHYST_SHARD"
+      },
+      {
+        "id": "hill",
+        "name": "雪山之巅",
+        "material": "SNOWBALL"
+      }
+    ]
+  },
+  "components": {
+    "primary-button": {
+      "type": "button",
+      "stateTransition": {"ticks": 2},
+      "tooltipTransition": {"ticks": 2},
+      "background": "@accent",
+      "color": "@ink",
+      "states": {
+        "hover": "#ffe4a1",
+        "pressed": "#d99824",
+        "disabled": "#909096"
+      },
+      "press": [
+        {
+          "tick": 0,
+          "y": 1
+        },
+        {
+          "tick": 3,
+          "y": 0,
+          "easing": "out"
+        }
+      ]
+    },
+    "item-card": {
+      "type": "panel",
+      "layoutTransition": {"ticks": 4, "easing": "out"},
+      "contentTransition": {"ticks": 3},
+      "action": "select",
+      "background": "@surface",
+      "children": [
+        {
+          "id": "icon",
+          "type": "item",
+          "w": 42,
+          "h": 42,
+          "y": 2,
+          "anchor": [
+            0.5,
+            0
+          ],
+          "pivot": [
+            0.5,
+            0
+          ],
+          "src": "${item.material}"
+        },
+        {
+          "id": "caption",
+          "type": "text",
+          "h": 16,
+          "y": -4,
+          "anchor": [
+            0,
+            1
+          ],
+          "pivot": [
+            0,
+            1
+          ],
+          "text": "${item.name}"
+        }
+      ],
+      "states": {
+        "selected": "#a4681f"
+      }
+    },
+    "player-card": {
+      "type": "panel",
+      "children": [
+        {
+          "id": "skin",
+          "type": "player",
+          "w": "100%",
+          "h": "90%",
+          "chest": "IRON_CHESTPLATE"
+        },
+        {
+          "id": "name",
+          "type": "text",
+          "text": "${player}",
+          "color": "@accent",
+          "anchor": [
+            0,
+            1
+          ],
+          "pivot": [
+            0,
+            1
+          ],
+          "h": 24
+        }
+      ]
+    },
+    "navigation-bar": {
+      "type": "flex",
+      "gap": "@gap",
+      "children": [
+        {
+          "id": "title",
+          "type": "text",
+          "text": "探索手册",
+          "size": "@title",
+          "w": 90
+        },
+        {
+          "id": "space",
+          "type": "stack",
+          "grow": 1
+        },
+        {
+          "id": "exit",
+          "type": "button",
+          "text": "×",
+          "w": 28,
+          "action": "close"
+        }
+      ]
+    },
+    "search-field": {
+      "type": "input",
+      "placeholder": "搜索目的地",
+      "tooltip": "点击屏幕边缘提交，Esc 撤销"
+    },
+    "scroll-panel": {
+      "type": "scroll",
+      "rowHeight": 18,
+      "gap": 2,
+      "background": "@surface",
+      "scrollbar": {
+        "width": 1,
+        "thumb": "@accent",
+        "autoHideTicks": 20
+      }
+    },
+    "horizontal-scroll-panel": {
+      "type": "scroll",
+      "direction": "row",
+      "itemWidth": 96,
+      "gap": 6,
+      "smoothTicks": 4,
+      "snapToItems": true,
+      "background": "@surface",
+      "scrollbar": {
+        "width": 1,
+        "thumb": "@accent",
+        "track": "@surface",
+        "autoHideTicks": 20
+      }
+    },
+    "progress-bar": {
+      "type": "slider",
+      "meter": "${progress}",
+      "color": "#955f17",
+      "background": "#242428"
+    },
+    "tab-group": {
+      "type": "grid",
+      "columns": 2,
+      "gap": "@gap",
+      "children": [
+        {
+          "id": "grid",
+          "type": "button",
+          "action": "page:explore",
+          "text": "卡片"
+        },
+        {
+          "id": "list",
+          "type": "button",
+          "action": "page:history",
+          "text": "列表"
+        }
+      ]
+    }
+  },
+  "pages": {
+    "explore": {
+      "id": "root",
+      "type": "stack",
+      "padding": 16,
+      "children": [
+        {
+          "id": "nav",
+          "use": "navigation-bar",
+          "h": 26
+        },
+        {
+          "id": "profile",
+          "use": "player-card",
+          "y": 40,
+          "w": 128,
+          "h": 190
+        },
+        {
+          "id": "tabs",
+          "use": "tab-group",
+          "x": 144,
+          "y": 40,
+          "w": 304,
+          "h": 24
+        },
+        {
+          "id": "query",
+          "use": "search-field",
+          "x": 144,
+          "y": 72,
+          "w": 304,
+          "h": 24
+        },
+        {
+          "id": "cards",
+          "type": "grid",
+          "items": "places",
+          "filter": "query",
+          "columns": 3,
+          "gap": "@gap",
+          "x": 144,
+          "y": 104,
+          "w": 304,
+          "h": 72,
+          "template": {
+            "id": "place",
+            "use": "item-card"
+          }
+        },
+        {
+          "id": "meter",
+          "use": "progress-bar",
+          "x": 144,
+          "y": 187,
+          "w": 142,
+          "h": 30
+        },
+        {
+          "id": "go",
+          "use": "primary-button",
+          "x": 296,
+          "y": 187,
+          "w": 152,
+          "h": 30,
+          "text": "出发",
+          "action": "emit:travel",
+          "enabled": "${selected}"
+        }
+      ]
+    },
+    "history": {
+      "id": "other",
+      "type": "stack",
+      "padding": 16,
+      "children": [
+        {
+          "id": "navtwo",
+          "use": "navigation-bar",
+          "h": 26
+        },
+        {
+          "id": "tabtwo",
+          "use": "tab-group",
+          "y": 40,
+          "h": 24
+        },
+        {
+          "id": "places",
+          "use": "scroll-panel",
+          "items": "places",
+          "y": 78,
+          "h": 158,
+          "template": {
+            "id": "row",
+            "type": "button",
+            "text": "${item.name}",
+            "action": "emit:travel"
+          }
+        }
+      ]
+    }
+  },
+  "scale": 1.21
+}

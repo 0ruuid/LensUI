@@ -1,0 +1,148 @@
+// Original 16px item tiles, centered on a common grid.
+const materials={
+ k:'#17141d', w:'#fffceb',l:'#d5d6dc',m:'#9397a2',d:'#494959',s:'#262935',
+ g:'#ffe680',y:'#ffbf37',t:'#cb762c',o:'#974822',b:'#612f20',n:'#372129',
+ f:'#ff8933',r:'#e74226',h:'#a22022',p:'#f5d4a0',a:'#c59867',
+ B:'#396dcc',L:'#81bdff',D:'#294071',P:'#9b73dc',V:'#593c8b',R:'#ef93bc'
+}
+function tile(name,rows,colors={}){
+ const w=Math.max(...rows.map(r=>r.length))
+ if(w>16||rows.length>16)throw Error(name)
+ art('skill-'+name,16,16,()=>matrix(Math.floor((16-w)/2),Math.floor((16-rows.length)/2),rows,{...materials,...colors}))
+}
+tile('fire',[
+ '........r.......','.......rf.......','......rff...r...','...f..fyfr.rf...',
+ '...ffrfgyrrff...','..rfyfyggyryf...','..rfygywwgygfr..','.rfyggwwwggyyfr.',
+ '.rfggwwwwwggyr..','..rryggwggyrr...','.nkbrffyffrbkn..','koabnnoroonnttok',
+ 'kabtoaabnoaabtok','koanbbtattbnnabk','.nn...nnnn...nn.'
+])
+tile('compass',[
+ '.....kkkkk.....','...kklllllkk...','..klwwwwwwmlk..','.klwmdddsrdmlk.',
+ '.kwdsdsrrssslk.','klmdssrrssssmmk','klmdsrrrssssdmk','klmdssrwssssdmk',
+ 'klmdsslwssssdmk','klmsswwssssdmmk','.kldwlsssssmmk.','.klwlddddddddk.',
+ '..kmllllllldk..','...kkmddddkk...','.....kkkkk.....'
+])
+tile('bread',[
+ '........kkkkk.','......kkggyyyk','....kkyytgywtk','...kgygyttgyok',
+ '..kgytyyyytook','.kgwyttyyyoobk','kgyyyytyyoobk.','kyggyyyyobkk..',
+ 'ktyyyyobkk....','kbttobkk......','.kkkkk........'
+])
+tile('torch',[
+ '........kkk..','.......kgyfk.','......kgwgyk.','......kwggtk.',
+ '......kggyok.','.....ktytok..','.....katok...','....kaabk....',
+ '....kaabk....','...ktobk.....','...ktobk.....','..kaobk......',
+ '..kaobk......','.kbbbk.......','..kkk........'
+])
+tile('gem',[
+ '.....kkkk.....','...kkwLLLkk...','..kwwLLLLLBk..','.kwLwwLLLBBLk.',
+ 'kwLwwwwwwLLLBk','kLwLBBBBBLLLBk','kBBBBBLDBBBBDk','.kLBLBLDBBLDk.',
+ '..kLLBLDBLDk..','...kLBLDBDk...','....kBLDDk....','.....kLDk.....','......kk......'
+])
+tile('redstone',[
+ '.......kkk....','......krrrk...','.....krwrhhk..','.....krfrrhk..',
+ '...kkhrrhbhkk.','..krrhrrkrrrhk','.krfrhhhrrwhhk','khrrrhkrfrhbhk',
+ 'krrhbrhrhbbhk.','.khrrrhhhhhkk.','..kkhhhbbkk...','....kkkkk.....'
+])
+tile('ingot',[
+ '.........kkk....','.......kkwwlkk..','.....kkwwwlllmk.','...kkwwwllllllk.',
+ '..kwwwllllllmmmk','.kwlllllllmmdddk','kwllmlllmmdddkk.','kwwllmmdddkk....',
+ 'klwwwlddkk......','..kllldk........','....kkk.........'
+])
+tile('map',[
+ '...kkk.....kkk.','..kwpwkkkkkwpak','.kwLppppwpppBak','.kwLLppooppLBak',
+ '.kwpLLppppLLpak','kwwppLLLpppBppk','kwpprppLLLpppak','kwppprpppLLpoak',
+ 'kwwprprppBLpoak','kwpprrrppBLppak','kapppppapLpppak','kaaaaaaapppakk.',
+ 'kkkknnkaaaak...','.......kkkk....'
+])
+tile('bow',[
+ '...kkkkkkk....','..kbgttttokk..','..l.kkkkoook..','..l.....kbaok.',
+ '..l......kbtk.','..l.......kbtk','..l.......kgok','..l.......kgok',
+ '..l.......kbtk','..l......kbtk.','..l.....kbaok.','..l.kkkkoook..',
+ '..kbgttttokk..','...kkkkkkk....'
+])
+tile('apple',[
+ '.......kk..kkk.','.......kbkgggk.','.......kbkkk...','..kkkkkbbkkkk..',
+ '.krrffrrhrrrrk.','krwwffrrrffrrhk','krwffrrrrrrrhhk','krfrrrrrrrrrhhk',
+ 'krrrrrrrrrrhhhk','.khrrrrrrrhhhk.','.khhrrrrrhhhhk.','..khhhrhhhhhk..',
+ '...khhkkkhhk...','....kk...kk....'
+])
+tile('potion',[
+ '....kkkkk....','....kattk....','...klwwwlk...','....kmwlk....',
+ '....klwlk....','...klwwmlk...','..klwwwwllk..','.klwPPPPRPlk.',
+ 'klwRVPPPRPPlk','klwPVPPPPVPlk','klPVPPPPVVVlk','.klVPVVVVllk.',
+ '..kllVVVllk..','...kkkkkkk...'
+])
+tile('wheat',[
+ '...........gy..','.......gy.gyg..','........ygtg.yy','.....yg.gytgyy.',
+ '......ygygtgy..','...yy.gyyy.....','....yygyt.ygy..','..yg.gytgyg....',
+ '...gyytgy......','...gyy..yy.....','..tygyyg.......','..yt...........',
+ '.ty............','ot.............'
+])
+tile('axe',[
+ '.....kkkk.....','....kwwwlkk...','...kwwwlllkk..','..kwllllmttk..',
+ '.kwwlllmtbbk..','.kwlllmmmbkk..','.kllmmmtomk...','..kkkktobk....',
+ '....ktobk.....','...ktobk......','..ktobk.......','.ktobk........',
+ 'ktobk.........','kbkk..........','.k............'
+])
+tile('flame',[
+ '......h.....','.....hrh....','.....hfrh...','....hrffr...',
+ '..r.rffyrh..','..rrffgyrhr.','.rfffggyfrr.','hrfggwwgffrh',
+ 'hrfywwwwgyfh','hrgywwwwgyfh','.hrggwwggfh.','..hrgggyfh...','...hrrrhh...'
+])
+tile('chest',[
+ 'kkkkkkkkkkkkkk','kyggggggggggtk','ktaaaaooaaaaok','kttttkkkttttok',
+ 'kkkkklwlkknkkk','kbttklmlktttbk','kbttkdddktttbk','kbttoooootttbk',
+ 'kbottttttttobk','kbooooooooobnk','kkkkkkkkkkkkkk'
+])
+tile('orb',[
+ '....kkkkk....','..kkBLLLBkk..','.kBwwLLLBBBk.','.kwwLLLBBBBk.',
+ 'kLwLLBBBBDDDk','kLLLBBBDDDDsk','kLLBBBBDDDssk','kLBBBDDDDssDk',
+ 'kBBBDDDDssDBk','.kBDDsssDBBk.','.kDsssDBBBLk.','..kkBBBBBkk..','....kkkkk....'
+])
+tile('leaf',[
+ '.........kkkk','.....kkkkggGk','...kkGGggGggk','..kggggyGggGk',
+ '.kgGyGgygGGyk','kggyygogGGyk.','kGyggogyyGyk.','kygyogGyGyk..',
+ 'kgyoggyykk...','.koggykk.....','kokkkk.......','k............'
+],{G:'#d9df66',g:'#9bbb4d',y:'#588937',o:'#32502b'})
+tile('fish',[
+ '......brrb.....','.....brfrbb..bb','..kkktrtrtrbbrrb','.klrprprprprbfrb',
+ 'klkprprprppobrb.','klrrrpppppob.rrb','.kllpwoookk..bb.','..kkkrfbk.......','....kbb.........'
+])
+tile('lock',[
+ '..kkk..','.klllk.','.lkkkl.','kkkkkkk','kwwlllk','klldllk','klldllk','kmmmmmk','kkkkkkk'
+])
+tile('point',[
+ '.....kk.....','....kggk....','...kgwwgk...','..kgwwggyk..','.kgwwggyyyk.',
+ 'kggggyyytttk','..kgyyyttk..','...kgyttk...','....kgtk....','.....kk.....'
+])
+tile('tree',[
+ '.....kkkk.....','.....kggk.....','.....kkkk.....','......ww......',
+ '..wwwwwwwwww..','..w........w..','kkkk......kkkk','kllk......kllk',
+ 'kkkk......kkkk','..w........w..','..wwwwwwwwww..','......ww......',
+ '.....kkkk.....','.....kllk.....','.....kkkk.....'
+])
+
+tile('charge',[
+ 'kkkkkkkkkkkkkk','kffrfrffrfrrrk','krhrhrrhrhrhhk','krhrhrrhrhrhhk',
+ 'kwwwwwwwwwwwwk','kdddwdwdwdddwk','kwdwwdddwwdwwk','kwdwwdwdwwdwwk',
+ 'kllllllllllllk','krhrhrrhrhrhhk','krhrhrrhrhrhhk','khbhbhhbhbhbbk','kkkkkkkkkkkkkk'
+])
+tile('oven',[
+ 'kkkkkkkkkkkkkk','kmllmllmlmllmk','klddddddddddlk','kmdkkkkkkkkdmk',
+ 'kldkkkkkkkkdlk','kmlllllllllmmk','kdmmmmdmdmdddk','kmddddddddddmk',
+ 'kmdkkkrkkkkdmk','kmdkrhfrkfrdmk','kmdrfgyhfgydmk','kmdgywgfgygdmk',
+ 'kddldmldmldmdk','kkkkkkkkkkkkkk'
+])
+tile('arrow',[
+ '..........kkkk','.........kwwlk','.........klllk','........kkmmmk',
+ '.......kggkkk.','......kgbk....','.....kgbk.....','....kgbk......',
+ '..kkgbk.......','.klmbk........','klwmllk.......','kmmllk........',
+ 'kbkkk.........','k.............'
+])
+tile('scroll',[
+ '....kkkkkkkkk..','...kwpwwwwwwak.','...kplppapppak.',
+ '...kakbbbbbbkk.','..kwppppppapk..','..kpaabbbaapk..',
+ '..kwppppppapk..','.kwpaabbaaapk..','.kwppppppapk...',
+ '.kpaabbbbapk...','kkkkkkkkkkpk...','kwwwwwwppkkk...',
+ 'kapppppaabkk...','.kkkkkkkkkk....'
+])

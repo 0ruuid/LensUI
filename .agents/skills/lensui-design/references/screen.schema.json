@@ -1,0 +1,4168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LensUI screen v1",
+  "type": "object",
+  "properties": {
+    "scripts": {
+      "type": "object",
+      "maxProperties": 128,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16384
+          },
+          {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 128,
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "on": {
+      "type": "object",
+      "properties": {
+        "open": {
+          "$ref": "#/$defs/id"
+        },
+        "page": {
+          "$ref": "#/$defs/id"
+        },
+        "close": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "format": {
+      "const": "lensui/v1"
+    },
+    "initial": {
+      "$ref": "#/$defs/id"
+    },
+    "font": {
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
+    },
+    "requiresPack": {
+      "type": "boolean",
+      "default": false
+    },
+    "fullscreen": {
+      "type": "boolean",
+      "default": false
+    },
+    "scale": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 1.3
+    },
+    "sensitivity": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "localSensitivity": {
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 16,
+      "default": 10
+    },
+    "transition": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "properties": {
+          "alpha": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 600
+          },
+          "x": {
+            "type": "number",
+            "minimum": -960,
+            "maximum": 960
+          },
+          "y": {
+            "type": "number",
+            "minimum": -540,
+            "maximum": 540
+          },
+          "easing": {
+            "enum": [
+              "linear",
+              "in",
+              "out",
+              "in-out"
+            ]
+          }
+        },
+        "required": [
+          "tick"
+        ],
+        "additionalProperties": false
+      },
+      "prefixItems": [
+        {
+          "properties": {
+            "tick": {
+              "const": 0
+            }
+          }
+        }
+      ]
+    },
+    "exit": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "properties": {
+          "alpha": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 600
+          },
+          "x": {
+            "type": "number",
+            "minimum": -960,
+            "maximum": 960
+          },
+          "y": {
+            "type": "number",
+            "minimum": -540,
+            "maximum": 540
+          },
+          "easing": {
+            "enum": [
+              "linear",
+              "in",
+              "out",
+              "in-out"
+            ]
+          }
+        },
+        "required": [
+          "tick"
+        ],
+        "additionalProperties": false
+      },
+      "prefixItems": [
+        {
+          "properties": {
+            "tick": {
+              "const": 0
+            }
+          }
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": [
+              "string",
+              "boolean",
+              "number"
+            ]
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "maxProperties": 64,
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "boolean",
+                  "number"
+                ]
+              }
+            },
+            "maxItems": 10000
+          }
+        ]
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "boolean",
+          "number"
+        ]
+      }
+    },
+    "components": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "w": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/extent"
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "h": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/extent"
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "anchor": {
+            "$ref": "#/$defs/point"
+          },
+          "pivot": {
+            "$ref": "#/$defs/point"
+          },
+          "grow": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "tooltip": {
+            "$ref": "#/$defs/text"
+          },
+          "keyframes": {
+            "$ref": "#/$defs/motion"
+          },
+          "background": {
+            "$ref": "#/$defs/color"
+          },
+          "color": {
+            "$ref": "#/$defs/color"
+          },
+          "outline": {
+            "$ref": "#/$defs/color"
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 240
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "clip": {
+            "type": "boolean"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 480
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "direction": {
+            "enum": [
+              "column",
+              "row"
+            ],
+            "default": "column"
+          },
+          "children": {
+            "type": "array",
+            "maxItems": 127,
+            "items": {
+              "$ref": "#/$defs/node"
+            }
+          },
+          "text": {
+            "$ref": "#/$defs/text"
+          },
+          "font": {
+            "type": "string",
+            "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 4
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "placeholder": {
+            "$ref": "#/$defs/text"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2000000
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "target": {
+            "$ref": "#/$defs/id"
+          },
+          "src": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "pattern": "^(close|select|back|(page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
+          },
+          "on": {
+            "type": "object",
+            "properties": {
+              "change": {
+                "$ref": "#/$defs/id"
+              },
+              "submit": {
+                "$ref": "#/$defs/id"
+              },
+              "cancel": {
+                "$ref": "#/$defs/id"
+              },
+              "select": {
+                "$ref": "#/$defs/id"
+              },
+              "clear": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "replayOn": {
+            "type": "string",
+            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+          },
+          "selectOnEmit": {
+            "type": "boolean"
+          },
+          "condition": {
+            "$ref": "#/$defs/id"
+          },
+          "denied": {
+            "$ref": "#/$defs/id"
+          },
+          "cooldown": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1200
+          },
+          "tooltipItem": {
+            "type": "string",
+            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+          },
+          "actionContext": {
+            "type": "string",
+            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+          },
+          "skin": {
+            "type": "string",
+            "pattern": "^([a-zA-Z0-9_]{1,16}|[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}|pack:[a-z][a-z0-9_-]{0,47}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+          },
+          "model": {
+            "enum": [
+              "wide",
+              "slim"
+            ]
+          },
+          "inheritEquipment": {
+            "type": "boolean"
+          },
+          "equipment": {
+            "type": "object",
+            "properties": {
+              "head": {
+                "type": "string",
+                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+              },
+              "chest": {
+                "type": "string",
+                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+              },
+              "legs": {
+                "type": "string",
+                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+              },
+              "feet": {
+                "type": "string",
+                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+              },
+              "mainhand": {
+                "type": "string",
+                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+              },
+              "offhand": {
+                "type": "string",
+                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "layoutTransition": {
+            "oneOf": [
+              {
+                "const": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ticks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "default": 4
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out"
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "stateTransition": {
+            "oneOf": [
+              {
+                "const": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ticks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "default": 4
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out"
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "tooltipTransition": {
+            "oneOf": [
+              {
+                "const": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ticks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "default": 4
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out"
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "enter": {
+            "oneOf": [
+              {
+                "const": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ticks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "default": 4
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out"
+                    ]
+                  },
+                  "preset": {
+                    "enum": [
+                      "fade",
+                      "slide-up",
+                      "slide-down",
+                      "slide-left",
+                      "slide-right",
+                      "scale",
+                      "expand",
+                      "collapse"
+                    ]
+                  },
+                  "distance": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 480
+                  },
+                  "fromAlpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "leave": {
+            "oneOf": [
+              {
+                "const": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ticks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "default": 4
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out"
+                    ]
+                  },
+                  "preset": {
+                    "enum": [
+                      "fade",
+                      "slide-up",
+                      "slide-down",
+                      "slide-left",
+                      "slide-right",
+                      "scale",
+                      "expand",
+                      "collapse"
+                    ]
+                  },
+                  "distance": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 480
+                  },
+                  "fromAlpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "contentTransition": {
+            "oneOf": [
+              {
+                "const": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ticks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "default": 4
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out"
+                    ]
+                  },
+                  "preset": {
+                    "enum": [
+                      "fade",
+                      "slide-up",
+                      "slide-down",
+                      "slide-left",
+                      "slide-right",
+                      "scale",
+                      "expand",
+                      "collapse"
+                    ]
+                  },
+                  "distance": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 480
+                  },
+                  "fromAlpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "sharedKey": {
+            "$ref": "#/$defs/id"
+          },
+          "align": {
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ]
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "translate": {
+            "type": "boolean"
+          },
+          "surface": {
+            "enum": [
+              "flat",
+              "inset",
+              "raised"
+            ]
+          },
+          "chest": {
+            "enum": [
+              "IRON_CHESTPLATE",
+              "GOLDEN_CHESTPLATE",
+              "NETHERITE_CHESTPLATE",
+              "CHAINMAIL_CHESTPLATE"
+            ]
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "^!?\\$\\{[a-zA-Z0-9_.-]+\\}$"
+              }
+            ]
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "^!?\\$\\{[a-zA-Z0-9_.-]+\\}$"
+              }
+            ]
+          },
+          "hover": {
+            "$ref": "#/$defs/motion"
+          },
+          "press": {
+            "$ref": "#/$defs/motion"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "blockInput": {
+            "type": "boolean"
+          },
+          "onReset": {
+            "type": "string",
+            "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 160,
+            "default": 64
+          },
+          "minZoom": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1,
+            "default": 0.28
+          },
+          "maxZoom": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 4,
+            "default": 2.4
+          },
+          "focusOn": {
+            "type": "string",
+            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+          },
+          "focusAnchor": {
+            "$ref": "#/$defs/point"
+          },
+          "items": {
+            "type": "string",
+            "pattern": "^(\\$\\{[a-zA-Z0-9_.-]+\\}|[a-zA-Z_][a-zA-Z0-9_.-]{0,63})$"
+          },
+          "template": {
+            "$ref": "#/$defs/node"
+          },
+          "match": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 1,
+            "propertyNames": {
+              "$ref": "#/$defs/id"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-z][a-z0-9_-]{0,47}\\}$"
+            }
+          },
+          "filter": {
+            "$ref": "#/$defs/id"
+          },
+          "sort": {
+            "$ref": "#/$defs/id"
+          },
+          "descending": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "^!?\\$\\{field\\.[a-z][a-z0-9_-]{0,47}\\}$"
+              }
+            ]
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "rowHeight": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 270,
+            "default": 20
+          },
+          "itemWidth": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 480,
+            "default": 20
+          },
+          "smoothTicks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12,
+            "default": 0
+          },
+          "snapToItems": {
+            "type": "boolean",
+            "default": false
+          },
+          "onInput": {
+            "type": "string",
+            "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+          },
+          "debounceTicks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40,
+            "default": 3
+          },
+          "onEnd": {
+            "type": "string",
+            "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+          },
+          "scrollbar": {
+            "type": "object",
+            "properties": {
+              "width": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12,
+                "default": 1
+              },
+              "thumb": {
+                "$ref": "#/$defs/color",
+                "default": "@accent"
+              },
+              "track": {
+                "$ref": "#/$defs/color"
+              },
+              "autoHideTicks": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 200,
+                "default": 0
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "fitContent": {
+            "type": "boolean"
+          },
+          "resetOn": {
+            "type": "string",
+            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+          },
+          "states": {
+            "type": "object",
+            "properties": {
+              "normal": {
+                "$ref": "#/$defs/color"
+              },
+              "hover": {
+                "$ref": "#/$defs/color"
+              },
+              "pressed": {
+                "$ref": "#/$defs/color"
+              },
+              "selected": {
+                "$ref": "#/$defs/color"
+              },
+              "disabled": {
+                "$ref": "#/$defs/color"
+              },
+              "focus": {
+                "$ref": "#/$defs/color"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "meter": {
+            "type": "string",
+            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/offset"
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "y": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/offset"
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "z": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/offset"
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "min": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/value"
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "max": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/value"
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/value"
+              },
+              {
+                "type": "string",
+                "pattern": "^@[a-zA-Z0-9_.-]+$"
+              }
+            ]
+          },
+          "type": {
+            "enum": [
+              "stack",
+              "panel",
+              "flex",
+              "grid",
+              "canvas",
+              "scroll",
+              "text",
+              "button",
+              "input",
+              "checkbox",
+              "slider",
+              "image",
+              "nine",
+              "icon",
+              "item",
+              "player",
+              "tooltip"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pages": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 16,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/node",
+        "properties": {
+          "type": {
+            "enum": [
+              "stack",
+              "panel",
+              "grid",
+              "flex",
+              "scroll",
+              "canvas"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "format",
+    "initial",
+    "pages"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "fullscreen"
+        ],
+        "properties": {
+          "fullscreen": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "scale"
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,47}$"
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 96,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f§]*$"
+    },
+    "extent": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2048
+        },
+        {
+          "type": "string",
+          "pattern": "^([1-9][0-9]?|100)%$"
+        }
+      ]
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": -2048,
+      "maximum": 2048
+    },
+    "value": {
+      "type": "integer",
+      "minimum": -1000000,
+      "maximum": 1000000
+    },
+    "point": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "color": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^#?[a-fA-F0-9]{6}$"
+        },
+        {
+          "type": "string",
+          "pattern": "^@[a-zA-Z0-9_.-]+$"
+        }
+      ]
+    },
+    "motion": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "properties": {
+          "alpha": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 600
+          },
+          "x": {
+            "type": "number",
+            "minimum": -960,
+            "maximum": 960
+          },
+          "y": {
+            "type": "number",
+            "minimum": -540,
+            "maximum": 540
+          },
+          "easing": {
+            "enum": [
+              "linear",
+              "in",
+              "out",
+              "in-out"
+            ]
+          },
+          "scale": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 2
+          }
+        },
+        "required": [
+          "tick"
+        ],
+        "additionalProperties": false
+      },
+      "prefixItems": [
+        {
+          "properties": {
+            "tick": {
+              "const": 0
+            }
+          }
+        }
+      ]
+    },
+    "node": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "w": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/extent"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "h": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/extent"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "anchor": {
+              "$ref": "#/$defs/point"
+            },
+            "pivot": {
+              "$ref": "#/$defs/point"
+            },
+            "grow": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "tooltip": {
+              "$ref": "#/$defs/text"
+            },
+            "keyframes": {
+              "$ref": "#/$defs/motion"
+            },
+            "background": {
+              "$ref": "#/$defs/color"
+            },
+            "color": {
+              "$ref": "#/$defs/color"
+            },
+            "outline": {
+              "$ref": "#/$defs/color"
+            },
+            "padding": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 240
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "clip": {
+              "type": "boolean"
+            },
+            "gap": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 480
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "columns": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "direction": {
+              "enum": [
+                "column",
+                "row"
+              ],
+              "default": "column"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 127,
+              "items": {
+                "$ref": "#/$defs/node"
+              }
+            },
+            "text": {
+              "$ref": "#/$defs/text"
+            },
+            "font": {
+              "type": "string",
+              "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
+            },
+            "size": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 4
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "placeholder": {
+              "$ref": "#/$defs/text"
+            },
+            "step": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2000000
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "target": {
+              "$ref": "#/$defs/id"
+            },
+            "src": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string",
+              "pattern": "^(close|select|back|(page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
+            },
+            "on": {
+              "type": "object",
+              "properties": {
+                "change": {
+                  "$ref": "#/$defs/id"
+                },
+                "submit": {
+                  "$ref": "#/$defs/id"
+                },
+                "cancel": {
+                  "$ref": "#/$defs/id"
+                },
+                "select": {
+                  "$ref": "#/$defs/id"
+                },
+                "clear": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "replayOn": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "selectOnEmit": {
+              "type": "boolean"
+            },
+            "condition": {
+              "$ref": "#/$defs/id"
+            },
+            "denied": {
+              "$ref": "#/$defs/id"
+            },
+            "cooldown": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1200
+            },
+            "tooltipItem": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "actionContext": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "skin": {
+              "type": "string",
+              "pattern": "^([a-zA-Z0-9_]{1,16}|[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}|pack:[a-z][a-z0-9_-]{0,47}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+            },
+            "model": {
+              "enum": [
+                "wide",
+                "slim"
+              ]
+            },
+            "inheritEquipment": {
+              "type": "boolean"
+            },
+            "equipment": {
+              "type": "object",
+              "properties": {
+                "head": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                },
+                "chest": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                },
+                "legs": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                },
+                "feet": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                },
+                "mainhand": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                },
+                "offhand": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "layoutTransition": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "stateTransition": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "tooltipTransition": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "enter": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    },
+                    "preset": {
+                      "enum": [
+                        "fade",
+                        "slide-up",
+                        "slide-down",
+                        "slide-left",
+                        "slide-right",
+                        "scale",
+                        "expand",
+                        "collapse"
+                      ]
+                    },
+                    "distance": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 480
+                    },
+                    "fromAlpha": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "leave": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    },
+                    "preset": {
+                      "enum": [
+                        "fade",
+                        "slide-up",
+                        "slide-down",
+                        "slide-left",
+                        "slide-right",
+                        "scale",
+                        "expand",
+                        "collapse"
+                      ]
+                    },
+                    "distance": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 480
+                    },
+                    "fromAlpha": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "contentTransition": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    },
+                    "preset": {
+                      "enum": [
+                        "fade",
+                        "slide-up",
+                        "slide-down",
+                        "slide-left",
+                        "slide-right",
+                        "scale",
+                        "expand",
+                        "collapse"
+                      ]
+                    },
+                    "distance": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 480
+                    },
+                    "fromAlpha": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "sharedKey": {
+              "$ref": "#/$defs/id"
+            },
+            "align": {
+              "enum": [
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "bold": {
+              "type": "boolean"
+            },
+            "translate": {
+              "type": "boolean"
+            },
+            "surface": {
+              "enum": [
+                "flat",
+                "inset",
+                "raised"
+              ]
+            },
+            "chest": {
+              "enum": [
+                "IRON_CHESTPLATE",
+                "GOLDEN_CHESTPLATE",
+                "NETHERITE_CHESTPLATE",
+                "CHAINMAIL_CHESTPLATE"
+              ]
+            },
+            "visible": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^!?\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                }
+              ]
+            },
+            "enabled": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^!?\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                }
+              ]
+            },
+            "hover": {
+              "$ref": "#/$defs/motion"
+            },
+            "press": {
+              "$ref": "#/$defs/motion"
+            },
+            "loop": {
+              "type": "boolean"
+            },
+            "blockInput": {
+              "type": "boolean"
+            },
+            "onReset": {
+              "type": "string",
+              "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 160,
+              "default": 64
+            },
+            "minZoom": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1,
+              "default": 0.28
+            },
+            "maxZoom": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 4,
+              "default": 2.4
+            },
+            "focusOn": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "focusAnchor": {
+              "$ref": "#/$defs/point"
+            },
+            "items": {
+              "type": "string",
+              "pattern": "^(\\$\\{[a-zA-Z0-9_.-]+\\}|[a-zA-Z_][a-zA-Z0-9_.-]{0,63})$"
+            },
+            "template": {
+              "$ref": "#/$defs/node"
+            },
+            "match": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/id"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^\\$\\{[a-z][a-z0-9_-]{0,47}\\}$"
+              }
+            },
+            "filter": {
+              "$ref": "#/$defs/id"
+            },
+            "sort": {
+              "$ref": "#/$defs/id"
+            },
+            "descending": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^!?\\$\\{field\\.[a-z][a-z0-9_-]{0,47}\\}$"
+                }
+              ]
+            },
+            "rows": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "rowHeight": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 270,
+              "default": 20
+            },
+            "itemWidth": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 480,
+              "default": 20
+            },
+            "smoothTicks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12,
+              "default": 0
+            },
+            "snapToItems": {
+              "type": "boolean",
+              "default": false
+            },
+            "onInput": {
+              "type": "string",
+              "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+            },
+            "debounceTicks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 40,
+              "default": 3
+            },
+            "onEnd": {
+              "type": "string",
+              "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+            },
+            "scrollbar": {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12,
+                  "default": 1
+                },
+                "thumb": {
+                  "$ref": "#/$defs/color",
+                  "default": "@accent"
+                },
+                "track": {
+                  "$ref": "#/$defs/color"
+                },
+                "autoHideTicks": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 200,
+                  "default": 0
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "fitContent": {
+              "type": "boolean"
+            },
+            "resetOn": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "states": {
+              "type": "object",
+              "properties": {
+                "normal": {
+                  "$ref": "#/$defs/color"
+                },
+                "hover": {
+                  "$ref": "#/$defs/color"
+                },
+                "pressed": {
+                  "$ref": "#/$defs/color"
+                },
+                "selected": {
+                  "$ref": "#/$defs/color"
+                },
+                "disabled": {
+                  "$ref": "#/$defs/color"
+                },
+                "focus": {
+                  "$ref": "#/$defs/color"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "meter": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "x": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/offset"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "y": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/offset"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "z": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/offset"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "min": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/value"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "max": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/value"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/value"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "type": {
+              "enum": [
+                "stack",
+                "panel",
+                "flex",
+                "grid",
+                "canvas",
+                "scroll",
+                "text",
+                "button",
+                "input",
+                "checkbox",
+                "slider",
+                "image",
+                "nine",
+                "icon",
+                "item",
+                "player",
+                "tooltip"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "type"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "stack"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "background",
+                    "children",
+                    "padding",
+                    "clip",
+                    "fitContent",
+                    "action"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "panel"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "background",
+                    "children",
+                    "padding",
+                    "clip",
+                    "action"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "flex"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "background",
+                    "children",
+                    "padding",
+                    "clip",
+                    "gap",
+                    "direction",
+                    "fitContent"
+                  ]
+                },
+                "properties": {
+                  "direction": {
+                    "enum": [
+                      "column",
+                      "row"
+                    ],
+                    "default": "row"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "grid"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "background",
+                    "children",
+                    "padding",
+                    "clip",
+                    "gap",
+                    "columns",
+                    "rows",
+                    "items",
+                    "template",
+                    "filter",
+                    "match",
+                    "sort",
+                    "descending"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "canvas"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "background",
+                    "items",
+                    "template",
+                    "capacity",
+                    "minZoom",
+                    "maxZoom",
+                    "focusOn",
+                    "focusAnchor",
+                    "onReset"
+                  ]
+                },
+                "required": [
+                  "items",
+                  "template"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "scroll"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "background",
+                    "children",
+                    "padding",
+                    "gap",
+                    "direction",
+                    "rowHeight",
+                    "itemWidth",
+                    "smoothTicks",
+                    "snapToItems",
+                    "onEnd",
+                    "scrollbar",
+                    "fitContent",
+                    "resetOn",
+                    "items",
+                    "template",
+                    "filter",
+                    "match",
+                    "sort",
+                    "descending"
+                  ]
+                },
+                "properties": {
+                  "direction": {
+                    "enum": [
+                      "column",
+                      "row"
+                    ],
+                    "default": "column"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "text"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "text",
+                    "font",
+                    "size",
+                    "color",
+                    "align",
+                    "bold",
+                    "translate",
+                    "outline"
+                  ]
+                },
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "pattern": "\\S"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "button"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "text",
+                    "font",
+                    "size",
+                    "color",
+                    "align",
+                    "bold",
+                    "translate",
+                    "action",
+                    "background"
+                  ]
+                },
+                "required": [
+                  "text",
+                  "action"
+                ],
+                "properties": {
+                  "text": {
+                    "pattern": "\\S"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "input"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "text",
+                    "font",
+                    "size",
+                    "color",
+                    "align",
+                    "bold",
+                    "translate",
+                    "placeholder",
+                    "background",
+                    "onInput",
+                    "debounceTicks"
+                  ]
+                },
+                "properties": {
+                  "text": {
+                    "maxLength": 50
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "checkbox"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "text",
+                    "font",
+                    "size",
+                    "color",
+                    "align",
+                    "bold",
+                    "translate",
+                    "checked",
+                    "background"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "slider"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "min",
+                    "max",
+                    "value",
+                    "step",
+                    "color",
+                    "background",
+                    "meter"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "image",
+                      "nine"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "src",
+                    "action"
+                  ]
+                },
+                "required": [
+                  "src"
+                ],
+                "properties": {
+                  "src": {
+                    "type": "string",
+                    "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "icon"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "src",
+                    "action",
+                    "text",
+                    "color",
+                    "size",
+                    "font"
+                  ]
+                },
+                "required": [
+                  "src"
+                ],
+                "properties": {
+                  "src": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "item"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "src",
+                    "action"
+                  ]
+                },
+                "required": [
+                  "src"
+                ],
+                "properties": {
+                  "src": {
+                    "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "player"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "action",
+                    "chest",
+                    "skin",
+                    "model",
+                    "equipment",
+                    "inheritEquipment"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "tooltip"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "blockInput",
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "w",
+                    "h",
+                    "anchor",
+                    "pivot",
+                    "z",
+                    "grow",
+                    "tooltip",
+                    "tooltipItem",
+                    "actionContext",
+                    "selectOnEmit",
+                    "layoutTransition",
+                    "stateTransition",
+                    "contentTransition",
+                    "tooltipTransition",
+                    "enter",
+                    "leave",
+                    "sharedKey",
+                    "keyframes",
+                    "replayOn",
+                    "visible",
+                    "enabled",
+                    "hover",
+                    "press",
+                    "loop",
+                    "states",
+                    "surface",
+                    "on",
+                    "condition",
+                    "denied",
+                    "cooldown",
+                    "text",
+                    "font",
+                    "size",
+                    "color",
+                    "align",
+                    "bold",
+                    "translate",
+                    "target",
+                    "background"
+                  ]
+                },
+                "required": [
+                  "text",
+                  "target"
+                ],
+                "properties": {
+                  "text": {
+                    "pattern": "\\S"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "fitContent"
+                ],
+                "properties": {
+                  "fitContent": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "h"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "grow"
+                      ]
+                    }
+                  ]
+                },
+                "properties": {
+                  "direction": {
+                    "const": "column"
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "type": {
+                          "const": "flex"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "direction"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "type": {
+                          "const": "scroll"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "items"
+                      ],
+                      "not": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "smoothTicks"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "snapToItems"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "onEnd"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "scrollbar"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "resetOn"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "onEnd"
+                ]
+              },
+              "then": {
+                "required": [
+                  "type",
+                  "items"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "scroll"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "rowHeight"
+                ]
+              },
+              "then": {
+                "allOf": [
+                  {
+                    "required": [
+                      "type",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "const": "scroll"
+                      }
+                    }
+                  },
+                  {
+                    "not": {
+                      "required": [
+                        "direction"
+                      ],
+                      "properties": {
+                        "direction": {
+                          "const": "row"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "itemWidth"
+                ]
+              },
+              "then": {
+                "allOf": [
+                  {
+                    "required": [
+                      "type",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "const": "scroll"
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "direction"
+                    ],
+                    "properties": {
+                      "direction": {
+                        "const": "row"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "dependentSchemas": {
+            "replayOn": {
+              "required": [
+                "keyframes"
+              ],
+              "properties": {
+                "loop": {
+                  "const": false
+                }
+              }
+            },
+            "model": {
+              "required": [
+                "skin"
+              ],
+              "properties": {
+                "skin": {
+                  "pattern": "^pack:"
+                }
+              }
+            },
+            "selectOnEmit": {
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+                }
+              }
+            },
+            "actionContext": {
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "pattern": "^(emit|kether):[a-z][a-z0-9_-]{0,47}$"
+                }
+              }
+            }
+          },
+          "dependentRequired": {
+            "debounceTicks": [
+              "onInput"
+            ],
+            "denied": [
+              "condition"
+            ],
+            "match": [
+              "items"
+            ],
+            "items": [
+              "template"
+            ],
+            "template": [
+              "items"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "w": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/extent"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "h": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/extent"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "anchor": {
+              "$ref": "#/$defs/point"
+            },
+            "pivot": {
+              "$ref": "#/$defs/point"
+            },
+            "grow": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "tooltip": {
+              "$ref": "#/$defs/text"
+            },
+            "keyframes": {
+              "$ref": "#/$defs/motion"
+            },
+            "background": {
+              "$ref": "#/$defs/color"
+            },
+            "color": {
+              "$ref": "#/$defs/color"
+            },
+            "outline": {
+              "$ref": "#/$defs/color"
+            },
+            "padding": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 240
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "clip": {
+              "type": "boolean"
+            },
+            "gap": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 480
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "columns": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "direction": {
+              "enum": [
+                "column",
+                "row"
+              ],
+              "default": "column"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 127,
+              "items": {
+                "$ref": "#/$defs/node"
+              }
+            },
+            "text": {
+              "$ref": "#/$defs/text"
+            },
+            "font": {
+              "type": "string",
+              "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
+            },
+            "size": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 4
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "placeholder": {
+              "$ref": "#/$defs/text"
+            },
+            "step": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2000000
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "target": {
+              "$ref": "#/$defs/id"
+            },
+            "src": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string",
+              "pattern": "^(close|select|back|(page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
+            },
+            "on": {
+              "type": "object",
+              "properties": {
+                "change": {
+                  "$ref": "#/$defs/id"
+                },
+                "submit": {
+                  "$ref": "#/$defs/id"
+                },
+                "cancel": {
+                  "$ref": "#/$defs/id"
+                },
+                "select": {
+                  "$ref": "#/$defs/id"
+                },
+                "clear": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "replayOn": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "selectOnEmit": {
+              "type": "boolean"
+            },
+            "condition": {
+              "$ref": "#/$defs/id"
+            },
+            "denied": {
+              "$ref": "#/$defs/id"
+            },
+            "cooldown": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1200
+            },
+            "tooltipItem": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "actionContext": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "skin": {
+              "type": "string",
+              "pattern": "^([a-zA-Z0-9_]{1,16}|[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}|pack:[a-z][a-z0-9_-]{0,47}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+            },
+            "model": {
+              "enum": [
+                "wide",
+                "slim"
+              ]
+            },
+            "inheritEquipment": {
+              "type": "boolean"
+            },
+            "equipment": {
+              "type": "object",
+              "properties": {
+                "head": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                },
+                "chest": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                },
+                "legs": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                },
+                "feet": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                },
+                "mainhand": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                },
+                "offhand": {
+                  "type": "string",
+                  "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "layoutTransition": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "stateTransition": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "tooltipTransition": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "enter": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    },
+                    "preset": {
+                      "enum": [
+                        "fade",
+                        "slide-up",
+                        "slide-down",
+                        "slide-left",
+                        "slide-right",
+                        "scale",
+                        "expand",
+                        "collapse"
+                      ]
+                    },
+                    "distance": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 480
+                    },
+                    "fromAlpha": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "leave": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    },
+                    "preset": {
+                      "enum": [
+                        "fade",
+                        "slide-up",
+                        "slide-down",
+                        "slide-left",
+                        "slide-right",
+                        "scale",
+                        "expand",
+                        "collapse"
+                      ]
+                    },
+                    "distance": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 480
+                    },
+                    "fromAlpha": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "contentTransition": {
+              "oneOf": [
+                {
+                  "const": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40,
+                      "default": 4
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "in",
+                        "out",
+                        "in-out"
+                      ]
+                    },
+                    "preset": {
+                      "enum": [
+                        "fade",
+                        "slide-up",
+                        "slide-down",
+                        "slide-left",
+                        "slide-right",
+                        "scale",
+                        "expand",
+                        "collapse"
+                      ]
+                    },
+                    "distance": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 480
+                    },
+                    "fromAlpha": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "sharedKey": {
+              "$ref": "#/$defs/id"
+            },
+            "align": {
+              "enum": [
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "bold": {
+              "type": "boolean"
+            },
+            "translate": {
+              "type": "boolean"
+            },
+            "surface": {
+              "enum": [
+                "flat",
+                "inset",
+                "raised"
+              ]
+            },
+            "chest": {
+              "enum": [
+                "IRON_CHESTPLATE",
+                "GOLDEN_CHESTPLATE",
+                "NETHERITE_CHESTPLATE",
+                "CHAINMAIL_CHESTPLATE"
+              ]
+            },
+            "visible": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^!?\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                }
+              ]
+            },
+            "enabled": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^!?\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                }
+              ]
+            },
+            "hover": {
+              "$ref": "#/$defs/motion"
+            },
+            "press": {
+              "$ref": "#/$defs/motion"
+            },
+            "loop": {
+              "type": "boolean"
+            },
+            "blockInput": {
+              "type": "boolean"
+            },
+            "onReset": {
+              "type": "string",
+              "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 160,
+              "default": 64
+            },
+            "minZoom": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1,
+              "default": 0.28
+            },
+            "maxZoom": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 4,
+              "default": 2.4
+            },
+            "focusOn": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "focusAnchor": {
+              "$ref": "#/$defs/point"
+            },
+            "items": {
+              "type": "string",
+              "pattern": "^(\\$\\{[a-zA-Z0-9_.-]+\\}|[a-zA-Z_][a-zA-Z0-9_.-]{0,63})$"
+            },
+            "template": {
+              "$ref": "#/$defs/node"
+            },
+            "match": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/id"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^\\$\\{[a-z][a-z0-9_-]{0,47}\\}$"
+              }
+            },
+            "filter": {
+              "$ref": "#/$defs/id"
+            },
+            "sort": {
+              "$ref": "#/$defs/id"
+            },
+            "descending": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^!?\\$\\{field\\.[a-z][a-z0-9_-]{0,47}\\}$"
+                }
+              ]
+            },
+            "rows": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "rowHeight": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 270,
+              "default": 20
+            },
+            "itemWidth": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 480,
+              "default": 20
+            },
+            "smoothTicks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12,
+              "default": 0
+            },
+            "snapToItems": {
+              "type": "boolean",
+              "default": false
+            },
+            "onInput": {
+              "type": "string",
+              "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+            },
+            "debounceTicks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 40,
+              "default": 3
+            },
+            "onEnd": {
+              "type": "string",
+              "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+            },
+            "scrollbar": {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12,
+                  "default": 1
+                },
+                "thumb": {
+                  "$ref": "#/$defs/color",
+                  "default": "@accent"
+                },
+                "track": {
+                  "$ref": "#/$defs/color"
+                },
+                "autoHideTicks": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 200,
+                  "default": 0
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "fitContent": {
+              "type": "boolean"
+            },
+            "resetOn": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "states": {
+              "type": "object",
+              "properties": {
+                "normal": {
+                  "$ref": "#/$defs/color"
+                },
+                "hover": {
+                  "$ref": "#/$defs/color"
+                },
+                "pressed": {
+                  "$ref": "#/$defs/color"
+                },
+                "selected": {
+                  "$ref": "#/$defs/color"
+                },
+                "disabled": {
+                  "$ref": "#/$defs/color"
+                },
+                "focus": {
+                  "$ref": "#/$defs/color"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "meter": {
+              "type": "string",
+              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+            },
+            "x": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/offset"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "y": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/offset"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "z": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/offset"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "min": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/value"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "max": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/value"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/value"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^@[a-zA-Z0-9_.-]+$"
+                }
+              ]
+            },
+            "type": {
+              "enum": [
+                "stack",
+                "panel",
+                "flex",
+                "grid",
+                "canvas",
+                "scroll",
+                "text",
+                "button",
+                "input",
+                "checkbox",
+                "slider",
+                "image",
+                "nine",
+                "icon",
+                "item",
+                "player",
+                "tooltip"
+              ]
+            },
+            "use": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "id",
+            "use"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

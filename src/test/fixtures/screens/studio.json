@@ -1,0 +1,1552 @@
+{
+  "format": "lensui/v1",
+  "initial": "camp",
+  "scale": 1.06,
+  "theme": {
+    "ink": "#222326",
+    "panel": "#4c4d54",
+    "row": "#323337",
+    "muted": "#c7c8cd",
+    "gold": "#ffca61",
+    "tile": "#333438"
+  },
+  "components": {
+    "primary": {
+      "type": "button",
+      "x": 278,
+      "y": 195,
+      "w": 116,
+      "h": 23,
+      "background": "@gold",
+      "bold": true
+    }
+  },
+  "transition": [
+    {
+      "tick": 0,
+      "y": 4
+    },
+    {
+      "tick": 6,
+      "y": 0,
+      "easing": "out"
+    }
+  ],
+  "pages": {
+    "camp": {
+      "id": "camp-root",
+      "type": "stack",
+      "w": 394,
+      "h": 218,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "children": [
+        {
+          "id": "c-titlebar",
+          "type": "nine",
+          "x": 0,
+          "y": 0,
+          "w": 394,
+          "h": 26,
+          "src": "title"
+        },
+        {
+          "id": "c-title",
+          "type": "text",
+          "x": 9,
+          "y": 1,
+          "w": 77,
+          "h": 22,
+          "text": "远行手册",
+          "color": "@ink",
+          "size": 1.36,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "c-sub",
+          "type": "text",
+          "x": 87,
+          "y": 1,
+          "w": 241,
+          "h": 22,
+          "text": "选择路线并准备随身补给",
+          "color": "#505156",
+          "size": 0.88,
+          "align": "left"
+        },
+        {
+          "id": "exit",
+          "type": "button",
+          "x": 367,
+          "y": 2,
+          "w": 23,
+          "h": 20,
+          "text": "×",
+          "action": "close",
+          "color": "@ink",
+          "size": 1.35,
+          "bold": true,
+          "surface": "flat",
+          "background": "#d0d1d4",
+          "states": {
+            "hover": "#eeeeef",
+            "pressed": "#adadb1"
+          }
+        },
+        {
+          "id": "c-portrait",
+          "type": "panel",
+          "x": 0,
+          "y": 31,
+          "w": 134,
+          "h": 187,
+          "background": "@panel"
+        },
+        {
+          "id": "c-actor",
+          "type": "player",
+          "x": 18,
+          "y": 32,
+          "w": 98,
+          "h": 139,
+          "chest": "GOLDEN_CHESTPLATE"
+        },
+        {
+          "id": "c-band",
+          "type": "panel",
+          "x": 5,
+          "y": 166,
+          "w": 124,
+          "h": 21,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "c-badge",
+          "type": "icon",
+          "x": 9,
+          "y": 169,
+          "w": 15,
+          "h": 15,
+          "src": "satchel"
+        },
+        {
+          "id": "c-user",
+          "type": "text",
+          "x": 27,
+          "y": 166,
+          "w": 99,
+          "h": 21,
+          "text": "${player}",
+          "color": "#ffffff",
+          "size": 1,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "c-note",
+          "type": "text",
+          "x": 7,
+          "y": 189,
+          "w": 120,
+          "h": 22,
+          "text": "探险队长  /  出发准备",
+          "color": "@muted",
+          "size": 0.82,
+          "align": "left"
+        },
+        {
+          "id": "list-pane",
+          "type": "panel",
+          "x": 139,
+          "y": 31,
+          "w": 134,
+          "h": 159,
+          "background": "@panel"
+        },
+        {
+          "id": "routes-label-icon",
+          "type": "icon",
+          "x": 145,
+          "y": 36,
+          "w": 14,
+          "h": 14,
+          "src": "compass"
+        },
+        {
+          "id": "routes-label",
+          "type": "text",
+          "x": 161,
+          "y": 33,
+          "w": 107,
+          "h": 20,
+          "text": "探险路线",
+          "color": "#ffffff",
+          "size": 1.02,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "route-count",
+          "type": "text",
+          "x": 236,
+          "y": 33,
+          "w": 29,
+          "h": 20,
+          "text": "07",
+          "color": "@muted",
+          "size": 0.85,
+          "align": "right"
+        },
+        {
+          "id": "routes",
+          "type": "scroll",
+          "x": 145,
+          "y": 56,
+          "w": 122,
+          "h": 128,
+          "direction": "column",
+          "gap": 3,
+          "children": [
+            {
+              "id": "pine",
+              "type": "panel",
+              "h": 23,
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:pine",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "pine-icon",
+                  "type": "item",
+                  "x": 5,
+                  "y": 2,
+                  "w": 18,
+                  "h": 18,
+                  "src": "SPRUCE_LOG"
+                },
+                {
+                  "id": "pine-name",
+                  "type": "text",
+                  "x": 25,
+                  "y": 0,
+                  "w": 57,
+                  "h": 23,
+                  "text": "松林小径",
+                  "color": "#ffffff",
+                  "size": 0.92,
+                  "align": "left"
+                },
+                {
+                  "id": "pine-level",
+                  "type": "text",
+                  "x": 82,
+                  "y": 0,
+                  "w": 34,
+                  "h": 23,
+                  "text": "轻松",
+                  "color": "@muted",
+                  "size": 0.79,
+                  "align": "right"
+                }
+              ]
+            },
+            {
+              "id": "shore",
+              "type": "panel",
+              "h": 23,
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:shore",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "shore-icon",
+                  "type": "item",
+                  "x": 5,
+                  "y": 2,
+                  "w": 18,
+                  "h": 18,
+                  "src": "NAUTILUS_SHELL"
+                },
+                {
+                  "id": "shore-name",
+                  "type": "text",
+                  "x": 25,
+                  "y": 0,
+                  "w": 57,
+                  "h": 23,
+                  "text": "月影海岸",
+                  "color": "#ffffff",
+                  "size": 0.92,
+                  "align": "left"
+                },
+                {
+                  "id": "shore-level",
+                  "type": "text",
+                  "x": 82,
+                  "y": 0,
+                  "w": 34,
+                  "h": 23,
+                  "text": "轻松",
+                  "color": "@muted",
+                  "size": 0.79,
+                  "align": "right"
+                }
+              ]
+            },
+            {
+              "id": "canyon",
+              "type": "panel",
+              "h": 23,
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:canyon",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "canyon-icon",
+                  "type": "item",
+                  "x": 5,
+                  "y": 2,
+                  "w": 18,
+                  "h": 18,
+                  "src": "RED_SANDSTONE"
+                },
+                {
+                  "id": "canyon-name",
+                  "type": "text",
+                  "x": 25,
+                  "y": 0,
+                  "w": 57,
+                  "h": 23,
+                  "text": "赤岩峡谷",
+                  "color": "#ffffff",
+                  "size": 0.92,
+                  "align": "left"
+                },
+                {
+                  "id": "canyon-level",
+                  "type": "text",
+                  "x": 82,
+                  "y": 0,
+                  "w": 34,
+                  "h": 23,
+                  "text": "进阶",
+                  "color": "@muted",
+                  "size": 0.79,
+                  "align": "right"
+                }
+              ]
+            },
+            {
+              "id": "peak",
+              "type": "panel",
+              "h": 23,
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:peak",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "peak-icon",
+                  "type": "item",
+                  "x": 5,
+                  "y": 2,
+                  "w": 18,
+                  "h": 18,
+                  "src": "SNOWBALL"
+                },
+                {
+                  "id": "peak-name",
+                  "type": "text",
+                  "x": 25,
+                  "y": 0,
+                  "w": 57,
+                  "h": 23,
+                  "text": "雪线山巅",
+                  "color": "#ffffff",
+                  "size": 0.92,
+                  "align": "left"
+                },
+                {
+                  "id": "peak-level",
+                  "type": "text",
+                  "x": 82,
+                  "y": 0,
+                  "w": 34,
+                  "h": 23,
+                  "text": "困难",
+                  "color": "@muted",
+                  "size": 0.79,
+                  "align": "right"
+                }
+              ]
+            },
+            {
+              "id": "ruins",
+              "type": "panel",
+              "h": 23,
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:ruins",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "ruins-icon",
+                  "type": "item",
+                  "x": 5,
+                  "y": 2,
+                  "w": 18,
+                  "h": 18,
+                  "src": "CHISELED_STONE_BRICKS"
+                },
+                {
+                  "id": "ruins-name",
+                  "type": "text",
+                  "x": 25,
+                  "y": 0,
+                  "w": 57,
+                  "h": 23,
+                  "text": "沉没遗迹",
+                  "color": "#ffffff",
+                  "size": 0.92,
+                  "align": "left"
+                },
+                {
+                  "id": "ruins-level",
+                  "type": "text",
+                  "x": 82,
+                  "y": 0,
+                  "w": 34,
+                  "h": 23,
+                  "text": "困难",
+                  "color": "@muted",
+                  "size": 0.79,
+                  "align": "right"
+                }
+              ]
+            },
+            {
+              "id": "cave",
+              "type": "panel",
+              "h": 23,
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:cave",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "cave-icon",
+                  "type": "item",
+                  "x": 5,
+                  "y": 2,
+                  "w": 18,
+                  "h": 18,
+                  "src": "AMETHYST_SHARD"
+                },
+                {
+                  "id": "cave-name",
+                  "type": "text",
+                  "x": 25,
+                  "y": 0,
+                  "w": 57,
+                  "h": 23,
+                  "text": "深暗洞穴",
+                  "color": "#ffffff",
+                  "size": 0.92,
+                  "align": "left"
+                },
+                {
+                  "id": "cave-level",
+                  "type": "text",
+                  "x": 82,
+                  "y": 0,
+                  "w": 34,
+                  "h": 23,
+                  "text": "极难",
+                  "color": "@muted",
+                  "size": 0.79,
+                  "align": "right"
+                }
+              ]
+            },
+            {
+              "id": "ender",
+              "type": "panel",
+              "h": 23,
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:ender",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "ender-icon",
+                  "type": "item",
+                  "x": 5,
+                  "y": 2,
+                  "w": 18,
+                  "h": 18,
+                  "src": "CHORUS_FRUIT"
+                },
+                {
+                  "id": "ender-name",
+                  "type": "text",
+                  "x": 25,
+                  "y": 0,
+                  "w": 57,
+                  "h": 23,
+                  "text": "虚空群岛",
+                  "color": "#ffffff",
+                  "size": 0.92,
+                  "align": "left"
+                },
+                {
+                  "id": "ender-level",
+                  "type": "text",
+                  "x": 82,
+                  "y": 0,
+                  "w": 34,
+                  "h": 23,
+                  "text": "极难",
+                  "color": "@muted",
+                  "size": 0.79,
+                  "align": "right"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "settings",
+          "type": "panel",
+          "x": 278,
+          "y": 31,
+          "w": 116,
+          "h": 159,
+          "background": "@panel"
+        },
+        {
+          "id": "setting-label",
+          "type": "text",
+          "x": 284,
+          "y": 33,
+          "w": 103,
+          "h": 20,
+          "text": "队伍设置",
+          "color": "#ffffff",
+          "size": 1.02,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "team",
+          "type": "input",
+          "x": 284,
+          "y": 56,
+          "w": 104,
+          "h": 23,
+          "placeholder": "输入队伍名称",
+          "align": "left",
+          "tooltip": "点击边缘应用输入，Esc 取消"
+        },
+        {
+          "id": "compass",
+          "type": "checkbox",
+          "x": 284,
+          "y": 84,
+          "w": 104,
+          "h": 20,
+          "text": "携带指南针",
+          "align": "left",
+          "size": 0.9,
+          "surface": "flat",
+          "background": "@panel",
+          "color": "#ffffff",
+          "states": {
+            "hover": "#595a60",
+            "pressed": "#38393d"
+          }
+        },
+        {
+          "id": "rule",
+          "type": "panel",
+          "x": 284,
+          "y": 110,
+          "w": 104,
+          "h": 1,
+          "background": "#2b2b30",
+          "surface": "flat"
+        },
+        {
+          "id": "amount",
+          "type": "text",
+          "x": 284,
+          "y": 114,
+          "w": 46,
+          "h": 18,
+          "text": "补给",
+          "color": "#ffffff",
+          "size": 0.89,
+          "align": "left"
+        },
+        {
+          "id": "amount-value",
+          "type": "text",
+          "x": 327,
+          "y": 114,
+          "w": 61,
+          "h": 18,
+          "text": "${field.supplies} / 64",
+          "color": "@gold",
+          "size": 0.89,
+          "align": "right"
+        },
+        {
+          "id": "supplies",
+          "type": "slider",
+          "x": 285,
+          "y": 133,
+          "w": 102,
+          "h": 18,
+          "min": 0,
+          "max": 64,
+          "step": 4,
+          "value": 24,
+          "color": "@gold"
+        },
+        {
+          "id": "supplies-tip",
+          "type": "tooltip",
+          "target": "supplies",
+          "text": "点击定位或滚轮微调"
+        },
+        {
+          "id": "choice-bg",
+          "type": "panel",
+          "x": 284,
+          "y": 160,
+          "w": 104,
+          "h": 23,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "no-route",
+          "type": "text",
+          "x": 284,
+          "y": 160,
+          "w": 104,
+          "h": 23,
+          "text": "尚未选择路线",
+          "color": "@muted",
+          "size": 0.88,
+          "align": "center",
+          "visible": "!${selected}"
+        },
+        {
+          "id": "prev-route",
+          "type": "button",
+          "x": 139,
+          "y": 195,
+          "w": 65,
+          "h": 23,
+          "text": "上一组",
+          "action": "prev:routes",
+          "bold": true
+        },
+        {
+          "id": "next-route",
+          "type": "button",
+          "x": 208,
+          "y": 195,
+          "w": 65,
+          "h": 23,
+          "text": "下一组",
+          "action": "next:routes",
+          "bold": true
+        },
+        {
+          "id": "next",
+          "use": "primary",
+          "text": "查看行囊  >",
+          "action": "page:kit",
+          "x": 139,
+          "y": 97,
+          "anchor": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "keyframes": [
+            {
+              "tick": 0,
+              "scale": 0.95
+            },
+            {
+              "tick": 9,
+              "scale": 1,
+              "easing": "out"
+            }
+          ]
+        },
+        {
+          "id": "current-pine",
+          "type": "text",
+          "x": 284,
+          "y": 160,
+          "w": 104,
+          "h": 23,
+          "text": "松林小径",
+          "color": "@gold",
+          "size": 0.95,
+          "align": "center",
+          "visible": "${active.pine}"
+        },
+        {
+          "id": "current-shore",
+          "type": "text",
+          "x": 284,
+          "y": 160,
+          "w": 104,
+          "h": 23,
+          "text": "月影海岸",
+          "color": "@gold",
+          "size": 0.95,
+          "align": "center",
+          "visible": "${active.shore}"
+        },
+        {
+          "id": "current-canyon",
+          "type": "text",
+          "x": 284,
+          "y": 160,
+          "w": 104,
+          "h": 23,
+          "text": "赤岩峡谷",
+          "color": "@gold",
+          "size": 0.95,
+          "align": "center",
+          "visible": "${active.canyon}"
+        },
+        {
+          "id": "current-peak",
+          "type": "text",
+          "x": 284,
+          "y": 160,
+          "w": 104,
+          "h": 23,
+          "text": "雪线山巅",
+          "color": "@gold",
+          "size": 0.95,
+          "align": "center",
+          "visible": "${active.peak}"
+        },
+        {
+          "id": "current-ruins",
+          "type": "text",
+          "x": 284,
+          "y": 160,
+          "w": 104,
+          "h": 23,
+          "text": "沉没遗迹",
+          "color": "@gold",
+          "size": 0.95,
+          "align": "center",
+          "visible": "${active.ruins}"
+        },
+        {
+          "id": "current-cave",
+          "type": "text",
+          "x": 284,
+          "y": 160,
+          "w": 104,
+          "h": 23,
+          "text": "深暗洞穴",
+          "color": "@gold",
+          "size": 0.95,
+          "align": "center",
+          "visible": "${active.cave}"
+        },
+        {
+          "id": "current-ender",
+          "type": "text",
+          "x": 284,
+          "y": 160,
+          "w": 104,
+          "h": 23,
+          "text": "虚空群岛",
+          "color": "@gold",
+          "size": 0.95,
+          "align": "center",
+          "visible": "${active.ender}"
+        }
+      ]
+    },
+    "kit": {
+      "id": "kit-root",
+      "type": "stack",
+      "w": 394,
+      "h": 218,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "children": [
+        {
+          "id": "k-titlebar",
+          "type": "nine",
+          "x": 0,
+          "y": 0,
+          "w": 394,
+          "h": 26,
+          "src": "title"
+        },
+        {
+          "id": "k-title",
+          "type": "text",
+          "x": 9,
+          "y": 1,
+          "w": 77,
+          "h": 22,
+          "text": "随身行囊",
+          "color": "@ink",
+          "size": 1.36,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "k-sub",
+          "type": "text",
+          "x": 87,
+          "y": 1,
+          "w": 241,
+          "h": 22,
+          "text": "选择一件随身工具，核对出发清单",
+          "color": "#505156",
+          "size": 0.88,
+          "align": "left"
+        },
+        {
+          "id": "kit-exit",
+          "type": "button",
+          "x": 367,
+          "y": 2,
+          "w": 23,
+          "h": 20,
+          "text": "×",
+          "action": "close",
+          "color": "@ink",
+          "size": 1.35,
+          "bold": true,
+          "surface": "flat",
+          "background": "#d0d1d4",
+          "states": {
+            "hover": "#eeeeef",
+            "pressed": "#adadb1"
+          }
+        },
+        {
+          "id": "k-portrait",
+          "type": "panel",
+          "x": 0,
+          "y": 31,
+          "w": 134,
+          "h": 187,
+          "background": "@panel"
+        },
+        {
+          "id": "k-actor",
+          "type": "player",
+          "x": 18,
+          "y": 32,
+          "w": 98,
+          "h": 139,
+          "chest": "GOLDEN_CHESTPLATE"
+        },
+        {
+          "id": "k-band",
+          "type": "panel",
+          "x": 5,
+          "y": 166,
+          "w": 124,
+          "h": 21,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "k-badge",
+          "type": "icon",
+          "x": 9,
+          "y": 169,
+          "w": 15,
+          "h": 15,
+          "src": "satchel"
+        },
+        {
+          "id": "k-user",
+          "type": "text",
+          "x": 27,
+          "y": 166,
+          "w": 99,
+          "h": 21,
+          "text": "${player}",
+          "color": "#ffffff",
+          "size": 1,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "k-note",
+          "type": "text",
+          "x": 7,
+          "y": 189,
+          "w": 120,
+          "h": 22,
+          "text": "探险队长  /  行囊检查",
+          "color": "@muted",
+          "size": 0.82,
+          "align": "left"
+        },
+        {
+          "id": "tool-pane",
+          "type": "panel",
+          "x": 139,
+          "y": 31,
+          "w": 134,
+          "h": 159,
+          "background": "@panel"
+        },
+        {
+          "id": "kit-heading-icon",
+          "type": "icon",
+          "x": 145,
+          "y": 36,
+          "w": 14,
+          "h": 14,
+          "src": "satchel"
+        },
+        {
+          "id": "kit-heading",
+          "type": "text",
+          "x": 161,
+          "y": 33,
+          "w": 107,
+          "h": 20,
+          "text": "随身工具",
+          "color": "#ffffff",
+          "size": 1.02,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "tools",
+          "type": "grid",
+          "x": 145,
+          "y": 55,
+          "w": 122,
+          "h": 129,
+          "columns": 1,
+          "gap": 3,
+          "children": [
+            {
+              "id": "mapless",
+              "type": "panel",
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:mapless",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "mapless-item",
+                  "type": "item",
+                  "x": 6,
+                  "y": 3,
+                  "w": 25,
+                  "h": 25,
+                  "src": "COMPASS"
+                },
+                {
+                  "id": "mapless-title",
+                  "type": "text",
+                  "x": 34,
+                  "y": 1,
+                  "w": 81,
+                  "h": 15,
+                  "text": "指南针",
+                  "color": "#ffffff",
+                  "size": 0.95,
+                  "align": "left",
+                  "bold": true
+                },
+                {
+                  "id": "mapless-hint",
+                  "type": "text",
+                  "x": 34,
+                  "y": 15,
+                  "w": 82,
+                  "h": 14,
+                  "text": "指引出生点方向",
+                  "color": "@muted",
+                  "size": 0.74,
+                  "align": "left"
+                }
+              ]
+            },
+            {
+              "id": "clock",
+              "type": "panel",
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:clock",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "clock-item",
+                  "type": "item",
+                  "x": 6,
+                  "y": 3,
+                  "w": 25,
+                  "h": 25,
+                  "src": "CLOCK"
+                },
+                {
+                  "id": "clock-title",
+                  "type": "text",
+                  "x": 34,
+                  "y": 1,
+                  "w": 81,
+                  "h": 15,
+                  "text": "时钟",
+                  "color": "#ffffff",
+                  "size": 0.95,
+                  "align": "left",
+                  "bold": true
+                },
+                {
+                  "id": "clock-hint",
+                  "type": "text",
+                  "x": 34,
+                  "y": 15,
+                  "w": 82,
+                  "h": 14,
+                  "text": "查看昼夜变化",
+                  "color": "@muted",
+                  "size": 0.74,
+                  "align": "left"
+                }
+              ]
+            },
+            {
+              "id": "light",
+              "type": "panel",
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:light",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "light-item",
+                  "type": "item",
+                  "x": 6,
+                  "y": 3,
+                  "w": 25,
+                  "h": 25,
+                  "src": "LANTERN"
+                },
+                {
+                  "id": "light-title",
+                  "type": "text",
+                  "x": 34,
+                  "y": 1,
+                  "w": 81,
+                  "h": 15,
+                  "text": "提灯",
+                  "color": "#ffffff",
+                  "size": 0.95,
+                  "align": "left",
+                  "bold": true
+                },
+                {
+                  "id": "light-hint",
+                  "type": "text",
+                  "x": 34,
+                  "y": 15,
+                  "w": 82,
+                  "h": 14,
+                  "text": "照亮营地",
+                  "color": "@muted",
+                  "size": 0.74,
+                  "align": "left"
+                }
+              ]
+            },
+            {
+              "id": "lens",
+              "type": "panel",
+              "background": "@tile",
+              "surface": "flat",
+              "states": {
+                "hover": "#5b5c62",
+                "selected": "#614b2b"
+              },
+              "action": "emit:lens",
+              "selectOnEmit": true,
+              "children": [
+                {
+                  "id": "lens-item",
+                  "type": "item",
+                  "x": 6,
+                  "y": 3,
+                  "w": 25,
+                  "h": 25,
+                  "src": "SPYGLASS"
+                },
+                {
+                  "id": "lens-title",
+                  "type": "text",
+                  "x": 34,
+                  "y": 1,
+                  "w": 81,
+                  "h": 15,
+                  "text": "望远镜",
+                  "color": "#ffffff",
+                  "size": 0.95,
+                  "align": "left",
+                  "bold": true
+                },
+                {
+                  "id": "lens-hint",
+                  "type": "text",
+                  "x": 34,
+                  "y": 15,
+                  "w": 82,
+                  "h": 14,
+                  "text": "观察远处的地形",
+                  "color": "@muted",
+                  "size": 0.74,
+                  "align": "left"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "checklist",
+          "type": "panel",
+          "x": 278,
+          "y": 31,
+          "w": 116,
+          "h": 159,
+          "background": "@panel"
+        },
+        {
+          "id": "kit-title",
+          "type": "text",
+          "x": 284,
+          "y": 33,
+          "w": 104,
+          "h": 20,
+          "text": "出发清单",
+          "color": "#ffffff",
+          "size": 1.02,
+          "align": "left",
+          "bold": true
+        },
+        {
+          "id": "dest-bg",
+          "type": "panel",
+          "x": 284,
+          "y": 56,
+          "w": 104,
+          "h": 22,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "destination",
+          "type": "text",
+          "x": 287,
+          "y": 56,
+          "w": 31,
+          "h": 22,
+          "text": "路线",
+          "color": "@muted",
+          "size": 0.84,
+          "align": "left"
+        },
+        {
+          "id": "no-dest",
+          "type": "text",
+          "x": 317,
+          "y": 56,
+          "w": 67,
+          "h": 22,
+          "text": "未选择",
+          "color": "@muted",
+          "size": 0.85,
+          "align": "right",
+          "visible": "!${choice.camp}"
+        },
+        {
+          "id": "supply-bg",
+          "type": "panel",
+          "x": 284,
+          "y": 81,
+          "w": 104,
+          "h": 22,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "sup-label",
+          "type": "text",
+          "x": 287,
+          "y": 81,
+          "w": 31,
+          "h": 22,
+          "text": "补给",
+          "color": "@muted",
+          "size": 0.84,
+          "align": "left"
+        },
+        {
+          "id": "count",
+          "type": "text",
+          "x": 317,
+          "y": 81,
+          "w": 67,
+          "h": 22,
+          "text": "${field.supplies} 份",
+          "color": "#ffffff",
+          "size": 0.9,
+          "align": "right"
+        },
+        {
+          "id": "check-bg",
+          "type": "panel",
+          "x": 284,
+          "y": 106,
+          "w": 104,
+          "h": 22,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "kit-nav",
+          "type": "text",
+          "x": 287,
+          "y": 106,
+          "w": 35,
+          "h": 22,
+          "text": "指南针",
+          "color": "@muted",
+          "size": 0.84,
+          "align": "left"
+        },
+        {
+          "id": "kit-yes",
+          "type": "text",
+          "x": 326,
+          "y": 106,
+          "w": 58,
+          "h": 22,
+          "text": "携带",
+          "color": "#ffffff",
+          "size": 0.85,
+          "align": "right",
+          "visible": "${field.compass}"
+        },
+        {
+          "id": "kit-no",
+          "type": "text",
+          "x": 326,
+          "y": 106,
+          "w": 58,
+          "h": 22,
+          "text": "不携带",
+          "color": "@muted",
+          "size": 0.85,
+          "align": "right",
+          "visible": "!${field.compass}"
+        },
+        {
+          "id": "team-bg",
+          "type": "panel",
+          "x": 284,
+          "y": 131,
+          "w": 104,
+          "h": 22,
+          "background": "@row",
+          "surface": "flat"
+        },
+        {
+          "id": "kit-team",
+          "type": "text",
+          "x": 287,
+          "y": 131,
+          "w": 31,
+          "h": 22,
+          "text": "队伍",
+          "color": "@muted",
+          "size": 0.84,
+          "align": "left"
+        },
+        {
+          "id": "solo",
+          "type": "text",
+          "x": 317,
+          "y": 131,
+          "w": 67,
+          "h": 22,
+          "text": "个人",
+          "color": "#ffffff",
+          "size": 0.85,
+          "align": "right",
+          "visible": "!${field.team}"
+        },
+        {
+          "id": "kit-user",
+          "type": "text",
+          "x": 317,
+          "y": 131,
+          "w": 67,
+          "h": 22,
+          "text": "${field.team}",
+          "color": "#ffffff",
+          "size": 0.85,
+          "align": "right",
+          "visible": "${field.team}"
+        },
+        {
+          "id": "kit-empty",
+          "type": "text",
+          "x": 284,
+          "y": 157,
+          "w": 104,
+          "h": 24,
+          "text": "请选择随身工具",
+          "color": "@muted",
+          "size": 0.9,
+          "align": "center",
+          "visible": "!${selected}"
+        },
+        {
+          "id": "back",
+          "type": "button",
+          "x": 139,
+          "y": 195,
+          "w": 134,
+          "h": 23,
+          "text": "<  返回准备",
+          "action": "page:camp",
+          "bold": true
+        },
+        {
+          "id": "done",
+          "use": "primary",
+          "text": "完成",
+          "action": "close"
+        },
+        {
+          "id": "dest-pine",
+          "type": "text",
+          "x": 317,
+          "y": 56,
+          "w": 67,
+          "h": 22,
+          "text": "松林小径",
+          "color": "#ffffff",
+          "size": 0.85,
+          "align": "right",
+          "visible": "${choice.camp.pine}"
+        },
+        {
+          "id": "dest-shore",
+          "type": "text",
+          "x": 317,
+          "y": 56,
+          "w": 67,
+          "h": 22,
+          "text": "月影海岸",
+          "color": "#ffffff",
+          "size": 0.85,
+          "align": "right",
+          "visible": "${choice.camp.shore}"
+        },
+        {
+          "id": "dest-canyon",
+          "type": "text",
+          "x": 317,
+          "y": 56,
+          "w": 67,
+          "h": 22,
+          "text": "赤岩峡谷",
+          "color": "#ffffff",
+          "size": 0.85,
+          "align": "right",
+          "visible": "${choice.camp.canyon}"
+        },
+        {
+          "id": "dest-peak",
+          "type": "text",
+          "x": 317,
+          "y": 56,
+          "w": 67,
+          "h": 22,
+          "text": "雪线山巅",
+          "color": "#ffffff",
+          "size": 0.85,
+          "align": "right",
+          "visible": "${choice.camp.peak}"
+        },
+        {
+          "id": "dest-ruins",
+          "type": "text",
+          "x": 317,
+          "y": 56,
+          "w": 67,
+          "h": 22,
+          "text": "沉没遗迹",
+          "color": "#ffffff",
+          "size": 0.85,
+          "align": "right",
+          "visible": "${choice.camp.ruins}"
+        },
+        {
+          "id": "dest-cave",
+          "type": "text",
+          "x": 317,
+          "y": 56,
+          "w": 67,
+          "h": 22,
+          "text": "深暗洞穴",
+          "color": "#ffffff",
+          "size": 0.85,
+          "align": "right",
+          "visible": "${choice.camp.cave}"
+        },
+        {
+          "id": "dest-ender",
+          "type": "text",
+          "x": 317,
+          "y": 56,
+          "w": 67,
+          "h": 22,
+          "text": "虚空群岛",
+          "color": "#ffffff",
+          "size": 0.85,
+          "align": "right",
+          "visible": "${choice.camp.ender}"
+        },
+        {
+          "id": "pick-mapless",
+          "type": "text",
+          "x": 284,
+          "y": 157,
+          "w": 104,
+          "h": 24,
+          "text": "已选  /  指南针",
+          "color": "@gold",
+          "size": 0.9,
+          "align": "center",
+          "visible": "${active.mapless}"
+        },
+        {
+          "id": "pick-clock",
+          "type": "text",
+          "x": 284,
+          "y": 157,
+          "w": 104,
+          "h": 24,
+          "text": "已选  /  时钟",
+          "color": "@gold",
+          "size": 0.9,
+          "align": "center",
+          "visible": "${active.clock}"
+        },
+        {
+          "id": "pick-light",
+          "type": "text",
+          "x": 284,
+          "y": 157,
+          "w": 104,
+          "h": 24,
+          "text": "已选  /  提灯",
+          "color": "@gold",
+          "size": 0.9,
+          "align": "center",
+          "visible": "${active.light}"
+        },
+        {
+          "id": "pick-lens",
+          "type": "text",
+          "x": 284,
+          "y": 157,
+          "w": 104,
+          "h": 24,
+          "text": "已选  /  望远镜",
+          "color": "@gold",
+          "size": 0.9,
+          "align": "center",
+          "visible": "${active.lens}"
+        }
+      ]
+    }
+  }
+}

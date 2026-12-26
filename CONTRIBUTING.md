@@ -1,0 +1,73 @@
+# 参与 LensUI
+
+[项目首页](README.md) · [架构](docs/architecture.md) · [实机检查](.agents/skills/lensui-design/references/acceptance.md)
+
+## 构建
+
+- **JDK 21**：运行仓库内的 Gradle Wrapper 和 Kotlin 编译工具链。
+- **Java 25 / Paper 26.2**：运行服务器。编译时使用本地已经初始化的 Paper 目录，不需要常驻的服务器进程。
+- 可选：用 `uv` 运行 Python 验证脚本。修改官方素材时才需要 Node.js、Playwright Core 和 Chromium。
+
+`PAPER_HOME` 必须包含 `versions/26.2/paper-26.2.jar` 和 `libraries/`。不要提交服务器本体、登录凭据或测试世界。构建不启动 Minecraft。
+
+```sh
+export PAPER_HOME=/path/to/paper-26.2
+./gradlew clean build
+```
+
+也可传入 `-PpaperHome=/path/to/paper-26.2`。Windows 使用 `gradlew.bat`。构建输出位于 `build/libs/`：
+
+| 文件 | 用途 |
+| --- | --- |
+| `LensUI-<version>.jar` | 放进 Paper 的 `plugins/`，已嵌入三份官方包 |
+| `augments.zip`、`profile.zip`、`skills.zip` | 单独安装、替换或恢复官方包 |
+| `lensui-design.zip` | 设计 Skill、Schema、校验脚本和官方包源码 |
+| `LensUI-26.2.zip` | 基础着色器构建产物；不替代服务器生成的完整资源包 |
+
+## 验证
+
+`build` 包含单元测试和 `verifyLensDistribution`。修改界面时还要检查实际包，包括可能被条件隐藏的状态。
+
+```sh
+./gradlew test verifyLensDistribution
+uv run src/test/python/skill-check.py
+uv run src/test/python/pack-skill-check.py
+uv run .agents/skills/lensui-design/scripts/check.py build/libs/skills.zip --pack --preview --strict
+```
+
+没有 Python 时可以直接运行 `./gradlew validateLensUiPack previewLensUiPack -PuiPack=official/skills -Pstrict=true`。跨包引用追加 `-PuiPackDependencies=/path/to/packs`。散装界面使用 `previewLensUi -Pscreen=/path/to/screen.json -Part=/path/to/art`。
+
+HTML 报告位于 `build/previews/`，只模拟静态布局。涉及输入、相机、实体和着色器时，注明实际验证的客户端版本、GUI 缩放、资源包分发方式以及未测试的情况。请勿在真实玩家数据上测试扣款、发货或删除。
+
+<details>
+<summary>可选：macOS 离屏着色器回归</summary>
+
+```sh
+mkdir -p build
+c++ -std=c++17 src/test/opengl/camera-transition.cpp -framework OpenGL -o build/camera-test
+c++ -std=c++17 src/test/opengl/cursor.cpp -framework OpenGL -o build/cursor-test
+build/camera-test
+build/cursor-test
+```
+
+</details>
+
+## 分支与提交
+
+从最新的 `main` 创建短期分支，如 `feat/canvas-zoom`、`fix/input-focus` 或 `docs/deployment`。不要把无关格式化、二进制更新和行为变更混进同一提交。公共分支不要强制推送。
+
+使用 Conventional Commits 风格：`type(scope): summary`。范围可省略，标题描述实际变化，中英文均可。破坏性变更用 `!` 标记，并在正文写出迁移步骤。
+
+```text
+feat(canvas): 支持点击缩放刻度
+fix(input): keep the caret aligned after a page change
+docs: 补充资源包部署步骤
+```
+
+类型：`feat`、`fix`、`docs`、`refactor`、`perf`、`test`、`build`、`ci`、`style`、`chore`、`revert`。可选范围示例：`api`、`core`、`runtime`、`pack`、`canvas`、`skill`。如需本地检查，先阅读 [commit-msg](.githooks/commit-msg)，确认没有其他 hooks 路径需要保留，再在本仓库运行：
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+提交前检查 `git diff --cached --check` 和作者邮箱。PR 请说明变更原因、复现方式、验证结果、兼容性和资源包更新要求；截图应隐藏聊天、真实账号和服务器地址。提交的资源必须具有明确的再分发许可，见[第三方声明](THIRD_PARTY.md)。

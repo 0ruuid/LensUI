@@ -1,0 +1,17 @@
+name: LensUI
+main: com.hiusers.mc.lensui.boot.BukkitPlugin
+version: '${version}'
+api-version: '26.2'
+authors: [HiUsers]
+folia-supported: false
+softdepend: [PlaceholderAPI, Xerr]
+commands:
+  lensui:
+    description: Show LensUI help or manage screens and UI packages
+    aliases: [lens]
+    usage: /lensui [help|open <screen>|close|reload [pack]|packs|export <pack>|stats]
+permissions:
+  lensui.open:
+    default: true
+  lensui.reload:
+    default: op

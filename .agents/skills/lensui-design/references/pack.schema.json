@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LensUI pack-v1 manifest",
+  "description": "Root manifest.json after strict UTF-8 JSON decoding. Directory and ZIP names, dependency resolution, and asset references are checked by LensUI.",
+  "type": "object",
+  "required": ["format", "id", "version"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "lensui/pack-v1"},
+    "id": {"$ref": "#/$defs/id"},
+    "version": {"$ref": "#/$defs/version"},
+    "minLensUI": {
+      "type": "string",
+      "description": "Minimum LensUI major.minor.patch version.",
+      "pattern": "^(?:0|[1-9][0-9]{0,5})(?:[.](?:0|[1-9][0-9]{0,5})){2}(?![\\s\\S])"
+    },
+    "dependencies": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "anyOf": [
+          {"$ref": "#/$defs/version"},
+          {"const": "*"}
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,47}(?![\\s\\S])",
+      "not": {"enum": ["ui", "skin", "lensui", "minecraft", "xerr"]}
+    },
+    "version": {
+      "type": "string",
+      "description": "Exact, case-sensitive version string.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}(?![\\s\\S])"
+    }
+  }
+}
