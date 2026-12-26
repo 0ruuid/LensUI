@@ -1,0 +1,412 @@
+{
+  "format": "lensui/v1",
+  "initial": "main",
+  "requiresPack": true,
+  "sources": {
+    "auction": {
+      "type": "paged",
+      "pageSize": 16,
+      "prefetch": 4,
+      "cachePages": 3,
+      "debounce": 250,
+      "search": "query"
+    }
+  },
+  "data": {
+    "auction": [
+      {
+        "id": "g0",
+        "name": "DIAMOND",
+        "price": 10,
+        "stock": 45,
+        "icon": "DIAMOND",
+        "version": 1
+      },
+      {
+        "id": "g1",
+        "name": "IRON_INGOT",
+        "price": 11,
+        "stock": 46,
+        "icon": "IRON_INGOT",
+        "version": 1
+      },
+      {
+        "id": "g2",
+        "name": "GOLD_INGOT",
+        "price": 12,
+        "stock": 47,
+        "icon": "GOLD_INGOT",
+        "version": 1
+      },
+      {
+        "id": "g3",
+        "name": "REDSTONE",
+        "price": 13,
+        "stock": 48,
+        "icon": "REDSTONE",
+        "version": 1
+      },
+      {
+        "id": "g4",
+        "name": "AMETHYST_SHARD",
+        "price": 14,
+        "stock": 49,
+        "icon": "AMETHYST_SHARD",
+        "version": 1
+      },
+      {
+        "id": "g5",
+        "name": "EMERALD",
+        "price": 15,
+        "stock": 50,
+        "icon": "EMERALD",
+        "version": 1
+      }
+    ]
+  },
+  "pages": {
+    "main": {
+      "id": "root",
+      "type": "stack",
+      "x": 0,
+      "y": 0,
+      "w": 480,
+      "h": 270,
+      "children": [
+        {
+          "id": "base",
+          "type": "panel",
+          "x": 14,
+          "y": 12,
+          "w": 452,
+          "h": 246,
+          "background": "#151823",
+          "surface": "flat"
+        },
+        {
+          "id": "strip",
+          "type": "panel",
+          "x": 14,
+          "y": 12,
+          "w": 4,
+          "h": 246,
+          "background": "#ffb947",
+          "surface": "flat"
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "x": 28,
+          "y": 21,
+          "w": 144,
+          "h": 22,
+          "text": "交易所  /  MARKET",
+          "color": "#ffcc6c",
+          "bold": true,
+          "align": "left"
+        },
+        {
+          "id": "query",
+          "type": "input",
+          "x": 174,
+          "y": 20,
+          "w": 154,
+          "h": 24,
+          "placeholder": "搜索商品",
+          "background": "#35394a"
+        },
+        {
+          "id": "reverse",
+          "type": "checkbox",
+          "x": 337,
+          "y": 20,
+          "w": 80,
+          "h": 24,
+          "text": "降序",
+          "background": "#dddde6"
+        },
+        {
+          "id": "exit",
+          "type": "button",
+          "x": 427,
+          "y": 20,
+          "w": 26,
+          "h": 24,
+          "text": "×",
+          "action": "close",
+          "background": "#ffc866",
+          "color": "#292331"
+        },
+        {
+          "id": "table",
+          "type": "panel",
+          "x": 28,
+          "y": 55,
+          "w": 424,
+          "h": 20,
+          "background": "#2d3040",
+          "surface": "flat"
+        },
+        {
+          "id": "headname",
+          "type": "text",
+          "x": 64,
+          "y": 55,
+          "w": 125,
+          "h": 20,
+          "text": "商品",
+          "color": "#f7f4ec",
+          "align": "left"
+        },
+        {
+          "id": "headprice",
+          "type": "text",
+          "x": 198,
+          "y": 55,
+          "w": 68,
+          "h": 20,
+          "text": "单价",
+          "color": "#f7f4ec"
+        },
+        {
+          "id": "headstock",
+          "type": "text",
+          "x": 277,
+          "y": 55,
+          "w": 65,
+          "h": 20,
+          "text": "库存",
+          "color": "#f7f4ec"
+        },
+        {
+          "id": "headbuy",
+          "type": "text",
+          "x": 362,
+          "y": 55,
+          "w": 72,
+          "h": 20,
+          "text": "操作",
+          "color": "#f7f4ec"
+        },
+        {
+          "id": "list",
+          "type": "scroll",
+          "x": 28,
+          "y": 79,
+          "w": 424,
+          "h": 148,
+          "items": "auction",
+          "filter": "query",
+          "sort": "price",
+          "sortType": "decimal",
+          "searchFields": [
+            "name"
+          ],
+          "descending": "${field.reverse}",
+          "rowHeight": 28,
+          "gap": 2,
+          "template": {
+            "id": "card",
+            "type": "panel",
+            "x": 0,
+            "y": 0,
+            "w": 417,
+            "h": 28,
+            "background": "#222532",
+            "surface": "flat",
+            "children": [
+              {
+                "id": "icon",
+                "type": "item",
+                "x": 7,
+                "y": 3,
+                "w": 22,
+                "h": 22,
+                "src": "${item.icon}"
+              },
+              {
+                "id": "name",
+                "type": "text",
+                "x": 36,
+                "y": 0,
+                "w": 130,
+                "h": 28,
+                "text": "${item.name}",
+                "color": "#f7f4ec",
+                "align": "left"
+              },
+              {
+                "id": "price",
+                "type": "text",
+                "x": 170,
+                "y": 0,
+                "w": 68,
+                "h": 28,
+                "text": "${item.price}",
+                "color": "#ffca6e"
+              },
+              {
+                "id": "stock",
+                "type": "text",
+                "x": 249,
+                "y": 0,
+                "w": 65,
+                "h": 28,
+                "text": "${item.stock}",
+                "color": "#cbced8"
+              },
+              {
+                "id": "buy",
+                "type": "button",
+                "x": 335,
+                "y": 4,
+                "w": 72,
+                "h": 20,
+                "text": "购买",
+                "action": "emit:buy",
+                "background": "#ffc866",
+                "color": "#292331",
+                "actionContext": "${item.version}",
+                "enabled": "!${action.buy.rowBusy}"
+              }
+            ]
+          },
+          "scrollbar": {
+            "width": 3
+          }
+        },
+        {
+          "id": "skeleton",
+          "type": "panel",
+          "x": 28,
+          "y": 79,
+          "w": 418,
+          "h": 148,
+          "background": "#222532",
+          "surface": "flat",
+          "visible": "${load.auction.skeleton}",
+          "children": [
+            {
+              "id": "bone0",
+              "type": "panel",
+              "x": 10,
+              "y": 10,
+              "w": 290,
+              "h": 11,
+              "background": "#393d51",
+              "surface": "flat"
+            },
+            {
+              "id": "bone1",
+              "type": "panel",
+              "x": 10,
+              "y": 40,
+              "w": 266,
+              "h": 11,
+              "background": "#393d51",
+              "surface": "flat"
+            },
+            {
+              "id": "bone2",
+              "type": "panel",
+              "x": 10,
+              "y": 70,
+              "w": 242,
+              "h": 11,
+              "background": "#393d51",
+              "surface": "flat"
+            },
+            {
+              "id": "bone3",
+              "type": "panel",
+              "x": 10,
+              "y": 100,
+              "w": 218,
+              "h": 11,
+              "background": "#393d51",
+              "surface": "flat"
+            },
+            {
+              "id": "bone4",
+              "type": "panel",
+              "x": 10,
+              "y": 130,
+              "w": 194,
+              "h": 11,
+              "background": "#393d51",
+              "surface": "flat"
+            }
+          ]
+        },
+        {
+          "id": "empty",
+          "type": "text",
+          "x": 80,
+          "y": 115,
+          "w": 320,
+          "h": 42,
+          "text": "暂无匹配的商品",
+          "color": "#f7f4ec",
+          "visible": "${load.auction.empty}"
+        },
+        {
+          "id": "loaded",
+          "type": "text",
+          "x": 28,
+          "y": 231,
+          "w": 155,
+          "h": 20,
+          "text": "缓存 ${load.auction.loadedCount} / ${load.auction.totalCount}",
+          "color": "#b0b7cf",
+          "align": "left"
+        },
+        {
+          "id": "loading",
+          "type": "text",
+          "x": 193,
+          "y": 231,
+          "w": 147,
+          "h": 20,
+          "text": "加载更多…",
+          "color": "#f7f4ec",
+          "visible": "${load.auction.appending}"
+        },
+        {
+          "id": "no-more",
+          "type": "text",
+          "x": 193,
+          "y": 231,
+          "w": 147,
+          "h": 20,
+          "text": "已到末尾",
+          "color": "#f7f4ec",
+          "visible": "${load.auction.end}"
+        },
+        {
+          "id": "retry",
+          "type": "button",
+          "x": 344,
+          "y": 230,
+          "w": 102,
+          "h": 20,
+          "text": "加载失败 · 重试",
+          "action": "retry:auction",
+          "background": "#ffc866",
+          "color": "#292331",
+          "visible": "${load.auction.failed}"
+        },
+        {
+          "id": "busy",
+          "type": "text",
+          "x": 344,
+          "y": 230,
+          "w": 102,
+          "h": 20,
+          "text": "处理中…",
+          "color": "#ffcc6c",
+          "visible": "${action.buy.busy}"
+        }
+      ]
+    }
+  }
+}

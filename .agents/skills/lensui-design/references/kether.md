@@ -61,3 +61,7 @@ LensUI 使用 TabooLib 的 Kether 解释器，不加载其原生计分板模块�
 - 保持 Kether 语法：`command "..." as player` 在玩家所属区域执行，`command "..." as console` 在全局线程执行，后续动作回到该会话的实体 tick。控制台命令本身必须支持 Folia；不要将用户输入拼接进命令。禁止 `as op`。
 - `wait`、`delay`、`sleep` 按会话 tick 等待，切页或关闭时丢弃未执行的延迟动作。已执行的命令不回滚。同步条件和关闭钩子不使用等待或控制台命令。
 - 跨区域传送优先用 `lens-emit` 交给业务插件，在玩家所属线程检查权限、关闭旧会话，再用 `teleportAsync`；不要在区域线程同步等待。其他 Kether 动作、外部命令与占位符并不因此自动获得线程安全保证。
+
+### 0.21 事件钩子
+
+根 on 可声明 sourceLoading、sourceLoaded、sourceFailed、sourceCancelled、pageAppended、rowsChanged，脚本读取 &source。输入框支持 focus、blur、input；滚动列表支持 scrollStart、scrollEnd、reachStart、reachEnd；画布支持 dragStart、dragEnd；交互组件支持 hoverEnter、hoverLeave、doubleClick。它们是通知，不是可取消的业务授权。不要用 input 每次输入手动发查询，分页源自行防抖。

@@ -64,7 +64,7 @@ tasks.test {
     outputs.dirs(layout.buildDirectory.dir("verification/scene"), layout.buildDirectory.dir("verification/shaders"),
         layout.buildDirectory.dir("verification/client"))
     inputs.dir("pack")
-    inputs.file(".agents/skills/lensui-design/assets/patterns.json")
+    inputs.files(".agents/skills/lensui-design/assets/patterns.json", ".agents/skills/lensui-design/assets/auction.json")
 }
 tasks.withType<Zip>().configureEach {
     isPreserveFileTimestamps = false
@@ -246,7 +246,9 @@ val verifyLensDistribution by tasks.registering {
             val root = "lensui-design/"
             verifyLicense(zip, root + "LICENSE")
             for (file in listOf("SKILL.md", "agents/openai.yaml", "scripts/check.py", "scripts/schema.py",
-                "assets/patterns.json", "references/screen.schema.json",
+                "assets/patterns.json", "assets/auction.json", "references/screen.schema.json",
+                "references/api.md", "references/data-sources.md", "references/events.md", "references/lifecycle.md",
+                "references/incremental-updates.md", "references/performance.md", "references/pagination.md", "references/folia.md",
                 "references/pack.schema.json", "references/bindings.md", "references/ore.md", "references/styles.md",
                 "references/runtime.md", "references/kether.md", "references/packs.md", "references/acceptance.md")) {
                 checkNotNull(zip.getEntry(root + file)) { "Missing skill file: $file" }
