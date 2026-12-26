@@ -34,11 +34,13 @@ void main() {
     lensClip = LENS_NO_CLIP;
     if (stage) {
         vec3 view = lensClippedView(position, ProjMat, lensClip);
-        gl_Position = lensProject(view, ProjMat);
+        // Legacy servers send a private shield as the hold/release handle, even
+        // through ViaVersion. Reject first-person geometry, not avatar equipment.
+        gl_Position = view.z > -1.0 ? vec4(2,2,2,1) : lensProject(view, ProjMat);
     } else {
         gl_Position = ProjMat * (ModelViewMat * vec4(Position, 1.0));
     }
-    if(lensEditing() && ProjMat[3][3]!=0.0) gl_Position=vec4(2,2,2,1);
+    if(lensStage() && ProjMat[3][3]!=0.0) gl_Position=vec4(2,2,2,1);
     sphericalVertexDistance=fog_spherical_distance(position);
     cylindricalVertexDistance=fog_cylindrical_distance(position);
     texCoord0=UV0;
