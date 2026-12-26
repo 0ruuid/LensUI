@@ -108,3 +108,9 @@ require-resource-pack=false
 | 排查卡顿 | 用 `/lensui stats` 对比静止、滚动和切页时的布局、实体与发包数。优先核对可见层数和动态行 ID 稳定性 |
 
 F、Shift 的说明基于默认键位。受伤、传送、切换世界、死亡、打开其他容器、断线或插件停用都可能使会话结束。业务插件应在关闭回调中释放自己持有的资源。
+
+## 0.21 运行时升级
+
+- 只安装主插件和 PacketEvents，不要将 lensui-api 放入 plugins。业务插件应使用新 API 重新编译；具有 sources 声明的界面必须由业务插件在打开时提供同名分页加载器。
+- 传输统一通过 PacketEvents，移除实验性原生对照后端和 lensui.compareNative 开关。部署时依据实际生成的 ZIP 更新分发摘要。
+- /lensui stats 每秒左右更新一次会话快照。排查分页时对比 cached_rows、visible、requests、cancelled、discarded 和缓存预算；动画时检查 metadata_fields、skipped_fields 和 reused。详见[性能验收](../.agents/skills/lensui-design/references/performance.md)。

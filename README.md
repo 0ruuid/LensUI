@@ -6,11 +6,13 @@
 
 LensUI 在服务端运行界面，玩家无需安装 Mod。AI 只参与制作，不需要在游戏服务器上配置模型或 API 密钥。
 
-**0.20.0** · Minecraft Java **1.20.1–1.21.11、26.1.x、26.2、26.3、26.4** · Java **21 / 25** · [GPL-3.0-only](LICENSE)
+**0.21.0** · Minecraft Java **1.20.1–1.21.11、26.1.x、26.2、26.3、26.4** · Java **21 / 25** · [GPL-3.0-only](LICENSE)
 
 [用 AI 制作界面](docs/ai-skill.md) · [安装与配置](docs/deployment.md) · [界面包](official/README.md) · [插件 API](docs/api.md) · [组件规范](.agents/skills/lensui-design/references/components.md) · [构建与贡献](CONTRIBUTING.md)
 
 ![LensUI 技能树实机画面：以营火为中心的四条路线，左下为操作提示，右下为缩略图与缩放工具](docs/images/skill-tree.png)
+
+**业务插件开发者**：使用 [独立 API](docs/api.md#依赖) 接入事件、会话任务与增量数据。大型列表可使用 [按需分页](docs/api.md#按需分页)，由查询服务提供当前窗口，而不是把全表交给玩家会话。交易所是[测试样例](.agents/skills/lensui-design/assets/auction.json)，不随插件安装。
 
 ## 用 AI 制作第一个界面
 
@@ -34,9 +36,9 @@ $lensui-design 给我的生存服做一本新手手册。
 
 ## 安装插件并体验官方界面
 
-> **升级到 0.20.0**：Paper、Spigot、Folia 均需在服务端安装 [PacketEvents 2.15.1](https://github.com/retrooper/packetevents/releases/tag/v2.15.1) 的 Spigot 版。只装一份，玩家无需安装。1.20.1–1.21.1 服务端仍仅支持资源包模式。
+> **升级到 0.21.0**：Paper、Spigot、Folia 均需在服务端安装 [PacketEvents 2.15.1](https://github.com/retrooper/packetevents/releases/tag/v2.15.1) 的 Spigot 版。只装一份，玩家无需安装。1.20.1–1.21.1 服务端仍仅支持资源包模式。
 
-1. [从源码构建](CONTRIBUTING.md#构建)，把 `build/libs/LensUI-0.20.0.jar` 放入服务端的 `plugins/`。首次启动需允许 TabooLib 获取运行依赖。
+1. [从源码构建](CONTRIBUTING.md#构建)，把 `build/libs/LensUI-0.21.0.jar` 放入服务端的 `plugins/`。首次启动需允许 TabooLib 获取运行依赖。
 2. 启动服务器，等控制台显示 `LensUI ready`。插件会安装三个独立界面包，并生成统一资源包 `plugins/LensUI/LensUI.zip`。升级旧版本时需替换下载地址与 SHA-1。
 3. 按[资源包部署指南](docs/deployment.md)分发生成的 ZIP。三个官方界面都要求客户端成功应用资源包。已使用 Xerr 的服务器应分发联合包。
 4. 第一人称站稳，关闭其他容器，执行 `/lensui open skills:main`。按住右键平移（两端均为 1.21.2 及以上时也可用空格），滚轮缩放，左键查看节点。按默认键位 F 或 Shift 退出。

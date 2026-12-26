@@ -2,7 +2,7 @@
 
 [返回 README](../README.md) · [构建与验证](../CONTRIBUTING.md)
 
-LensUI 是一个 Gradle 项目，包含插件、离线工具与测试三个源集。游戏内与离线工具共享解析器、布局和资源编译器，避免维护第二套界面语义。
+根项目整合插件、离线工具与测试；独立的 `:api` 子项目提供 compileOnly 契约。游戏内与离线工具共享解析器、布局和资源编译器，避免维护第二套界面语义。
 
 ## 源码边界
 
@@ -10,7 +10,7 @@ LensUI 是一个 Gradle 项目，包含插件、离线工具与测试三个源�
 
 | 位置 | 责任 |
 | --- | --- |
-| `LensUI.kt`、`LensSession.kt`、`LensActionEvent.kt`、`LensOpenResult.kt` | 面向 Java / Kotlin 业务插件的公开契约 |
+| [api](../api/src/main/kotlin/com/hiusers/mc/lensui) | 面向 Java / Kotlin 业务插件的公开契约 |
 | `LensPlugin.kt` | 组装各模块、生命周期、会话准入、重载与资源释放 |
 | `command/` | 命令解析、权限、自动补全与 Bukkit 分发 |
 | `core/` | JSON 组件树、绑定、布局、命中测试、动画、画布与会话状态；不直接调用 Bukkit 或 NMS |
@@ -25,7 +25,7 @@ LensUI 是一个 Gradle 项目，包含插件、离线工具与测试三个源�
 
 ## 多版本边界
 
-以 26.2 为编译基线。直接装配 `minecraft-kether`，不引入 Kether 预设附带的计分板 NMS 模块；在 LensUI 的解析入口拒绝 `scoreboard`，不修改共享的动作注册表。`PaperBridge` 绑定服务端的易变符号，仅用作现代 Paper 开发对照，不是运行时回退路径，网络线程不做符号查找。服务端未知版本不猜测兼容性。版本适配不进入 UI Schema、业务 API 或界面包。
+以 26.2 为编译基线。直接装配 `minecraft-kether`，不引入 Kether 预设附带的计分板 NMS 模块；在 LensUI 的解析入口拒绝 `scoreboard`，不修改共享的动作注册表。0.21 移除 NMS 对照实现。PacketGateway 统一管理输入路由和资源回执，保留 HIGH、MONITOR 两个不同优先级。服务端未知版本不猜测兼容性。版本适配不进入 UI Schema、业务 API 或界面包。
 
 `ShaderCompiler` 将内嵌基础包编译为当前目标：支持的 1.21.x 和 26.1 使用分离的文本入口，26.2 直接使用基线，26.3 和 26.4 使用显式位置和 OIT 输出。后两者用独立显示实体的亮度标记区分文字与背景，保留本地指针、裁剪和面板反馈。资源编译仍发生在发布之前；局部重载复用同目标的基础快照。
 
@@ -55,7 +55,7 @@ Xerr 保留文本与 GUI 入口、TAB 和 HUD 逻辑；LensUI 贡献资源、场
 
 1. `ScreenLoader` 读取安装目录中的独立包及具名 JSON。`UiPackages` 校验包结构、相互依赖、资源引用和预算，`TreeParser` 把页面编译为可共享的定义。
 2. `Art` 将图片、字体及 [基础着色器](../pack/) 组装成资源包。重载在后台准备候选快照，全局调度器检查材质、编译脚本并提交。校验失败时保留旧快照。组件声明不直接操作文件或发布资源。
-3. `ScreenSession` 为一个查看者持有状态。`TreeState` 接受输入和数据补丁，`Layout` 计算最终可见区域，`ComponentPainter` 生成绘制指令，`Stage` 只向该玩家发送差异。点击需要同时匹配已发出的布局和当前布局。
+3. `ScreenSession` 为一个查看者持有状态。`InteractionController` 处理点击、滚动和拖动，`FocusController` 管理文本输入，`NavigationController` 统一组件、API 与脚本的页面切换。`TreeState` 接受输入和数据补丁，`Layout` 计算最终可见区域，`ComponentPainter` 生成绘制指令，`Stage` 只向该玩家发送差异。点击需要同时匹配已发出的布局和当前布局。
 4. 页面退出、会话失效或插件停用时清理输入桥、异步任务和显示实体，同步玩家实际的手持物与视角状态。
 
 ## 扩展与维护
@@ -68,3 +68,11 @@ Xerr 保留文本与 GUI 入口、TAB 和 HUD 逻辑；LensUI 贡献资源、场
 ### Folia 与脚本
 
 `ScreenQuestService` 仅在本插件的 Folia 解析环境适配 Kether 等待与命令，不替换全局动作注册。每个脚本调用拥有独立 `ScriptQueue`，等待由玩家会话推进，控制台分发经过全局调度，结果由玩家的下一次有效 tick 提交。传送、重载、断线时取消未完成任务，不向旧玩家回写。除 Bukkit 事件外，还监听真实服务端的定位包，以处理目标坐标不变的传送；客户端私有舞台使用负数确认 ID。
+
+## 数据与渲染边界
+
+- `SourceJobs` 接收一次性结果；`PageController` 将每个活动视口的可见区间交给独立的 `PagedRows`。工作线程只完成结果对象，只有当前请求能在所属线程发布。缓存按页数和估算字节限制；首尾追加和淘汰提交为行操作。
+- `SessionUpdates` 保留操作次序；`RowStore` 的 ID 索引与按列预解析的排序键独立于可见窗口。普通字段变更不重建排序。可见行内容更新可跳过布局；条件显示、排序、筛选、预览依赖和动画采用保守路径。点击仍校验已发送帧的行快照。
+- `SessionEvents` 统一局部订阅与 Bukkit 桥。Kether 扩展通知延迟到会话安全点消费；业务操作经过 `ActionJobs`。离页放弃过期结果，不回滚已提交的事务。
+- `ComponentDamage` 只在当前布局内合并图层脏标记。内容、样式和命中快照可局部更新，重新布局或替换子树后不复用旧图层索引。
+- `PacketStage` 按展示槽位及实体类型复用，先确定最后一次绘制，再由 `MetadataDiff` 对比字段。销毁或重用清理旧基线；人物、设备、摄像机和输入控制包保持各自顺序。
