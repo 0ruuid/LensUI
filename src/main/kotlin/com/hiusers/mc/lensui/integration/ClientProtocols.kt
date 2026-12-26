@@ -31,7 +31,10 @@ internal class ClientProtocols(private val log: Logger) {
                     val current = binding ?: Via(via).also { binding = it }
                     current.protocol(player.uniqueId)
                 } else null
-            }, { player.protocolVersion })
+            }, {
+                val native = com.hiusers.mc.lensui.LensPlugin.serverTarget
+                if (native.flatPrograms) native.protocol else player.protocolVersion
+            })
         } catch (failure: Exception) {
             unavailable(failure)
         } catch (failure: LinkageError) {

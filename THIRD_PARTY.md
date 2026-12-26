@@ -8,6 +8,7 @@ materials retain their respective licenses and notices.
 | Fusion Pixel 10px Mono zh_hans (TakWolf) | Original TTF bundled with LensUI, selected by the official screens | [SIL Open Font License 1.1](src/main/resources/lensui/fonts/pixel-ofl.txt) |
 | Gradle Wrapper | Build bootstrap scripts and JAR | [Gradle distribution license](https://github.com/gradle/gradle/blob/v8.11.0/LICENSE) |
 | TabooLib | Plugin bootstrap and runtime modules | [Upstream project](https://github.com/TabooLib/taboolib) |
+| PacketEvents | Compile-only API; separate server plugin for Paper 1.20.1–1.21.1 | [Upstream project](https://github.com/retrooper/packetevents) |
 | Paper and Minecraft | Locally supplied compile classpath and server runtime; not distributed as server binaries | [Paper](https://github.com/PaperMC/Paper) · [Minecraft](https://www.minecraft.net/) |
 
 The font notice is also packaged alongside the generated font resources.

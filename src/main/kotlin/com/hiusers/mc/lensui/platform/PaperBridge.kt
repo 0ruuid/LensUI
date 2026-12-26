@@ -81,8 +81,8 @@ internal class PaperBridge(val target: MinecraftTarget) {
     fun visitStyled(component: Component, consumer: StyledContentConsumer<Void>) {
         visit.invoke(component, consumer, Style.EMPTY)
     }
-    private val oldest = target == MinecraftTarget.V12104
-    private val world = ServerPlayer::class.java.getMethod(if (oldest) "serverLevel" else "level")
+    private val oldest = target.protocol <= 769
+    private val world = ServerPlayer::class.java.getMethod(if (target.protocol <= 770) "serverLevel" else "level")
     fun level(owner: ServerPlayer) = world.invoke(owner) as ServerLevel
     private val move = Entity::class.java.getMethod(if (oldest) "moveTo" else "snapTo",
         Vec3::class.java, Float::class.java, Float::class.java)

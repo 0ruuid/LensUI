@@ -43,15 +43,24 @@ internal enum class PackAuthority {
 
 internal data class ServerPackIdentity(val id: UUID, val sha1: String) {
     fun matches(advertised: ServerPackIdentity?, published: String?): Boolean =
-        advertised?.id == id && sha1.equals(advertised.sha1, ignoreCase = true) &&
-            published != null && sha1Pattern.matches(sha1) && sha1.equals(published, ignoreCase = true)
+        advertised?.id == id && sha1.equals(advertised.sha1, ignoreCase = true) && matchesPublished(published)
+
+    fun matchesPublished(published: String?): Boolean =
+        published != null && sha1Pattern.matches(sha1) && sha1.equals(published, ignoreCase = true)
 
     companion object {
         private val sha1Pattern = Regex("[0-9a-fA-F]{40}")
     }
 }
 
-internal class ServerPackConfirmation(private val id: UUID, private val logger: Logger) : AutoCloseable {
+internal interface PackReceipt : AutoCloseable {
+    fun advertised(): ServerPackIdentity?
+    fun matches(player: Player, protocol: Int, advertised: ServerPackIdentity?, published: String?): Boolean
+    fun forget(player: Player)
+}
+
+internal class ServerPackConfirmation(private val id: UUID, private val logger: Logger) : PackReceipt {
+    val tracksChannel get() = legacy != null
     private var legacy: LegacyPackTracker? = null
     fun trackLegacy() { legacy = LegacyPackTracker(id) }
 
@@ -66,7 +75,7 @@ internal class ServerPackConfirmation(private val id: UUID, private val logger: 
         }.apply { isAccessible = true }
     }
 
-    fun advertised(): ServerPackIdentity? = Bukkit.getServer().serverResourcePack?.takeIf { it.id == id }
+    override fun advertised(): ServerPackIdentity? = Bukkit.getServer().serverResourcePack?.takeIf { it.id == id }
         ?.hash?.let { ServerPackIdentity(id, it) }
 
     fun observe(connection: PlayerConfigurationConnection) {
@@ -88,13 +97,13 @@ internal class ServerPackConfirmation(private val id: UUID, private val logger: 
         if (listener.packCallbacks.putIfAbsent(offered.id, callback) == null) callbacks[listener] = callback
     }
 
-    fun matches(player: Player, advertised: ServerPackIdentity?, published: String?): Boolean {
+    override fun matches(player: Player, protocol: Int, advertised: ServerPackIdentity?, published: String?): Boolean {
         val connection = (player as CraftPlayer).handle.connection.connection
-        return (legacy?.lookup(connection.channel) ?: confirmed[connection])?.matches(advertised, published) == true
+        return (legacy?.lookup(connection.channel,protocol) ?: confirmed[connection])?.matches(advertised, published) == true
     }
 
     @Suppress("UNNECESSARY_SAFE_CALL")
-    fun forget(player: Player) {
+    override fun forget(player: Player) {
         // 1.21.4 also emits status during configuration, before a play listener exists.
         val connection = (player as CraftPlayer).handle.connection?.connection ?: return
         legacy?.forget(connection.channel)

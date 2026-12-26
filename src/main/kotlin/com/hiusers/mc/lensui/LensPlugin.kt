@@ -41,6 +41,8 @@ import java.util.logging.Level
 internal object LensPlugin : Plugin(), Listener {
     lateinit var bridge: PaperBridge
         private set
+    // InventoryView changed from a class to an interface in 1.21.
+    private val inventoryType = org.bukkit.inventory.InventoryView::class.java.getMethod("getType")
     private lateinit var workers: ThreadPoolExecutor
     @Volatile private var accepting = false
     private val sessions = mutableMapOf<UUID, ScreenSession>()
@@ -55,7 +57,9 @@ internal object LensPlugin : Plugin(), Listener {
     private var pending: Reload? = null
     private var exporting: Export? = null
     private lateinit var protocols: ClientProtocols
-    private lateinit var confirmation: ServerPackConfirmation
+    private lateinit var confirmation: PackReceipt
+    lateinit var serverTarget: MinecraftTarget
+        private set
     private lateinit var shaderRegistration: SceneRegistrations
     private data class XerrIntegration(val authority: PackAuthority, val apis: Map<MinecraftTarget, XerrShaderApi> = emptyMap())
     private var xerrEnabled = true
@@ -66,8 +70,13 @@ internal object LensPlugin : Plugin(), Listener {
 
     override fun onEnable() {
         host = Bukkit.getPluginManager().getPlugin("LensUI") as JavaPlugin
-        bridge = PaperBridge(MinecraftTarget.resolve(Bukkit.getMinecraftVersion()))
-        host.logger.info("LensUI · Paper ${Bukkit.getMinecraftVersion()}, protocol ${bridge.target.protocol}, pack $PACK_FILE")
+        serverTarget = MinecraftTarget.resolve(Bukkit.getMinecraftVersion())
+        if (serverTarget.flatPrograms) {
+            check(Bukkit.getPluginManager().isPluginEnabled("packetevents")) {
+                "Paper ${serverTarget.version} requires PacketEvents 2.14.0 for LensUI"
+            }
+        } else bridge = PaperBridge(serverTarget)
+        host.logger.info("LensUI · Paper ${Bukkit.getMinecraftVersion()}, protocol ${serverTarget.protocol}, pack $PACK_FILE")
         if (host.dataFolder.resolve("screen.yml").exists() || host.dataFolder.resolve("screens").listFiles().orEmpty().any { it.extension == "yml" }) {
             host.logger.warning("LensUI ${host.pluginMeta.version} 仅加载 JSON 界面，原有 YAML 界面已保留但不再读取。请备份后迁移。")
         }
@@ -79,9 +88,14 @@ internal object LensPlugin : Plugin(), Listener {
         OfficialPacks.seed(host.dataFolder, { id -> host.config.getBoolean("official.$id",true) }) { path ->
             requireNotNull(host.getResource(path)) { "Missing embedded UI package: $path" }
         }
-        confirmation = ServerPackConfirmation(packId, host.logger)
-        if (bridge.target == MinecraftTarget.V12104) confirmation.trackLegacy()
-        else if (renderer == "auto") Bukkit.getPluginManager().registerEvents(ConfigurationEvents(confirmation), host)
+        confirmation = if (serverTarget.flatPrograms) ClassicReceipt(packId,serverTarget.protocol)
+        else ServerPackConfirmation(packId, host.logger).also { tracker ->
+            if (renderer == "auto") {
+                if (serverTarget.protocol <= 771 || Bukkit.getPluginManager().getPlugin("ViaVersion") != null)
+                    tracker.trackLegacy()
+                else Bukkit.getPluginManager().registerEvents(ConfigurationEvents(tracker), host)
+            }
+        }
         protocols = ClientProtocols(host.logger)
         shaderRegistration = SceneRegistrations(host.logger)
         xerrEnabled = host.config.getBoolean("xerr.enabled", true)
@@ -209,7 +223,7 @@ internal object LensPlugin : Plugin(), Listener {
                 }
             },
             publish = { publish -> shaderRegistration.install(apis, prepared.scenes, publish) },
-            isItem = { name -> Material.getMaterial(name)?.let { type -> type.isItem && !type.isAir } == true }
+            isItem = { name -> Material.getMaterial(name)?.let { type -> type.isItem && type != Material.AIR } == true }
         )
         return Installed(bundle, compiled)
     }
@@ -291,16 +305,18 @@ internal object LensPlugin : Plugin(), Listener {
         if (!player.isOnline || player.isDead || player.gameMode == org.bukkit.GameMode.SPECTATOR)
             return failure(LensOpenFailure.PLAYER_UNAVAILABLE)
         if (player.uniqueId in sessions || player.uniqueId in opening) return failure(LensOpenFailure.ALREADY_OPEN)
-        if (player.openInventory.type != org.bukkit.event.inventory.InventoryType.CRAFTING || !player.itemOnCursor.type.isAir)
+        if (inventoryType.invoke(player.openInventory) != org.bukkit.event.inventory.InventoryType.CRAFTING || player.itemOnCursor.type != Material.AIR)
             return failure(LensOpenFailure.INVENTORY_OPEN)
         if (player.isInsideVehicle || player.isSleeping || player.isGliding || (!player.isOnGround && !player.isFlying))
             return failure(LensOpenFailure.UNSTABLE_POSITION)
         val localPose = kotlin.math.abs(player.eyeHeight - 1.62) < 0.01 && player.passengers.isEmpty()
-        val client = if (localPose && renderer != "compatible") protocols.target(player) else null
+        // Vanilla text geometry depends on the viewer even in the no-pack fallback.
+        val viewer = protocols.target(player)
+        val client = viewer?.takeIf { localPose && renderer != "compatible" }
         val enhanced = client?.takeIf {
             renderer == "local" || automaticPackApplied(player, it, confirmation.advertised())
         }
-        if (definition.requiresPack && enhanced == null) {
+        if ((definition.requiresPack || serverTarget.flatPrograms) && enhanced == null) {
             return failure(when {
                 !localPose || renderer == "compatible" -> LensOpenFailure.RENDERER_UNAVAILABLE
                 client == null -> LensOpenFailure.UNSUPPORTED_PROTOCOL
@@ -312,11 +328,12 @@ internal object LensPlugin : Plugin(), Listener {
         var session: ScreenSession? = null
         try {
             val options = LensOptions()
-            OfficialScreens.defaults(screen,definition.defaults,player,options)
+            OfficialScreens.defaults(screen,definition.defaults,player,options,
+                canJump = !serverTarget.flatPrograms && enhanced?.flatPrograms == false)
             configure?.accept(options)
             if (!accepting || active !== installed) return failure(LensOpenFailure.NOT_READY)
             if (!player.isOnline) return failure(LensOpenFailure.PLAYER_UNAVAILABLE)
-            val created = ScreenSession(player, screen, definition, installed.bundle.art, enhanced, options,
+            val created = ScreenSession(player, screen, definition, installed.bundle.art, enhanced, viewer, options,
                 installed.books.getValue(screen), host.logger, workers, timeout) { reason -> close(player.uniqueId,reason=reason) }
             session = created
             sessions[created.id] = created
@@ -348,8 +365,9 @@ internal object LensPlugin : Plugin(), Listener {
 
     private fun automaticPackApplied(player: Player, target: MinecraftTarget, advertised: ServerPackIdentity?): Boolean {
         val expected = expectedPackSha1(target) ?: return false
-        return integration.authority.permitsRendering(confirmation.matches(player, advertised, expected)) {
-            shaderRegistration.isApplied(target, player.uniqueId)
+        return integration.authority.permitsRendering(confirmation.matches(player, target.protocol, advertised, expected)) {
+            shaderRegistration.isApplied(target, player.uniqueId) ||
+                (confirmation as? ClassicReceipt)?.appliedWithoutId(player,expected) == true
         }
     }
 
@@ -369,7 +387,7 @@ internal object LensPlugin : Plugin(), Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     fun packStatus(e: PlayerResourcePackStatusEvent) {
         // The play-phase status contains no hash. A later push can reuse the UUID.
-        if (e.id == packId) confirmation.forget(e.player)
+        if (confirmation is ServerPackConfirmation && !(confirmation as ServerPackConfirmation).tracksChannel && e.id == packId) confirmation.forget(e.player)
     }
     @EventHandler fun quit(e: PlayerQuitEvent) {
         confirmation.forget(e.player)

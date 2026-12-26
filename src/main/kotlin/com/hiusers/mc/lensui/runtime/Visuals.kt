@@ -19,13 +19,15 @@ import java.util.UUID
 /** Compare full stack contents, not just material or wrapper identity. */
 internal class StackSnapshot(item: ItemStack) : Visual {
     override val label = item.type.name
-    val stack = CraftItemStack.asNMSCopy(item)
-    override fun equals(other: Any?) = this === other || other is StackSnapshot && NativeItem.matches(stack,other.stack)
-    override fun hashCode() = NativeItem.hashItemAndComponents(stack)
+    val bukkit = item.clone()
+    val stack get() = CraftItemStack.asNMSCopy(bukkit)
+    override fun equals(other: Any?) = this === other || other is StackSnapshot && bukkit == other.bukkit
+    override fun hashCode() = bukkit.hashCode()
 }
 internal class ProfileSnapshot(profile: PlayerProfile) : Visual {
     override val label = profile.name ?: profile.uniqueId?.toString().orEmpty()
-    val skin = when (val copy = profile.clone()) {
+    val bukkit = profile.clone()
+    val skin: ResolvableProfile get() = when (val copy = bukkit) {
         is com.destroystokyo.paper.profile.CraftPlayerProfile -> copy.buildResolvableProfile()
         is org.bukkit.craftbukkit.profile.CraftPlayerProfile -> copy.buildResolvableProfile()
         else -> error("Expected a Bukkit or Paper player profile")

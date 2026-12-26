@@ -25,9 +25,12 @@ internal fun profile(player: Player, options: LensOptions) {
         options.data(key,number(current)+"/"+number(maximum))
             .data(key+"Ratio",(current/maximum.coerceAtLeast(1.0)*100).roundToInt().coerceIn(0,100))
     }
-    vital("life",player.health,player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0)
+    val oldAttributes = com.hiusers.mc.lensui.LensPlugin.serverTarget.flatPrograms
+    fun attribute(name: String): Attribute = Attribute::class.java
+        .getField(if (oldAttributes) "GENERIC_$name" else name).get(null) as Attribute
+    vital("life",player.health,player.getAttribute(attribute("MAX_HEALTH"))?.value ?: 20.0)
     vital("food",player.foodLevel.toDouble(),20.0)
-    vital("armor",player.getAttribute(Attribute.ARMOR)?.value ?: 0.0,20.0)
+    vital("armor",player.getAttribute(attribute("ARMOR"))?.value ?: 0.0,20.0)
     val minutes = player.getStatistic(Statistic.PLAY_ONE_MINUTE)/1200
     val next = player.expToLevel
     options.data("level",player.level)
@@ -41,12 +44,12 @@ internal fun profile(player: Player, options: LensOptions) {
     // Older CraftInventoryPlayer implementations return null for empty armour slots.
     val equipment = listOf<org.bukkit.inventory.ItemStack?>(inv.helmet,inv.chestplate,inv.leggings,inv.boots,inv.itemInMainHand,inv.itemInOffHand)
     for ((index,item) in equipment.withIndex()) {
-        if (item == null || item.type.isAir || item.amount <= 0) continue
+        if (item == null || item.type == org.bukkit.Material.AIR || item.amount <= 0) continue
         val key = "gear$index"
         options.data(key,item)
         val meta = item.itemMeta as? Damageable ?: continue
         if (meta.isUnbreakable) continue
-        val maximum = if (meta.hasMaxDamage()) meta.maxDamage else item.type.maxDurability.toInt()
+        val maximum = if (!com.hiusers.mc.lensui.LensPlugin.serverTarget.inverseView && meta.hasMaxDamage()) meta.maxDamage else item.type.maxDurability.toInt()
         val (color,left) = durability(maximum,meta.damage) ?: continue
         options.data("$key-left",left).data("$key-$color",true)
     }

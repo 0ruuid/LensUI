@@ -16,6 +16,7 @@ internal class LegacyPackTracker(private val id: UUID) : AutoCloseable {
     private val key = Key.key("lensui", "configuration")
     private val active = ConcurrentHashMap.newKeySet<Channel>()
     private val confirmed = ConcurrentHashMap<Channel, ServerPackIdentity>()
+    private val play = ConcurrentHashMap.newKeySet<Channel>()
     @Volatile private var enabled = true
 
     init {
@@ -32,7 +33,7 @@ internal class LegacyPackTracker(private val id: UUID) : AutoCloseable {
                         forget(channel)
                     }
                     if (msg is ClientboundResourcePackPushPacket && msg.id == id) {
-                        confirmed.remove(channel)
+                        forget(channel)
                         pending = if (connection.packetListener is ServerConfigurationPacketListenerImpl)
                             ServerPackIdentity(id, msg.hash) else null
                     }
@@ -41,10 +42,15 @@ internal class LegacyPackTracker(private val id: UUID) : AutoCloseable {
                 override fun channelRead(ctx: ChannelHandlerContext, msg: Any) {
                     if (msg is ServerboundResourcePackPacket && msg.id == id) {
                         val offered = pending
-                        if (enabled && offered != null && connection.packetListener is ServerConfigurationPacketListenerImpl &&
+                        // A 1.20.1 client behind ViaBackwards can respond only after entering play.
+                        // Only accept the outstanding configuration offer, never an unrelated play push.
+                        if (enabled && offered != null &&
                             msg.action == ServerboundResourcePackPacket.Action.SUCCESSFULLY_LOADED) {
                             confirmed[channel] = offered
-                            pending = null
+                            if (connection.packetListener !is ServerConfigurationPacketListenerImpl) {
+                                play.add(channel)
+                                pending = null
+                            }
                         } else if (msg.action != ServerboundResourcePackPacket.Action.ACCEPTED &&
                             msg.action != ServerboundResourcePackPacket.Action.DOWNLOADED) {
                             pending = null
@@ -61,8 +67,11 @@ internal class LegacyPackTracker(private val id: UUID) : AutoCloseable {
         }
     }
 
-    fun lookup(channel: Channel) = confirmed[channel]
-    fun forget(channel: Channel) { confirmed.remove(channel) }
+    // ViaBackwards can acknowledge configuration before a 1.20.1 player accepts.
+    // The real player response for protocol 763 arrives in play.
+    fun lookup(channel: Channel, protocol: Int) =
+        if (protocol == 763 && channel !in play) null else confirmed[channel]
+    fun forget(channel: Channel) { confirmed.remove(channel); play.remove(channel) }
 
     override fun close() {
         enabled = false
@@ -72,5 +81,6 @@ internal class LegacyPackTracker(private val id: UUID) : AutoCloseable {
             pipeline.context(key.asString())?.let { pipeline.remove(it.handler()) }
         }
         confirmed.clear()
+        play.clear()
     }
 }

@@ -1,13 +1,16 @@
 package com.hiusers.mc.lensui.core
 
-import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 
 /** Strict wire format for generated documents. Do not coerce integer fields to Double or silently replace keys. */
 internal object ScreenJson {
+    // Gson 2.10 on older Paper defaults to non-lenient parsing but has no Strictness class.
+    private val strict = JsonReader::class.java.methods.firstOrNull { it.name == "setStrictness" }
+    private val mode = strict?.parameterTypes?.single()?.enumConstants?.first { it.toString() == "STRICT" }
+
     fun parse(source: String): Map<*, *> = JsonReader(source.reader()).use { reader ->
-        reader.strictness = Strictness.STRICT
+        strict?.invoke(reader,mode)
         val root = read(reader, 0) as? Map<*, *> ?: error("Expected JSON object")
         require(reader.peek() == JsonToken.END_DOCUMENT) { "Unexpected trailing content" }
         root

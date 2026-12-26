@@ -35,7 +35,7 @@ internal class ShaderCompiler(private val target: MinecraftTarget) {
                     .replace("#ifdef PER_FACE_LIGHTING", "#if 0")
                     .replace("!defined(PER_FACE_LIGHTING)", "1") }
             }
-            if (target == MinecraftTarget.V12104) LegacyPrograms.compile(shaders)
+            if (target.protocol <= 770) LegacyPrograms.compile(shaders,target)
         }
         shaders.forEach { (path, source) -> files[path] = source.encodeToByteArray() }
     }

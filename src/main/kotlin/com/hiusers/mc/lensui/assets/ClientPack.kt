@@ -15,7 +15,7 @@ internal object ClientPack {
 
     private val metadata = run {
         fun format(target: MinecraftTarget) = "[${target.major},${target.minor}]"
-        val entries = targets.joinToString(",") {
+        val entries = targets.drop(1).joinToString(",") {
             """{"directory":"${it.overlay}","formats":[${it.major},${it.major}],"min_format":${format(it)},"max_format":${format(it)}}"""
         }
         val range = """"min_format":${format(targets.first())},"max_format":${format(targets.last())}"""
@@ -32,8 +32,13 @@ internal object ClientPack {
             val layer = base.toMutableMap()
             ShaderCompiler(target).compile(layer)
             layer.remove(META)
-            for ((path, bytes) in layer) {
-                check(assets.putIfAbsent("${target.overlay}/$path", bytes) == null) {
+            // 1.20.1 has no overlays. Keep its stages under unique names so a modern
+            // client never picks an old pass merely because it exists at the root.
+            val root = target == MinecraftTarget.V12001
+            val resources = if (root) FlatPrograms.root(layer) else layer
+            for ((path, bytes) in resources) {
+                val destination = if (root) path else "${target.overlay}/$path"
+                check(assets.putIfAbsent(destination, bytes) == null) {
                     "Duplicate ${target.version} overlay resource: $path"
                 }
             }

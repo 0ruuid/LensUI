@@ -1,8 +1,8 @@
 package com.hiusers.mc.lensui.runtime
 
 import com.hiusers.mc.lensui.integration.placeholders
-import com.hiusers.mc.lensui.LensPlugin.bridge
 import com.hiusers.mc.lensui.platform.MinecraftTarget
+import com.hiusers.mc.lensui.platform.TextDisplayMetrics
 import com.hiusers.mc.lensui.core.*
 import com.hiusers.mc.lensui.assets.*
 import com.hiusers.mc.lensui.script.KetherBook
@@ -13,39 +13,24 @@ import com.hiusers.mc.lensui.LensCloseReason
 import com.hiusers.mc.lensui.LensActionEvent
 import com.hiusers.mc.lensui.LensSession
 import com.hiusers.mc.lensui.LensOptions
-import io.netty.channel.ChannelHandlerContext
-import io.netty.channel.ChannelDuplexHandler
-import io.netty.channel.ChannelPromise
-import net.minecraft.core.component.DataComponents
-import net.minecraft.world.item.ItemUseAnimation
-import net.minecraft.world.item.component.Consumable
-import net.minecraft.network.chat.Component
-import net.minecraft.network.protocol.game.*
-import net.minecraft.network.syncher.EntityDataAccessor
-import net.minecraft.network.syncher.EntityDataSerializers
-import net.minecraft.network.syncher.SynchedEntityData
-import net.minecraft.world.inventory.MenuType
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 import org.bukkit.Bukkit
-import org.bukkit.craftbukkit.entity.CraftPlayer
 import org.bukkit.entity.Player
-import java.util.concurrent.ArrayBlockingQueue
 
 /** Netty only enqueues immutable input. Rendering, config and Bukkit always stay on the server thread. */
 internal class ScreenSession(private val player: Player, override val screenId: String, private val config: TreeScreen,
-                             art: Art, val clientTarget: MinecraftTarget?, options: LensOptions, book: KetherBook,
+                             art: Art, val clientTarget: MinecraftTarget?, viewer: MinecraftTarget?, options: LensOptions, book: KetherBook,
                              private val log: Logger, workers: java.util.concurrent.Executor, private val timeout: SessionTimeout,
                              private val terminate: (LensCloseReason) -> Unit) : LensSession {
     val id = player.uniqueId
-    private val owner = (player as CraftPlayer).handle
-    private val ownerId = owner.id
-    private val connection = owner.connection
-    private val pipeline = connection.connection.channel.pipeline()
+    private val port: InputPort = if (com.hiusers.mc.lensui.LensPlugin.serverTarget.flatPrograms)
+        ClassicInput(player,config,clientTarget) else PaperInput(player,config,clientTarget,TextDisplayMetrics.forViewer(viewer))
+    private val stage = port.stage
+    private val anchor = stage.anchor
+    private val input = port.input
+    private val window get() = port.window
+    private var lastSlot by port::lastSlot
     private val start = player.location
-    private val local = clientTarget != null
-    private val stage = Stage(owner, config.scale, clientTarget, config.localSensitivity)
-    private val anchor = stage.freeLook?.anchor
+    private val local = stage.local
     private val callbacks = options.callbacks.toMap()
     private val view = TreeView(stage, config, player.name, art, Bindings(config,player.name,
         config.defaults.merge(snapshots(options.fields)),placeholders(player)))
@@ -125,123 +110,27 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     private val scripts = KetherRuntime(book,player,screenId,log)
     private val cooldowns = Cooldowns()
     private var editingNode: Node? = null
-    // Paper 26.2: the first entity metadata byte holds shared flags; bit 5 hides the arm.
-    // This only changes the viewing client's copy. Never edit the player's server-side flags.
-    private val flags = EntityDataAccessor(0, EntityDataSerializers.BYTE)
-    private var lastFlags: Byte? = null
-    private val input = ArrayBlockingQueue<Any>(128)
     private var age = 0
     private var lastActivity = 0
     private var stageTouched = false
     private var masked = false
     private var lastClick = -10
     private var jumping = false
-    private var lastSlot = player.inventory.heldItemSlot
     private var dirty = true
     @Volatile private var closed = false
-    @Volatile private var window = -1
-    @Volatile private var overflow = false
-
-    // A client-only, invisible long use supplies the vanilla RELEASE_USE_ITEM edge.
-    // Never insert it in the real inventory or call the server's use-item handler.
-    private val panHandle = if (local && config.nodes.any { it.type == Kind.CANVAS }) ItemStack(Items.PAPER).apply {
-        bridge.panModel(this)
-        set(DataComponents.CONSUMABLE,Consumable.builder().consumeSeconds(3600f)
-            .animation(ItemUseAnimation.NONE).hasConsumeParticles(false).build())
-    } else ItemStack.EMPTY
-    @Volatile private var offhand = ItemStack.EMPTY
-    private fun maskOffhand() {
-        offhand = if (!panHandle.isEmpty && config.repeaters.getValue(pageId).any { it.type == Kind.CANVAS })
-            panHandle else ItemStack.EMPTY
-        connection.send(ClientboundSetPlayerInventoryPacket(40,offhand))
-    }
-
-    private val channelBridge = object : ChannelDuplexHandler() {
-        override fun write(ctx: ChannelHandlerContext, msg: Any, promise: ChannelPromise) {
-            // A grant can trigger a full inventory resync while this viewer is in the stage.
-            // Replace only their outgoing hand slots; leave server stacks and editor windows intact.
-            val outgoing = if (closed || !local) msg else when (msg) {
-                // Preserve the local lock across unrelated ability/velocity resyncs.
-                // Only the session's own client is masked; restore uses current server state.
-                is ClientboundPlayerAbilitiesPacket -> FreeLook.stationary(msg)
-                is ClientboundGameEventPacket -> when (msg.event) {
-                    ClientboundGameEventPacket.START_RAINING, ClientboundGameEventPacket.STOP_RAINING,
-                    ClientboundGameEventPacket.RAIN_LEVEL_CHANGE ->
-                        ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE,0f)
-                    ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE -> ClientboundGameEventPacket(msg.event,0f)
-                    else -> msg
-                }
-                is ClientboundSetEntityMotionPacket -> if (bridge.motionId(msg) == ownerId)
-                    ClientboundSetEntityMotionPacket(ownerId, net.minecraft.world.phys.Vec3.ZERO) else msg
-                is ClientboundSetTimePacket -> stage.rewriteTime(msg)
-                is ClientboundContainerSetContentPacket -> bridge.mask(msg,offhand)
-                is ClientboundContainerSetSlotPacket -> if (msg.containerId == 0 && msg.slot in 36..45)
-                    ClientboundContainerSetSlotPacket(0, msg.stateId, msg.slot, if (msg.slot == 45) offhand else ItemStack.EMPTY) else msg
-                is ClientboundSetPlayerInventoryPacket -> if (msg.slot in 0..8 || msg.slot == 40)
-                    ClientboundSetPlayerInventoryPacket(msg.slot, if (msg.slot == 40) offhand else ItemStack.EMPTY) else msg
-                else -> msg
-            }
-            ctx.write(outgoing, promise)
-        }
-
-        override fun channelRead(ctx: ChannelHandlerContext, msg: Any) {
-            if (closed) { ctx.fireChannelRead(msg); return }
-            if (local) when (msg) {
-                is ServerboundAcceptTeleportationPacket -> if (bridge.teleportId(msg) == anchor?.teleportId) return
-                is ServerboundPlayerCommandPacket -> return
-            }
-            if (bridge.isAttack(msg)) return
-            val editor = window
-            val consume = when (msg) {
-                is ServerboundMovePlayerPacket.Rot,
-                is ServerboundSetCarriedItemPacket, is ServerboundPlayerInputPacket,
-                is ServerboundPlayerActionPacket -> true
-                is ServerboundMovePlayerPacket -> {
-                    if (local && !msg.hasRotation() && !msg.hasPosition()) return
-                    local
-                }
-                is ServerboundPlayerAbilitiesPacket -> local
-                is ServerboundContainerClickPacket -> bridge.container(msg) == 0 || (bridge.container(msg) == editor && editor >= 0)
-                is ServerboundContainerClosePacket -> msg.containerId == editor && editor >= 0
-                is ServerboundRenameItemPacket -> editor >= 0
-                is ServerboundUseItemPacket, is ServerboundUseItemOnPacket -> true
-                is ServerboundInteractPacket -> return
-                is ServerboundSetCreativeModeSlotPacket -> true
-                else -> bridge.isSwing(msg)
-            }
-            if (!consume) ctx.fireChannelRead(msg) else if (!input.offer(msg)) overflow = true
-        }
-    }
-
-    private fun updateArm(hidden: Boolean) {
-        val actual = owner.entityData.get(flags)
-        if (hidden && actual == lastFlags) return
-        lastFlags = actual
-        val value = if (hidden) (actual.toInt() or 0x20).toByte() else actual
-        connection.send(ClientboundSetEntityDataPacket(owner.id, listOf(SynchedEntityData.DataValue.create(flags, value))))
-    }
-
-    private fun maskHands() {
-        if (local) {
-            // The free-look stage still has a vanilla hotbar. Hide its item icons only
-            // in this client's inventory. The avatar reads the original server stacks.
-            for (slot in 0..8) connection.send(ClientboundSetPlayerInventoryPacket(slot, ItemStack.EMPTY))
-        } else connection.send(ClientboundSetPlayerInventoryPacket(lastSlot, ItemStack.EMPTY))
-        maskOffhand()
-    }
-
     fun open() {
-        pipeline.addBefore("packet_handler", "lensui-$id", channelBridge)
+        port.pageId = pageId
+        port.attach()
         masked = true
-        updateArm(true)
-        maskHands()
+        port.updateArm(true)
+        port.maskHands()
         stageTouched = true
         stage.start()
         sources.start()
         applyUpdates()
         view.render(true, false)
         // FreeLook resets both angles atomically in the initial position packet.
-        if (!local) connection.send(bridge.rotate(0f,0f))
+        if (!local) port.resetLook(true)
         fire("open")
     }
 
@@ -258,10 +147,10 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         age++
         stage.refreshClock(age)
         if (timeout.expired(age, lastActivity)) return exit(LensCloseReason.TIMEOUT)
-        if (overflow || !player.isOnline || player.isDead || player.isInsideVehicle ||
+        if (port.overflow || !player.isOnline || player.isDead || player.isInsideVehicle ||
             (local && (player.passengers.isNotEmpty() || player.isGliding || player.isSleeping)) ||
             player.world != start.world || player.location.distanceSquared(start) > 1.0) return exit(LensCloseReason.INVALIDATED)
-        updateArm(true)
+        port.updateArm(true)
         if (!view.state.closing && window < 0) sources.tick()
         scripts.tick(age)
         if (closed) return
@@ -272,32 +161,22 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         repeat(input.size) {
             if (closed) return
             val msg = input.poll() ?: return@repeat
-            if (anchor != null) {
-                if (msg is ServerboundPlayerAbilitiesPacket) {
-                    repair = true
-                    return@repeat
-                }
-                if (msg is ServerboundMovePlayerPacket && msg.hasPosition()) {
-                    if (!anchor.contains(msg.getX(0.0), msg.getY(0.0), msg.getZ(0.0))) repair = true
-                    if (!msg.hasRotation()) return@repeat
-                }
+            if (msg == Signal.Repair) {
+                repair = true
+                return@repeat
             }
-            if (msg is ServerboundSetCreativeModeSlotPacket || (msg is ServerboundContainerClickPacket && bridge.container(msg) == 0)) {
+            if (msg is Signal.Window && msg.id == 0 && msg.apply) {
                 exit()
                 player.updateInventory()
                 return
             }
-            // Release client-side prediction even though no real use/break is performed.
-            val sequence = when (msg) {
-                is ServerboundUseItemPacket -> bridge.sequence(msg)
-                is ServerboundUseItemOnPacket -> bridge.sequence(msg)
-                is ServerboundPlayerActionPacket -> msg.sequence
-                else -> 0
+            if (msg is Signal.Ack) {
+                port.acknowledgeBlock(msg.sequence)
+                return@repeat
             }
-            if (sequence > 0) connection.send(ClientboundBlockChangedAckPacket(sequence))
             if (window >= 0) {
                 when (msg) {
-                    is ServerboundRenameItemPacket -> {
+                    is Signal.Rename -> {
                         val text = msg.name.take(50).filter { it >= ' ' && it != '§' && it != '\u007f' }
                             .dropLastWhile { it.isHighSurrogate() }
                         val field = view.state.field
@@ -307,46 +186,38 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                             dirty = true
                         }
                     }
-                    is ServerboundContainerClickPacket -> if (bridge.container(msg) == window) finishEditing(true)
-                    is ServerboundContainerClosePacket -> if (msg.containerId == window) finishEditing(false)
+                    is Signal.Window -> if (msg.id == window) finishEditing(msg.apply)
+                    else -> Unit
                 }
             } else when (msg) {
-                is ServerboundMovePlayerPacket -> {
+                is Signal.Look -> {
                     val x = pointer.x
                     val y = pointer.y
                     if (local) {
-                        pointer.absolute(msg.getYRot(0f), msg.getXRot(0f))
-                        edge = pointer.correction(msg.getYRot(0f), msg.getXRot(0f))
-                    } else pointer.rotation(msg.getYRot(0f), msg.getXRot(0f))
+                        pointer.absolute(msg.yaw, msg.pitch)
+                        edge = pointer.correction(msg.yaw, msg.pitch)
+                    } else pointer.rotation(msg.yaw, msg.pitch)
                     if (x != pointer.x || y != pointer.y) {
                         lastActivity = age
                         moved = true
                     }
                 }
-                is ServerboundUseItemPacket -> if (bridge.offhand(msg) && !offhand.isEmpty) {
-                    pointer.absolute(bridge.yaw(msg), bridge.pitch(msg))
+                is Signal.Use -> {
+                    msg.look?.let { pointer.absolute(it.yaw,it.pitch) }
                     if (view.state.pan(PanSource.USE,true)) { dirty = true; lastActivity = age }
                 }
-                is ServerboundPlayerInputPacket -> {
-                    if (msg.input().shift()) return exit()
-                    val jump = msg.input().jump()
+                is Signal.Keys -> {
+                    if (msg.shift) return exit()
+                    val jump = msg.jump
                     if (jump != jumping) {
                         jumping = jump
                         if (view.state.pan(PanSource.JUMP,jump)) { dirty = true; lastActivity = age }
                     }
                 }
-                is ServerboundPlayerActionPacket -> when (msg.action) {
-                    ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM -> {
-                        if (view.state.pan(PanSource.USE,false)) { dirty = true; lastActivity = age }
-                    }
-                    ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND -> return exit()
-                    ServerboundPlayerActionPacket.Action.DROP_ITEM, ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS -> {
-                        player.updateInventory()
-                        maskHands()
-                    }
-                    else -> Unit
-                }
-                is ServerboundSetCarriedItemPacket -> if (msg.slot in 0..8) {
+                Signal.Release -> if (view.state.pan(PanSource.USE,false)) { dirty = true; lastActivity = age }
+                Signal.Exit -> return exit()
+                Signal.Drop -> { player.updateInventory(); port.maskHands() }
+                is Signal.Slot -> if (msg.slot in 0..8) {
                     applyUpdates()
                     val distance = (msg.slot - lastSlot + 9) % 9
                     if (distance != 0) {
@@ -360,12 +231,12 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                         }
                         if (closed) return
                     }
-                    if (!local) connection.send(ClientboundSetPlayerInventoryPacket(lastSlot, owner.inventory.getItem(lastSlot).copy()))
+                    port.changeSlot()
                     lastSlot = msg.slot
-                    if (!local) maskHands()
+                    if (!local) port.maskHands()
                     dirty = true
                 }
-                else -> if (bridge.mainHandClick(msg) && age - lastClick >= 3) {
+                Signal.Click -> if (age - lastClick >= 3) {
                     lastActivity = age
                     lastClick = age
                     dirty = true
@@ -373,6 +244,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                     click()
                     if (closed) return
                 }
+                else -> Unit
             }
         }
         if (closed) return
@@ -380,16 +252,11 @@ internal class ScreenSession(private val player: Player, override val screenId: 
             if (!anchor.canRepair(age)) return exit(LensCloseReason.INVALIDATED)
             stage.repairView()
         }
-        if (window < 0 && local) edge?.let { (yaw, pitch) ->
-            // Correct only the overshooting axis. Replaying an old absolute angle on
-            // the other axis would drag the local cursor backwards on every reply.
-            connection.send(if (bridge.relativeRotation) bridge.rotate(yaw ?: 0f,pitch ?: 0f,yaw == null,pitch == null)
-                else bridge.rotate(yaw ?: pointer.viewYaw,pitch ?: pointer.viewPitch))
-        }
+        if (window < 0 && local && edge != null) port.rotate(requireNotNull(edge),pointer)
         if (!local && window < 0) {
             val reset = pointer.nearLimit()
             if (reset) pointer.reset()
-            if (bridge.relativeRotation || reset) connection.send(bridge.rotate(0f, 0f, true, !reset))
+            port.resetLook(reset)
         }
         applyUpdates()
         if (view.tick(age, window >= 0)) dirty = true
@@ -428,7 +295,8 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     }
 
     private fun pageEntered() {
-        if (!panHandle.isEmpty) maskOffhand()
+        port.pageId = pageId
+        port.maskOffhand()
         scripts.cancel()
         dirty = true
         fire("page")
@@ -493,14 +361,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
 
     // This container exists on the client only. No AnvilMenu or placeholder stack enters the real inventory.
     private fun beginEditing(value: String) {
-        val slots = MutableList(39) { ItemStack.EMPTY }
-        slots[0] = ItemStack(Items.PAPER).apply { set(DataComponents.CUSTOM_NAME, Component.literal(value)) }
-        slots[2] = ItemStack(Items.EMERALD).apply { set(DataComponents.CUSTOM_NAME, Component.literal("应用输入")) }
-        window = owner.nextContainerCounter()
-        stage.beginEditor(
-            ClientboundOpenScreenPacket(window, MenuType.ANVIL, Component.literal("输入 · 点槽位应用 / Esc 取消")),
-            bridge.content(window, 0, slots, ItemStack.EMPTY)
-        )
+        port.beginEditor(value)
         view.render(true, true)
         dirty = false
     }
@@ -508,15 +369,15 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     private fun finishEditing(apply: Boolean) {
         val editor = window
         lastActivity = age
-        window = -1
+        port.window = -1
         applyUpdates()
         view.finish(apply)
-        stage.endEditor(if (apply) ClientboundContainerClosePacket(editor) else null, pointer)
+        port.endEditor(editor, apply, pointer)
         pointer.reset()
         lastClick = age
         view.render(true, false)
         player.updateInventory()
-        maskHands()
+        port.maskHands()
         dirty = false
         val node = editingNode
         editingNode = null
@@ -528,7 +389,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         closed = true
         closeReason = reason
         val editor = window
-        window = -1
+        port.window = -1
         editingNode = null
         view.clearPendingEffects()
         input.clear()
@@ -539,28 +400,18 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                 log.log(java.util.logging.Level.WARNING, "LensUI $screenId could not clean up $name", failure)
             }
         }
-        cleanupStep("input bridge") { if (pipeline.context(channelBridge) != null) pipeline.remove(channelBridge) }
+        cleanupStep("input bridge") { port.detach() }
         cleanupStep("sources") { sources.close() }
         cleanupStep("scripts") { scripts.cancel(dispose=true) }
         val online = player.isOnline
-        if (online && editor >= 0) cleanupStep("editor") { connection.send(ClientboundContainerClosePacket(editor)) }
+        if (online && editor >= 0) cleanupStep("editor") { port.closeEditor(editor) }
         if (stageTouched) cleanupStep("stage") { stage.destroy(online) }
         if (online && (masked || editor >= 0)) {
             if (editor >= 0) cleanupStep("inventory") { player.updateInventory() }
-            cleanupStep("arm") { updateArm(false) }
-            // Restore authoritative contents. The inventory can change while a screen is open.
-            val slots = if (local) 0..8 else lastSlot..lastSlot
-            for (slot in slots) cleanupStep("slot $slot") {
-                connection.send(ClientboundSetPlayerInventoryPacket(slot, owner.inventory.getItem(slot).copy()))
-            }
-            cleanupStep("off hand") { connection.send(ClientboundSetPlayerInventoryPacket(40, owner.offhandItem.copy())) }
-            cleanupStep("held slot") { connection.send(ClientboundSetHeldSlotPacket(player.inventory.heldItemSlot)) }
+            cleanupStep("arm") { port.updateArm(false) }
+            cleanupStep("hand slots") { port.restoreHands() }
         }
-        if (online && restoreRotation && stageTouched) cleanupStep("rotation") {
-            if (local) connection.internalTeleport(net.minecraft.world.entity.PositionMoveRotation(
-                owner.position(), net.minecraft.world.phys.Vec3.ZERO, owner.yRot, owner.xRot), emptySet())
-            else connection.send(bridge.rotate(owner.yRot,owner.xRot))
-        }
+        if (online && restoreRotation && stageTouched) cleanupStep("rotation") { port.restoreRotation() }
         if (online && restoreRotation && stageTouched && reason != LensCloseReason.ERROR) {
             config.scripts.events["close"]?.let { script ->
                 cleanupStep("close script") { scripts.immediate(script,view.state.bindings.variables(null,"close")) }

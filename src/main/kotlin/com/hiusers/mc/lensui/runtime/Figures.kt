@@ -66,10 +66,15 @@ internal object PlayerFigure {
             val map = properties.invoke(it) as com.mojang.authlib.properties.PropertyMap
             map.putAll(properties.invoke(source) as com.mojang.authlib.properties.PropertyMap)
         }
-        val info = ClientboundPlayerInfoUpdatePacket.Entry(proxy.uuid,profile,false,0,GameType.SURVIVAL,null,true,0,null)
+        val info = if (bridge.target.protocol == 768) {
+            ClientboundPlayerInfoUpdatePacket.Entry::class.java.constructors.single { it.parameterCount == 8 }
+                .newInstance(proxy.uuid,profile,false,0,GameType.SURVIVAL,null,0,null) as ClientboundPlayerInfoUpdatePacket.Entry
+        } else ClientboundPlayerInfoUpdatePacket.Entry(proxy.uuid,profile,false,0,GameType.SURVIVAL,null,true,0,null)
         frame += ClientboundPlayerInfoUpdatePacket(EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER),info)
         bridge.place(proxy,pos,163f)
         frame += ClientboundAddEntityPacket(proxy.id,proxy.uuid,pos.x,pos.y,pos.z,0f,163f,bridge.player,0,Vec3.ZERO,170.0)
+        // Via translates the old player spawn without a head angle.
+        frame += ClientboundRotateHeadPacket(proxy,(170 * 256 / 360).toByte())
         val layers = SynchedEntityData.DataValue.create(ServerPlayer.DATA_PLAYER_MODE_CUSTOMISATION, 0x7f.toByte())
         frame += ClientboundSetEntityDataPacket(proxy.id, listOf(layers))
     }

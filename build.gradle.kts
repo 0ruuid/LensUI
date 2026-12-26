@@ -20,6 +20,7 @@ taboolib {
 
 repositories {
     mavenCentral()
+    maven("https://repo.codemc.io/repository/maven-releases/") { content { includeGroup("com.github.retrooper") } }
     maven("https://repo.hiusers.com/releases") { content { includeGroup("com.hiusers.xerr") } }
 }
 
@@ -37,6 +38,10 @@ kotlin.target.compilations {
 
 dependencies {
     compileOnly("com.hiusers.xerr:xerr-api:2.6.0") { isTransitive = false }
+    // Only the pre-1.21.2 runtime needs PacketEvents. Do not embed a second provider.
+    for (module in listOf("api", "spigot")) {
+        compileOnly("com.github.retrooper:packetevents-$module:2.14.0") { isTransitive = false }
+    }
     compileOnly(files(server))
     compileOnly(fileTree(paper.resolve("libraries")) { include("**/*.jar") })
     val gson = fileTree(paper.resolve("libraries/com/google/code/gson/gson")) { include("**/*.jar") }
@@ -190,7 +195,7 @@ val verifyLensDistribution by tasks.registering {
                 check(bytes(path).contentEquals(project.file("src/main/resources/$path").readBytes())) { "Missing or altered font asset: $path" }
             }
             val descriptor = bytes("plugin.yml").decodeToString().lineSequence().toList()
-            check("version: '${project.version}'" in descriptor && "softdepend: [PlaceholderAPI, Xerr, ViaVersion]" in descriptor)
+            check("version: '${project.version}'" in descriptor && "softdepend: [PlaceholderAPI, Xerr, ViaVersion, packetevents]" in descriptor)
             check(bytes("lens-version.txt").decodeToString().trim() == project.version.toString())
             check(jar.entries().asSequence().none {
                 it.name == "screen.json" || it.name.startsWith("screens/") || it.name.startsWith("art/")
