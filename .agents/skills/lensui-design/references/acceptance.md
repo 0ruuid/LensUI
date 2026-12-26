@@ -3,7 +3,7 @@
 ## 开始前
 
 - 只有用户允许本次启动时才运行。遵循目标工作区规则及项目的 Calcite 启动脚本。按环境确认测试根、项目子目录、依赖只读位置、真实路径和符号链接；要求外盘时必须确认独立外置挂载。独立指定 `CALCITE_HOME`、`HOME`、`TMPDIR`、`TMP`、`TEMP`、`XDG_CACHE_HOME`、`-Duser.home`、`-Djava.io.tmpdir`，所有实例、缓存、截图、日志都在该项目指定的隔离测试目录。任一条件无法确认就停止，不回退系统目录。只使用已获授权的官方会话，不复制、打印凭据。
-- 核对启动脚本没有硬编码旧 JAR。用隔离、仅回环监听的 Paper 与客户端（1.21.11 用 Java 21，26.x 用 Java 25），plugins 只放一个 LensUI 版本。备份旧配置。旧入口的待测界面放 `plugins/LensUI/screens/`，素材放 `plugins/LensUI/art/`；界面包目录或 ZIP 放 `plugins/LensUI/packs/`。
+- 核对启动脚本没有硬编码旧 JAR。用隔离、仅回环监听的 Paper 与客户端（1.21.4、1.21.8–1.21.11 用 Java 21，26.x 用 Java 25），plugins 只放一个 LensUI 版本。备份旧配置。旧入口的待测界面放 `plugins/LensUI/screens/`，素材放 `plugins/LensUI/art/`；界面包目录或 ZIP 放 `plugins/LensUI/packs/`。
 - 核对 `renderer: auto`。独立部署时将 LensUI 生成的 `LensUI.zip` 同步到下载地址，在 `server.properties` 使用与 LensUI `pack-id` 一致的 UUID 和该 ZIP 的 SHA-1。集成部署按下方步骤分发 Xerr 联合包。连接后查看插件启用及客户端资源加载日志，检查 Shader 错误、缺失字形和旧包命中。[Xerr 集成验收](#xerr-集成验收)
 
 ## 证据矩阵

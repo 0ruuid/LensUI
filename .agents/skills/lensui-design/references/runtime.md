@@ -21,6 +21,7 @@
 }
 ```
 
+- 兼容 1.21.4、1.21.8 服务端或客户端时，优先展示查看者或绑定带纹理的 PlayerProfile；仅在线玩家可按名称或 UUID 取档案。不要依赖 `pack:` 皮肤、自选体型或远程皮肤解析。
 - 不写 `skin` 展示查看者；也可写玩家名、带连字符的 UUID、`"${profile}"` 绑定 Bukkit `PlayerProfile`，或 `pack:名称` 指向 `art/skin.名称.png`（标准 64×64 UV 布局、无九宫格边距）。固定包皮肤可指定 `model: wide` 或 `slim`，动态包皮肤默认 wide。改图后重新分发 ZIP 和 SHA-1。名称、UUID 或档案的实际皮肤受客户端解析与签名限制。资源包不可用时不要依赖包皮肤。
 - 六个槽 `head/chest/legs/feet/mainhand/offhand` 分别支持材质或单一绑定（含 ItemStack）。`inheritEquipment` 默认 true，未指定槽继承查看者；设 false 创建独立服装。显式 `AIR` 清空槽位。旧字段 `chest` 仅是胸甲为空时的后备。只修改查看者私有的展示模型。
 
