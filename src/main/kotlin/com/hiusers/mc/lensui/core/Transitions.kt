@@ -38,6 +38,7 @@ internal class StateColors {
         age++
         return true
     }
+    val activeIds: Set<String> get() = tracks.keys
     fun changing(id: String) = id in tracks
     fun retain(ids: Set<String>) {
         tracks.keys.retainAll(ids)

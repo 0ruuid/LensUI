@@ -32,10 +32,76 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
     engine: AnimationEngine? = null, previous: Layout? = null, private val canvases: CanvasState = CanvasState()) {
     val targets: List<Placed>
     private val inert = mutableSetOf<String>()
-    private val placedById: Map<String, Placed>
+    private val placedById: MutableMap<String, Placed>
+    val damage = ComponentDamage()
+
+    // Build only on demand: animated layouts that never receive row patches
+    // don't need a second index of the entire viewport.
+    private val rowLayers by lazy(LazyThreadSafetyMode.NONE) {
+        val index = hashMapOf<String, MutableList<Int>>()
+        layers.forEachIndexed { i, placed ->
+            val row = placed.node.itemId ?: return@forEachIndexed
+            val key = placed.node.id.substringBefore('/') + "/" + row
+            index.getOrPut(key) { mutableListOf() }.add(i)
+        }
+        index
+    }
+    val visibleRows: Set<String> get() = rowLayers.keys
+    private val componentLayers by lazy(LazyThreadSafetyMode.NONE) {
+        val index = hashMapOf<String, Int>()
+        layers.forEachIndexed { i, placed ->
+            if (!placed.retired) {
+                index[placed.node.id] = i
+                if (placed.identity != placed.node.id) index[placed.identity] = i
+            }
+        }
+        index
+    }
+    fun mark(id: String?, flag: DirtyFlag) {
+        if (!damage.full && id != null) componentLayers[id]?.let { damage.mark(it, flag) }
+    }
+    /** A content-only update cannot move boxes or alter hit targets. Never use this
+     * path for conditional trees, transitions, or when a control binding changed. */
+    fun repaintRows(dirty: Set<String>, edits: List<RowEdit>): Boolean {
+        if (targets !== layers || inert.isNotEmpty()) return false
+        val changes = edits.groupBy { it.source }
+        val replacements=mutableMapOf<Int,Placed>()
+        for (id in dirty) {
+            val root = node(id) ?: return false
+            val spec = root.repeat ?: return false
+            val batch = changes[spec.source] ?: return false
+            val ids = batch.flatMapTo(hashSetOf()) { edit -> edit.rows.map { it.getValue("id") } }
+            val templates = spec.template.walk()
+            if (templates.any { it.visibleWhen != "true" || it.transitions.spatial || it.actionContext != null &&
+                batch.any { edit -> edit.rows.any { row -> row.keys.any { key -> it.actionContext.contains("item.$key}") } } } }) return false
+            val definitions = templates.associateBy { it.id }
+            for (rowId in ids) {
+                val indices = rowLayers["$id/$rowId"] ?: continue
+                val row = bindings.store(spec.source).get(rowId) ?: return false
+                for (index in indices) {
+                    val p = layers[index]
+                    val n = p.node
+                    val raw = definitions[n.id.substringAfterLast('/')] ?: return false
+                    val next = bindings.resolve(raw, row, "$id/$rowId/")
+                    if (next.enabled != n.enabled || next.actionContext != n.actionContext) return false
+                    if (next != n) replacements[index] = p.copy(node = next)
+                    // Even unchanged buttons need the new row snapshot after flush.
+                    if (n.action != null) damage.mark(index, DirtyFlag.INTERACTION)
+                }
+            }
+        }
+        replacements.forEach { (i, p) ->
+            layers[i] = p
+            placedById[p.node.id] = p
+            damage.mark(i, DirtyFlag.CONTENT)
+        }
+        return true
+    }
+
     fun placed(id: String) = placedById[id]
     fun node(id: String): Node? = placedById[id]?.node
     val layers = mutableListOf<Placed>()
+    val ranges = mutableMapOf<String,IntRange>()
     val limits = mutableMapOf<String,Int>()
     private val stopValues = linkedMapOf<String,List<Int>>()
     val stops: Map<String,List<Int>> get() = stopValues
@@ -69,7 +135,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
             layers.clear()
             engine.compose(targets,layers,inert,canvas)
         } else targets = layers
-        placedById = layers.filterNot { it.retired }.associateBy { it.node.id }
+        placedById = layers.filterNot { it.retired }.associateByTo(hashMapOf()) { it.node.id }
         depths = depthPlan.resolve(layers)
         // The clipping thumb is painted after its own subtree, but below later siblings.
         for ((i, placed) in layers.withIndex()) {
@@ -213,6 +279,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
             val window=bindings.window(n)
             val grid=n.type==Kind.GRID
             if (grid) {
+                ranges[n.id] = window.offset until window.offset + window.rows.size
                 val columns=n.columns
                 val cw=(pw+gap)/columns-gap
                 val ch=(ph+gap)/repeat.rows-gap
@@ -233,6 +300,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
                 val visibleEnd=if(n.column) (childClip.y+childClip.h-top)/scale else (childClip.x+childClip.w-left)/scale
                 val first=kotlin.math.floor((offset+visibleStart)/pitch).toInt().coerceAtLeast(0)
                 val end=minOf(window.rows.size,kotlin.math.ceil((offset+visibleEnd)/pitch).toInt())
+                ranges[n.id] = first until end
                 for (i in first until end) {
                     val item=window.rows[i]
                     val cell=if(n.column) Rect(left,top+(i*pitch-offset)*scale,pw,main)

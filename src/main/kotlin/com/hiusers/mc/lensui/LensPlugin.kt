@@ -4,20 +4,17 @@ import com.github.retrooper.packetevents.PacketEvents
 import com.github.retrooper.packetevents.util.PEVersion
 import com.hiusers.mc.lensui.assets.*
 import com.hiusers.mc.lensui.command.LensCommands
+import com.hiusers.mc.lensui.core.SessionTimeout
 import com.hiusers.mc.lensui.integration.*
 import com.hiusers.mc.lensui.official.OfficialPacks
 import com.hiusers.mc.lensui.official.OfficialScreens
-import com.hiusers.mc.lensui.core.SessionTimeout
 import com.hiusers.mc.lensui.platform.MinecraftTarget
-import com.hiusers.mc.lensui.platform.PaperBridge
-import com.hiusers.mc.lensui.script.KetherBook
-import com.hiusers.mc.lensui.runtime.*
 import com.hiusers.mc.lensui.platform.SessionScheduler
-import java.util.concurrent.ConcurrentHashMap
+import com.hiusers.mc.lensui.runtime.*
+import com.hiusers.mc.lensui.script.KetherBook
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.command.CommandSender
-import java.util.function.Consumer
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -34,16 +31,16 @@ import taboolib.common.platform.Plugin
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.ArrayBlockingQueue
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.function.Consumer
 import java.util.logging.Level
 
 @Suppress("DEPRECATION") // PluginDescriptionFile is shared by Spigot and Paper.
-internal object LensPlugin : Plugin(), Listener {
-    lateinit var bridge: PaperBridge
-        private set
+internal object LensPlugin : Plugin(), Listener, LensProvider {
     // InventoryView changed from a class to an interface in 1.21.
     private val inventoryType = org.bukkit.inventory.InventoryView::class.java.getMethod("getType")
     // Slow external source suppliers must not starve pack builds, or vice versa.
@@ -64,7 +61,8 @@ internal object LensPlugin : Plugin(), Listener {
     private var pending: Reload? = null
     private var exporting: Export? = null
     private lateinit var protocols: ClientProtocols
-    private lateinit var confirmation: PackReceipt
+    private lateinit var gateway: PacketGateway
+    private val confirmation get() = gateway.receipts
     lateinit var serverTarget: MinecraftTarget
         private set
     private lateinit var shaderRegistration: SceneRegistrations
@@ -74,8 +72,6 @@ internal object LensPlugin : Plugin(), Listener {
     private lateinit var packId: UUID
     private lateinit var renderer: String
     private var ticker: AutoCloseable? = null
-    var nativeComparison = false
-        private set
 
     override fun onEnable() {
         host = Bukkit.getPluginManager().getPlugin("LensUI") as JavaPlugin
@@ -86,13 +82,7 @@ internal object LensPlugin : Plugin(), Listener {
             events.serverManager.version.protocolVersion == serverTarget.protocol) {
             "LensUI needs PacketEvents 2.15.1+ for $version; found ${events.version}"
         }
-        // Development-only baseline. Never auto-fallback to an unverified native ABI.
-        nativeComparison = java.lang.Boolean.getBoolean("lensui.compareNative")
-        if (nativeComparison) {
-            check(!SessionScheduler.regionized && !serverTarget.flatPrograms && Bukkit.getName() == "Paper")
-            bridge = PaperBridge(serverTarget)
-        }
-        val transport = if (nativeComparison) "native comparison" else "PacketEvents ${events.version}"
+        val transport = "PacketEvents ${events.version}"
         host.logger.info("LensUI · ${Bukkit.getName()} $version, protocol ${serverTarget.protocol}, $transport, pack $PACK_FILE")
         if (host.dataFolder.resolve("screen.yml").exists() || host.dataFolder.resolve("screens").listFiles().orEmpty().any { it.extension == "yml" }) {
             host.logger.warning("LensUI ${host.description.version} 仅加载 JSON 界面，原有 YAML 界面已保留但不再读取。请备份后迁移。")
@@ -105,8 +95,7 @@ internal object LensPlugin : Plugin(), Listener {
         OfficialPacks.seed(host.dataFolder, { id -> host.config.getBoolean("official.$id",true) }) { path ->
             requireNotNull(host.getResource(path)) { "Missing embedded UI package: $path" }
         }
-        PacketInput.start()
-        confirmation = PacketReceipt(packId,serverTarget.protocol)
+        gateway = PacketGateway(packId,serverTarget.protocol)
         protocols = ClientProtocols(host.logger)
         shaderRegistration = SceneRegistrations(host.logger)
         xerrEnabled = host.config.getBoolean("xerr.enabled", true)
@@ -117,6 +106,7 @@ internal object LensPlugin : Plugin(), Listener {
         workers = ThreadPoolExecutor(4,4,30,TimeUnit.SECONDS,ArrayBlockingQueue(128),
             java.util.concurrent.ThreadFactory { task -> Thread(task,"LensUI-source").apply { isDaemon=true } })
         workers.allowCoreThreadTimeOut(true)
+        LensUI.provider = this
         accepting = true
         LensCommands(
             catalog = { active.bundle },
@@ -126,7 +116,7 @@ internal object LensPlugin : Plugin(), Listener {
                     OfficialScreens.command(id, bundle.screens.getValue(id), bundle.art, player, options)
                 }
             },
-            close = { player -> close(player.uniqueId, reason = LensCloseReason.USER) },
+            close = { player -> sessions[player.uniqueId]?.requestUserClose() },
             reload = { sender, id -> SessionScheduler.global(host) { reload(sender, id) } },
             export = { sender, id -> SessionScheduler.global(host) { export(sender, id) } },
             stats = { sender ->
@@ -136,7 +126,7 @@ internal object LensPlugin : Plugin(), Listener {
         ).register(requireNotNull(host.getCommand("lensui")))
         Bukkit.getPluginManager().registerEvents(this, host)
         ticker = SessionScheduler.timer(host) {
-            PacketInput.expireReturns()
+            gateway.tick()
             finishReload()
             finishExport()
         }
@@ -275,9 +265,9 @@ internal object LensPlugin : Plugin(), Listener {
         shaderRegistration.close()
     }
 
-    fun hasScreen(id: String): Boolean = accepting && id in active.bundle.screens
+    override fun hasScreen(id: String): Boolean = accepting && id in active.bundle.screens
 
-    fun session(player: Player): LensSession? {
+    override fun session(player: Player): LensSession? {
         SessionScheduler.requireOwner(player)
         return sessions[player.uniqueId]
     }
@@ -286,14 +276,14 @@ internal object LensPlugin : Plugin(), Listener {
         host.config.getInt("session.idle-seconds", 180), host.config.getInt("session.max-seconds", 1800)
     )
 
-    fun open(player: Player, screen: String, configure: Consumer<LensOptions>? = null): LensSession? {
+    override fun open(player: Player, screen: String, configure: Consumer<LensOptions>?): LensSession? {
         val result = tryOpen(player, screen, configure)
         result.failure?.let { player.sendMessage("LensUI · ${it.message}${if (it == LensOpenFailure.UNKNOWN_SCREEN) "：$screen" else ""}") }
         return result.session
     }
 
     @Suppress("DEPRECATION") // Paper exposes the client ground flag for admission to the UI.
-    fun tryOpen(player: Player, screen: String, configure: Consumer<LensOptions>?): LensOpenResult {
+    override fun tryOpen(player: Player, screen: String, configure: Consumer<LensOptions>?): LensOpenResult {
         SessionScheduler.requireOwner(player)
         fun failure(reason: LensOpenFailure) = LensOpenResult(null, reason)
         if (!accepting || !::host.isInitialized || !host.isEnabled) return failure(LensOpenFailure.NOT_READY)
@@ -329,6 +319,7 @@ internal object LensPlugin : Plugin(), Listener {
             OfficialScreens.defaults(screen,definition.defaults,player,options,
                 canJump = !serverTarget.flatPrograms && enhanced?.flatPrograms == false)
             configure?.accept(options)
+            if (!options.providers.keys.containsAll(definition.sources.keys)) return failure(LensOpenFailure.MISSING_SOURCE)
             if (!accepting || active !== installed) return failure(LensOpenFailure.NOT_READY)
             if (!player.isOnline) return failure(LensOpenFailure.PLAYER_UNAVAILABLE)
             val openedHash = installed.bundle.sha1
@@ -350,7 +341,10 @@ internal object LensPlugin : Plugin(), Listener {
                     } else created.tick()
                 }
             }
-            created.open()
+            if (!created.open()) {
+                close(created.id,false,LensCloseReason.INVALIDATED)
+                return failure(LensOpenFailure.CANCELLED)
+            }
             return if (created.isOpen) LensOpenResult(created, null) else failure(LensOpenFailure.START_FAILED)
         } catch (failure: Exception) {
             host.logger.log(Level.SEVERE, "LensUI could not open $screen", failure)
@@ -380,7 +374,7 @@ internal object LensPlugin : Plugin(), Listener {
         val expected = expectedPackSha1(target) ?: return false
         return integration.authority.permitsRendering(confirmation.matches(player, target.protocol, advertised, expected)) {
             shaderRegistration.isApplied(target, player.uniqueId) ||
-                (confirmation as? PacketReceipt)?.appliedWithoutId(player,expected) == true
+                confirmation.appliedWithoutId(player,expected)
         }
     }
 
@@ -405,6 +399,7 @@ internal object LensPlugin : Plugin(), Listener {
 
     override fun onDisable() {
         accepting = false
+        LensUI.provider = null
         ticker?.close()
         // Do not publish a late result. Release a staged file even if the worker is still busy.
         pending?.work?.thenAccept { it.close() }
@@ -414,10 +409,7 @@ internal object LensPlugin : Plugin(), Listener {
             if (session.owned()) close(session.id, reason = LensCloseReason.DISABLE)
             else if (sessions.remove(session.id, session)) session.retire(LensCloseReason.DISABLE)
         }
-        if (::confirmation.isInitialized) {
-            PacketInput.stop()
-            confirmation.close()
-        }
+        if (::gateway.isInitialized) gateway.close()
         if (::shaderRegistration.isInitialized) shaderRegistration.close()
         builds.shutdown()
         if (::workers.isInitialized) workers.shutdownNow()

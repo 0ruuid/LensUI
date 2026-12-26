@@ -44,6 +44,7 @@ internal class Dataset private constructor(val fields: Row, val lists: Map<Strin
             return Dataset(fields,lists)
         }
     }
+    fun withRows(name: String, rows: List<Row>) = Dataset(fields,lists + (name to rows))
     fun merge(patch: Dataset): Dataset {
         val snapshots = (fields.visuals() - patch.fields.keys - patch.lists.keys) + patch.fields.visuals()
         val merged = VisualRow(snapshots).apply { putAll(fields); keys.removeAll(patch.lists.keys); putAll(patch.fields) }
@@ -54,7 +55,8 @@ internal class Dataset private constructor(val fields: Row, val lists: Map<Strin
 internal data class Match(val column: String, val dataKey: String)
 internal data class RepeatSpec(val source: String, val template: Node, val rows: Int, val rowHeight: Int,
                                val filter: String?, val sort: String?, val descending: Boolean, val match: Match?,
-                               val reverseField: String?)
+                               val reverseField: String?, val searchFields: Set<String> = emptySet(),
+                               val sortType: SortType = SortType.AUTO)
 internal data class Window(val rows: List<Row>, val offset: Int, val pages: Int, val index: Int, val totalRows: Int)
 
 internal class Bindings(val screen: TreeScreen, private val user: String = "", data: Dataset = screen.defaults,
@@ -63,10 +65,30 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
     val values = mutableMapOf<String,String>()
     val pages = mutableMapOf<String,Int>()
     val choices = mutableMapOf<String,String>()
-    private data class Query(val needle: String, val exact: String, val descending: Boolean)
-    private val filters = mutableMapOf<String,Pair<Query,List<Row>>>()
+    val remote = mutableSetOf<String>()
+    val pageStatuses=mutableMapOf<String,com.hiusers.mc.lensui.LensPageStatus>()
+    val remoteEdges = mutableMapOf<String,Pair<Boolean,Boolean>>()
+    var turnRemote: ((String, Int) -> Boolean)? = null
+    private val stores = mutableMapOf<String,RowStore>()
+    private val versions = mutableMapOf<String,Long>()
+    // Only a real preview binding requires invalidating the rest of the screen
+    // when the first row changes. The visible template can otherwise repaint alone.
+    private val previewsUsed = screen.nodes.flatMap { node ->
+        listOfNotNull(node.text,node.src,node.actionContext,node.placeholder,node.enabledWhen,
+            node.visibleWhen,node.meter,node.tooltip,node.tooltipItem,node.appearance?.skin) +
+            node.appearance?.equipment.orEmpty().values
+    }.flatMap { text -> binding.findAll(text).map { it.groupValues[1] }.toList() }
+        .filter { ".preview." in it }.mapTo(hashSetOf()) { it.substringBefore('.') }
+    private val filters = mutableMapOf<String,Pair<RowQuery,RowStore.View>>()
     private val picked = mutableMapOf<String,Row>()
-    private val byId=mutableMapOf<String,Map<String,Row>>()
+    fun revision(name: String) = versions[name] ?: 0L
+    fun store(name: String) = stores.getOrPut(name) { RowStore(dataset.lists[name].orEmpty()) }
+    fun row(component: String, id: String?) = screen.repeaters[current]?.firstOrNull {
+        it.id == component.substringBefore('/')
+    }?.repeat?.let { spec -> id?.let { store(spec.source).get(it) } } ?: selected.takeIf { it["id"] == id }.orEmpty()
+    var changedRows = 0L; private set
+    fun stats() = "rows_changed=$changedRows sorts=${stores.values.sumOf { it.sorts }} filters=${stores.values.sumOf { it.scans }}"
+
     private val slots = mutableMapOf<String,String>()
     private val previews = mutableMapOf<String,Visual>()
     val status = mutableMapOf<String,String>()
@@ -89,6 +111,10 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
     fun update(patch: Dataset): Set<String> {
         val previous = dataset
         dataset = dataset.merge(patch)
+        for (name in patch.lists.keys + patch.fields.keys.intersect(previous.lists.keys)) {
+            stores.remove(name)
+            versions[name] = revision(name)+1
+        }
         val changed = mutableSetOf<String>()
         for (node in screen.scrollContexts) {
             val key = node.scrollSpec.resetOn
@@ -113,7 +139,7 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
                     oldIds != nextIds -> scrollRearms += node.id
                 }
             }
-            pages.remove(node.id); filters.remove(node.id); byId.remove(node.id)
+            pages.remove(node.id); filters.remove(node.id)
             // Never keep a selection (or an old price) when the group or selected row changes.
             val choice = choices[page] ?: continue
             if (!choice.startsWith(node.id + "/")) continue
@@ -129,34 +155,74 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
     fun takeScrollResets(): Set<String> = scrollResets.toSet().also { scrollResets.clear() }
     fun takeScrollRearms(): Set<String> = scrollRearms.toSet().also { scrollRearms.clear() }
     fun refresh(key: String? = null) {
-        if(key==null) { filters.clear(); byId.clear(); placeholders.clear(); return }
+        if(key==null) { filters.clear(); placeholders.clear(); return }
         placeholders.remove(key.removePrefix("papi.").let { "papi.$it" })
         for(n in screen.nodes) if(n.id==key || n.repeat?.source==key) {
-            filters.remove(n.id); byId.remove(n.id)
+            filters.remove(n.id)
         }
     }
     fun invalidate(list: String) { pages.remove(list); choices.remove(current) }
 
-    /** Return the complete filtered/sorted list, not only the current virtual window. */
-    fun rows(n: Node): List<Row> {
+    fun rows(n: Node): RowStore.View {
         val r = requireNotNull(n.repeat)
-        val needle = values[r.filter].orEmpty().trim().lowercase()
-        val query = Query(needle, dataset.fields[r.match?.dataKey].orEmpty(),
+        val rows = store(r.source)
+        if (r.source in remote) return rows.all
+        val query = RowQuery(values[r.filter].orEmpty().trim().lowercase(), dataset.fields[r.match?.dataKey].orEmpty(),
             r.descending xor (r.reverseField != null && values[r.reverseField].toBoolean()))
         val cached = filters[n.id]
         if (cached?.first == query) return cached.second
-        val all = dataset.lists[r.source].orEmpty()
-        val matching = if (needle.isEmpty() && query.exact.isEmpty()) all else all.filter { row ->
-            (query.exact.isEmpty() || row[r.match?.column] == query.exact) &&
-                (needle.isEmpty() || row.values.any { it.contains(needle,true) })
+        return rows.view(r,query).also { filters[n.id] = query to it }
+    }
+
+    private fun needsQuery(n: Node, delta: RowChange): Boolean {
+        val spec=n.repeat ?: return false
+        if (delta.structural || n.type==Kind.CANVAS) return true
+        if (spec.source in remote) return false
+        val search=!filters[n.id]?.first?.needle.isNullOrEmpty()
+        return spec.sort in delta.fields || spec.match?.column in delta.fields ||
+            search && (spec.searchFields.isEmpty() || spec.searchFields.any { it in delta.fields })
+    }
+
+    // Preflight against the final replacement snapshot without touching live rows.
+    fun validateReplacement(patch: Dataset, edits: List<RowEdit>) {
+        for ((name,ops) in edits.groupBy { it.source }) {
+            require(name !in patch.fields)
+            val target = patch.lists[name]?.let(::RowStore) ?: store(name)
+            target.plan(ops)
         }
-        val order = r.sort?.let { key ->
-            val cmp=compareBy<Row> { it[key]?.toDoubleOrNull() }.thenBy { it[key].orEmpty() }
-            matching.sortedWith(if (query.descending) cmp.reversed() else cmp)
-        } ?: matching
-        byId.remove(n.id)
-        filters[n.id]=query to order
-        return order
+    }
+
+    var contentOnly = false; private set
+    fun edit(edits: List<RowEdit>, visible: Set<String>): Set<String> {
+        contentOnly = true
+        val plans = edits.groupBy { it.source }.mapValues { (name,ops) ->
+            require(name !in dataset.fields) { "$name is not a list" }
+            store(name).plan(ops)
+        }
+        val dirty = mutableSetOf<String>()
+        for ((name,apply) in plans) {
+            val delta = apply()
+            if (delta.ids.isEmpty()) continue
+            changedRows += delta.ids.size
+            versions[name] = revision(name)+1
+            dataset = dataset.withRows(name,store(name).all)
+            for ((page, nodes) in screen.repeaters) for (n in nodes) {
+                val spec = n.repeat ?: continue
+                if (spec.source != name) continue
+                val queryChanged = needsQuery(n,delta)
+                if (queryChanged) filters.remove(n.id)
+                if (delta.structural) scrollRearms += n.id
+                val choice = choices[page]?.takeIf { it.startsWith(n.id+"/") }
+                val selectedChanged = choice?.substringAfter('/')?.substringBefore('/') in delta.ids
+                val previewChanged = n.id in previewsUsed && !queryChanged && window(n).rows.firstOrNull()?.get("id") in delta.ids
+                if (queryChanged || selectedChanged || previewChanged) contentOnly=false
+                if (selectedChanged && (queryChanged || store(name).get(choice!!.substringAfter('/').substringBefore('/')) == null))
+                    choices.remove(page)
+                if (queryChanged || selectedChanged || previewChanged || delta.ids.any { "${n.id}/$it" in visible })
+                    dirty += n.id
+            }
+        }
+        return dirty
     }
 
     fun window(n: Node): Window {
@@ -176,13 +242,23 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             slots[prefix+"count"]=w.totalRows.toString()
             slots[prefix+"page"]=(w.index+1).toString(); slots[prefix+"pages"]=w.pages.toString()
             slots[prefix+"prev"]=(w.index>0).toString(); slots[prefix+"next"]=(w.index+1<w.pages).toString()
+            if (n.type==Kind.GRID) pageStatuses[n.id]?.let { status ->
+                val capacity = n.columns*n.repeat!!.rows
+                slots[prefix+"page"] = (status.offset/capacity + w.index + 1).toString()
+                slots[prefix+"pages"] = status.totalCount?.let { ((it-1).coerceAtLeast(0)/capacity+1).toString() }.orEmpty()
+                slots[prefix+"count"] = status.totalCount?.toString().orEmpty()
+            }
+            remoteEdges[n.id]?.let { (previous,next) ->
+                slots[prefix+"prev"] = (previous || w.index>0).toString()
+                slots[prefix+"next"] = (next || w.index+1<w.pages).toString()
+            }
             slots[prefix+"empty"]=w.rows.isEmpty().toString()
             val key=selectedKey.orEmpty()
             val own=key.startsWith(n.id+"/")
             if (own) {
                 val id=key.substringAfter('/').substringBefore('/')
                 selected = if(n.type==Kind.SCROLL) {
-                    byId.getOrPut(n.id) { w.rows.associateBy { it.getValue("id") } }[id].orEmpty()
+                    rows(n).find(id).orEmpty()
                 } else w.rows.firstOrNull { it["id"] == id }.orEmpty()
                 if (selected.isEmpty()) choices.remove(current)
             }
@@ -198,14 +274,14 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             if (owner==null) emptyMap() else {
                 val rows=window(owner).rows
                 if(owner.type==Kind.GRID) rows.firstOrNull { it["id"]==node.itemId }.orEmpty()
-                else byId.getOrPut(owner.id) { rows.associateBy { it.getValue("id") } }[node.itemId].orEmpty()
+                else this@Bindings.rows(owner).find(node.itemId).orEmpty()
             }
         }
         put("event",event); put("page",current); put("component",node?.id.orEmpty())
         put("itemId",row["id"].orEmpty()); put("selectedId",selectedId.orEmpty())
         put("value",this@Bindings.values[node?.id].orEmpty()); put("viewer",user)
         dataset.fields.forEach { (k,v) -> put("data_$k",v) }
-        status.forEach { (k,v) -> put("ui_${k.replace('.','_')}",v) }
+        status.forEach { (k,v) -> if (!k.startsWith("@")) put("ui_${k.replace('.','_')}",v) }
         this@Bindings.values.forEach { (k,v) -> put("field_$k",v) }
         row.forEach { (k,v) -> put("item_$k",v) }
         selected.forEach { (k,v) -> put("selected_$k",v) }
@@ -218,12 +294,15 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             val choice = choices[page] ?: return@getOrPut emptyMap()
             val owner = screen.repeaters[page]?.firstOrNull { choice.startsWith(it.id+"/") } ?: return@getOrPut emptyMap()
             val id = choice.substringAfter('/').substringBefore('/')
-            byId.getOrPut(owner.id) {
-                dataset.lists[owner.repeat!!.source].orEmpty().associateBy { it.getValue("id") }
-            }[id].orEmpty()
+            store(owner.repeat!!.source).get(id).orEmpty()
         }
     }
     private fun value(key: String, row: Row): String = when {
+        key.startsWith("action.") && (key.endsWith(".rowBusy") || key.endsWith(".rowFailed")) -> {
+            val action = key.removePrefix("action.").substringBeforeLast('.')
+            row["id"]?.let { status[ActionJobs.rowKey(current, it, action) + key.substringAfterLast('.')] } ?: "false"
+        }
+        key == "page.busy" -> status["@page/$current/busy"] ?: "false"
         key == "player" -> user
         key == "selected" -> selectedKey?.let { "true" } ?: "false"
         key.startsWith("choice.") -> {

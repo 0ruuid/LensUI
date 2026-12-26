@@ -6,7 +6,9 @@ import org.bukkit.event.player.PlayerEvent
 
 /** A UI intent, not permission to run a command or modify inventory. All values are untrusted. */
 class LensActionEvent(player: Player, val screenId: String, val pageId: String, val componentId: String,
-                      val action: String, val values: Map<String, String>, val itemId: String?, val session: LensSession) : PlayerEvent(player) {
+                      val action: String, val values: Map<String, String>, val itemId: String?, val session: LensSession,
+                      val row: Map<String, String> = emptyMap()) : PlayerEvent(player) {
+    val rowId get() = itemId
     override fun getHandlers() = HANDLERS
     companion object {
         private val HANDLERS = HandlerList()

@@ -1,6 +1,6 @@
-package com.hiusers.mc.lensui.runtime
+package com.hiusers.mc.lensui.core
 
-/** Bounded recent samples. Sorting happens only when an operator reads stats. */
+/** Bounded recent samples. Sorting happens only when publishing diagnostics. */
 internal class MetricSamples(size: Int = 128) {
     private val samples = LongArray(size)
     private var next = 0

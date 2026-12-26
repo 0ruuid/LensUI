@@ -1,4 +1,7 @@
 import com.hiusers.mc.lensui.LensSession;
+import com.hiusers.mc.lensui.LensActionOptions;
+import com.hiusers.mc.lensui.LensActionPolicy;
+import com.hiusers.mc.lensui.LensLockScope;
 import com.hiusers.mc.lensui.LensUI;
 import org.bukkit.entity.Player;
 
@@ -12,5 +15,27 @@ final class ConsumerCheck {
                 if (event.getItemId() != null) event.getSession().close();
             })
             .on("skip", event -> event.getSession().close()));
+    }
+}
+
+final class AuctionConsumer {
+    LensSession open(Player player) {
+        return LensUI.open(player, "auction:main", options -> {
+            options.pagedSource("auction", request ->
+                new com.hiusers.mc.lensui.LensPage(java.util.List.of(
+                    java.util.Map.of("id","diamond","name","Diamond","stock",25))));
+            options.beforeValueChange("amount", event -> {
+                if ("0".equals(event.getNewValue())) event.cancel();
+            });
+            options.onActionAsync("bid", new LensActionOptions(LensActionPolicy.IGNORE, LensLockScope.CUSTOM,
+                8000L, intent -> intent.getComponentId() + ":" + intent.getRowId()), intent ->
+                java.util.concurrent.CompletableFuture.completedFuture(java.util.Map.of("bid", "accepted")));
+            options.onActionAsync("buy", intent ->
+                java.util.concurrent.CompletableFuture.completedFuture(java.util.Map.of("status","ok")));
+        });
+    }
+    void change(LensSession session) {
+        session.batch(data -> data.patchRow("auction","diamond",java.util.Map.of("stock",24)));
+        session.getPageScope().delay(1, s -> s.getSources().get("auction").refresh());
     }
 }

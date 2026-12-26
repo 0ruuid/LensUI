@@ -42,7 +42,7 @@ dependencies {
     for (module in listOf("api", "spigot")) {
         compileOnly("com.github.retrooper:packetevents-$module:2.15.1") { isTransitive = false }
     }
-    compileOnly(files(server))
+
     compileOnly(fileTree(paper.resolve("libraries")) { include("**/*.jar") })
     val gson = fileTree(paper.resolve("libraries/com/google/code/gson/gson")) { include("**/*.jar") }
     add(authoring.implementationConfigurationName, gson)
@@ -52,7 +52,11 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
 }
 
-kotlin { jvmToolchain(21) }
+kotlin {
+    jvmToolchain(21)
+    // The plugin supplies the public types at runtime, including internal provider access.
+    sourceSets.main { kotlin.srcDir("api/src/main/kotlin") }
+}
 tasks.compileKotlin { doFirst { require(server.isFile) { "Set -PpaperHome to a bootstrapped Paper 26.2 server" } } }
 tasks.test {
     useJUnitPlatform()
@@ -269,3 +273,16 @@ val verifyLensDistribution by tasks.registering {
     }
 }
 tasks.check { dependsOn(verifyLensDistribution) }
+
+// Verify a Java consumer against the published API JAR, without the implementation classpath.
+val verifyApi by tasks.registering(JavaCompile::class) {
+    dependsOn(":api:jar")
+    source("src/test/consumer")
+    classpath = files("api/build/libs/lensui-api-${project.version}.jar") +
+        fileTree(paper.resolve("libraries")) { include("**/*.jar") }
+    destinationDirectory.set(layout.buildDirectory.dir("verification/consumer"))
+    options.compilerArgs.add("-proc:none")
+    javaCompiler.set(javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    options.release.set(21)
+}
+tasks.check { dependsOn(verifyApi) }
