@@ -3,10 +3,10 @@ package com.hiusers.mc.lensui.core
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 
-/** Only the client is relocated. Paper keeps the real player at the opening position. */
+/** Only the client is relocated. The server keeps the real player at the opening position. */
 internal class StageAnchor(val x: Double, val y: Double, val z: Double) {
     companion object {
-        // Paper allocates non-negative teleport IDs. Never consume a real teleport confirmation.
+        // The server allocates non-negative teleport IDs. Never consume a real teleport confirmation.
         private val sequence = AtomicInteger()
         private const val RETRY_WINDOW = 20
         private const val MAX_REPAIRS = 3
@@ -27,4 +27,9 @@ internal class StageAnchor(val x: Double, val y: Double, val z: Double) {
         }
         return ++repairs <= MAX_REPAIRS
     }
+}
+
+/** Bound the post-close filter even if a client never acknowledges a return. */
+internal class StageReturn(val anchor: StageAnchor, private val started: Long) {
+    fun expired(now: Long) = now - started >= 2_000_000_000L
 }

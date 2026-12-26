@@ -38,7 +38,10 @@ internal enum class MinecraftTarget(
         private val byProtocol = values().associateBy { it.protocol }
         fun fromProtocol(protocol: Int?): MinecraftTarget? = byProtocol[protocol]
 
+        // Spigot reports 1.21.11-R0.2-SNAPSHOT, Paper 26.x reports 26.4.build.71-alpha.
+        fun fromBukkitVersion(api: String) = resolve(api.substringBefore('-').substringBefore(".build."))
+
         fun resolve(version: String) = values().singleOrNull { it.version == version || version in it.patches }
-            ?: error("Unsupported Paper $version; expected 1.20.1–1.21.11, 26.1.x, 26.2, 26.3 or 26.4")
+            ?: error("Unsupported Minecraft $version; expected 1.20.1–1.21.11, 26.1.x, 26.2, 26.3 or 26.4")
     }
 }

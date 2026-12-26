@@ -1,7 +1,7 @@
 package com.hiusers.mc.lensui.script
 
 import com.hiusers.mc.lensui.core.*
-import org.bukkit.Bukkit
+import com.hiusers.mc.lensui.platform.SessionScheduler
 import org.bukkit.entity.Player
 import taboolib.common.TabooLib
 import taboolib.common.runtime.ScopedContext
@@ -45,9 +45,10 @@ internal class KetherRuntime(private val book: KetherBook, private val player:Pl
     private var disposed=false
 
     private fun start(name:String, variables:Map<String,Any>, output:ScriptChanges?):ScriptContext {
-        check(Bukkit.isPrimaryThread())
+        SessionScheduler.requireOwner(player)
         val program:Script=book.programs.getValue(name)
-        return ScriptContext.create(program) {
+        val context = if (SessionScheduler.regionized) FoliaScript(program) else ScriptContext.create(program)
+        return context.apply {
             sender=adaptPlayer(player)
             this["screen"]=screenId
             for ((k,v) in variables) this[k]=v
@@ -59,11 +60,14 @@ internal class KetherRuntime(private val book: KetherBook, private val player:Pl
         try {
             context to context.runActions()
         } catch (failure: Exception) {
-            runCatching { context.terminate() }
+            runCatching { stop(context) }
             throw failure
         }
     }
-    private fun stop(context: ScriptContext) = ScopedContext.runWith(book.owner) { context.terminate() }
+    private fun stop(context: ScriptContext) = ScopedContext.runWith(book.owner) {
+        (context as? FoliaScript)?.queue?.discard()
+        context.terminate()
+    }
     private fun failed(name:String,error:Exception) {
         logger.log(Level.WARNING,"LensUI Kether: $screenId.scripts.$name (${player.uniqueId})",error)
     }
@@ -109,6 +113,10 @@ internal class KetherRuntime(private val book: KetherBook, private val player:Pl
         if(pending.isEmpty()) return
         for(job in pending.values.toList()) {
             if(pending[job.key]!==job) continue
+            if (job.context is FoliaScript && age < job.deadline) {
+                ScopedContext.runWith(book.owner) { job.context.queue.tick() }
+                if (pending[job.key] !== job) continue
+            }
             if(job.result.isDone) {
                 pending.remove(job.key); finish(job)
             } else if(age>=job.deadline) {
@@ -117,6 +125,13 @@ internal class KetherRuntime(private val book: KetherBook, private val player:Pl
             }
         }
     }
+    // Folia retirement has no player owner: avoid invoking any third-party close hooks.
+    fun retire() {
+        disposed = true
+        pending.values.forEach { (it.context as? FoliaScript)?.queue?.discard() }
+        pending.clear()
+    }
+
     fun cancel(dispose:Boolean=false) {
         if(dispose) disposed=true
         val jobs=pending.values.toList()

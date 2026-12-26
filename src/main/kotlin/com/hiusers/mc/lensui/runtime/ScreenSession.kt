@@ -2,6 +2,7 @@ package com.hiusers.mc.lensui.runtime
 
 import com.hiusers.mc.lensui.integration.placeholders
 import com.hiusers.mc.lensui.platform.MinecraftTarget
+import com.hiusers.mc.lensui.platform.SessionScheduler
 import com.hiusers.mc.lensui.platform.TextDisplayMetrics
 import com.hiusers.mc.lensui.core.*
 import com.hiusers.mc.lensui.assets.*
@@ -16,14 +17,15 @@ import com.hiusers.mc.lensui.LensOptions
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 
-/** Netty only enqueues immutable input. Rendering, config and Bukkit always stay on the server thread. */
+/** Netty only enqueues immutable input. Rendering, config and Bukkit always stay on the player owner thread. */
 internal class ScreenSession(private val player: Player, override val screenId: String, private val config: TreeScreen,
                              art: Art, val clientTarget: MinecraftTarget?, viewer: MinecraftTarget?, options: LensOptions, book: KetherBook,
                              private val log: Logger, workers: java.util.concurrent.Executor, private val timeout: SessionTimeout,
                              private val terminate: (LensCloseReason) -> Unit) : LensSession {
     val id = player.uniqueId
-    private val port: InputPort = if (com.hiusers.mc.lensui.LensPlugin.serverTarget.flatPrograms)
-        ClassicInput(player,config,clientTarget) else PaperInput(player,config,clientTarget,TextDisplayMetrics.forViewer(viewer))
+    private val port: InputPort = if (com.hiusers.mc.lensui.LensPlugin.nativeComparison)
+        PaperInput(player,config,clientTarget,TextDisplayMetrics.forViewer(viewer))
+    else PacketInput(player,config,clientTarget,TextDisplayMetrics.forViewer(viewer))
     private val stage = port.stage
     private val anchor = stage.anchor
     private val input = port.input
@@ -53,15 +55,18 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     override val canGoBack get() = view.state.canGoBack
     override val values get() = view.state.values.toMap()
     override val selectedId get(): String? {
-        check(Bukkit.isPrimaryThread()) { "LensSession requires the main thread" }
+        SessionScheduler.requireOwner(player)
         if (!closed) applyUpdates()
         return view.state.bindings.selectedId
     }
-    override fun sourceState(id: String) = sources.state(id)
+    override fun sourceState(id: String): com.hiusers.mc.lensui.LensLoadState? {
+        SessionScheduler.requireOwner(player)
+        return sources.state(id)
+    }
     override fun retry(id: String) = active() && sources.load(id,true)
     override fun reloadSource(id: String) = active() && sources.load(id,false)
     private fun active(): Boolean {
-        check(Bukkit.isPrimaryThread()) { "LensSession requires the main thread" }
+        SessionScheduler.requireOwner(player)
         return state == LensState.ACTIVE
     }
     override fun push(page: String) = navigate("page",page)
@@ -79,15 +84,15 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     private fun exit(reason: LensCloseReason = LensCloseReason.USER) = terminate(reason)
     override fun update(key:String, value:Any) = update(mapOf(key to value))
     override fun update(values:Map<String,*>) {
-        check(Bukkit.isPrimaryThread() && !closed) { "LensSession.update requires a live session on the main thread" }
+        check(owned() && !closed) { "LensSession.update requires a live session on the player owner thread" }
         updates.add(snapshots(values))
     }
     override fun refresh() {
-        check(Bukkit.isPrimaryThread() && !closed)
+        check(owned() && !closed)
         updates.invalidate(null)
     }
     override fun refresh(key:String) {
-        check(Bukkit.isPrimaryThread() && !closed); require(key.isNotBlank())
+        check(owned() && !closed); require(key.isNotBlank())
         updates.invalidate(key)
     }
     private fun applyUpdates() {
@@ -100,11 +105,16 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     internal fun dismiss() {
         if (active() && view.state.dismiss() == Effect.Close) close()
     }
-    override fun close() { check(Bukkit.isPrimaryThread()); if(!closed) exit(LensCloseReason.API) }
+    override fun close() { check(owned()); if(!closed) exit(LensCloseReason.API) }
     private val tickMicros = MetricSamples()
     private val packetsPerTick = MetricSamples()
 
-    fun stats() = "$screenId/$pageId · ${clientTarget?.version ?: "compatible"} · $state · ${stage.stats()} · ${view.stats()} · " +
+    fun owned() = SessionScheduler.owns(player)
+    var timer: AutoCloseable? = null
+    @Volatile var report = screenId
+        private set
+
+    private fun stats() = "$screenId/$pageId · ${clientTarget?.version ?: "compatible"} · $state · ${stage.stats()} · ${view.stats()} · " +
         "tick_us_p95=${tickMicros.p95()} packets_per_tick_p95=${packetsPerTick.p95()}"
     private val pointer = view.pointer
     private val scripts = KetherRuntime(book,player,screenId,log)
@@ -145,6 +155,8 @@ internal class ScreenSession(private val player: Player, override val screenId: 
 
     private fun advance() {
         age++
+        if (age == 1 || age % 20 == 0) report = stats()
+        if (port.serverRelocated) return exit(LensCloseReason.INVALIDATED)
         stage.refreshClock(age)
         if (timeout.expired(age, lastActivity)) return exit(LensCloseReason.TIMEOUT)
         if (port.overflow || !player.isOnline || player.isDead || player.isInsideVehicle ||
@@ -248,6 +260,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
             }
         }
         if (closed) return
+        if (port.serverRelocated) return exit(LensCloseReason.INVALIDATED)
         if (repair && anchor != null) {
             if (!anchor.canRepair(age)) return exit(LensCloseReason.INVALIDATED)
             stage.repairView()
@@ -384,6 +397,18 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         if (node!=null) fire(if (apply) "submit" else "cancel",node)
     }
 
+    // Retirement can run without an entity owner. Never touch Bukkit or invoke
+    // arbitrary player callbacks here. Normal quit/teleport uses close() instead.
+    fun retire(reason: LensCloseReason) {
+        if (closed) return
+        closed = true
+        closeReason = reason
+        port.detach()
+        sources.close()
+        scripts.retire()
+        input.clear()
+    }
+
     fun close(restoreRotation: Boolean, reason: LensCloseReason) {
         if (closed) return
         closed = true
@@ -400,6 +425,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                 log.log(java.util.logging.Level.WARNING, "LensUI $screenId could not clean up $name", failure)
             }
         }
+        cleanupStep("timer") { timer?.close() }
         cleanupStep("input bridge") { port.detach() }
         cleanupStep("sources") { sources.close() }
         cleanupStep("scripts") { scripts.cancel(dispose=true) }
@@ -411,8 +437,8 @@ internal class ScreenSession(private val player: Player, override val screenId: 
             cleanupStep("arm") { port.updateArm(false) }
             cleanupStep("hand slots") { port.restoreHands() }
         }
-        if (online && restoreRotation && stageTouched) cleanupStep("rotation") { port.restoreRotation() }
-        if (online && restoreRotation && stageTouched && reason != LensCloseReason.ERROR) {
+        if (online && restoreRotation && !port.serverRelocated && stageTouched) cleanupStep("rotation") { port.restoreRotation() }
+        if (online && restoreRotation && !port.serverRelocated && stageTouched && reason != LensCloseReason.ERROR) {
             config.scripts.events["close"]?.let { script ->
                 cleanupStep("close script") { scripts.immediate(script,view.state.bindings.variables(null,"close")) }
             }

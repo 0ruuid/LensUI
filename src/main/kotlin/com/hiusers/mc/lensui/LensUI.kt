@@ -10,7 +10,7 @@ object LensUI {
 
     @JvmStatic fun session(player: Player): LensSession? = LensPlugin.session(player)
 
-    /** Opens a screen on the server thread and reports the reason on failure. */
+    /** Opens a screen on the player owner thread and reports the reason on failure. */
     @JvmStatic @JvmOverloads
     fun tryOpen(player: Player, screen: String, configure: Consumer<LensOptions>? = null): LensOpenResult =
         LensPlugin.tryOpen(player, screen, configure)

@@ -9,7 +9,7 @@ enum class LensState { ACTIVE, EDITING, CLOSING, CLOSED }
 enum class LensCloseReason { USER, API, TIMEOUT, INVALIDATED, DISCONNECT, RELOAD, DISABLE, ERROR }
 enum class LensLoadState { LOADING, READY, FAILED }
 
-/** Main-thread handle. Collection getters return detached snapshots, never mutable session internals. */
+/** Player-owner-thread handle (entity scheduler on Folia). Collection getters return detached snapshots, never mutable session internals. */
 interface LensSession {
     val sessionId: UUID
     val screenId: String
