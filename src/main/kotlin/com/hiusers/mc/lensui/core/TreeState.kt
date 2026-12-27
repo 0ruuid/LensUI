@@ -4,8 +4,32 @@ import kotlin.math.roundToInt
 
 /** All mutable screen data belongs to a single viewer. UI definitions can be shared. */
 internal class TreeState(private val screen: TreeScreen, val bindings: Bindings = Bindings(screen),
-                         private val clipItems: Boolean = false) {
-    val pointer = Pointer(screen.sensitivity, screen.localSensitivity)
+                         private val clipItems: Boolean = false,
+                         val pointer: Pointer = Pointer(screen.sensitivity, screen.localSensitivity),
+                         private var layerBox: Box? = null) {
+    val layerAlpha get() = exitTick?.let { screen.exit.at(it).alpha } ?: screen.transition.at(frame).alpha
+
+    fun position(box: Box) {
+        if (layerBox == box) return
+        layerBox = box
+        layout = arrange()
+        presented = null
+    }
+
+    fun suspendInteraction() {
+        presented = null
+        canvases.release()
+        scrollbarDrag = null
+        regions.values.forEach { it.settleAt(it.offset) }
+        pendingEffects.clear()
+        inputDelay = 0
+        val animated = hover != null || pressed != null && (node(pressed!!)?.press?.duration ?: 0) > 0
+        hover = null
+        pressed = null
+        resting = null
+        if (animated) layout = arrange()
+    }
+
     val values get() = bindings.values
     private val regions = mutableMapOf<String, ScrollRegionState>()
     private fun region(id: String) = regions.getOrPut(id, ::ScrollRegionState)
@@ -58,7 +82,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         bindings.status["session.canBack"] = canGoBack.toString()
         bindings.status["session.depth"] = trail.size.toString()
         val next = Layout(screen,page,frame,regions.mapValues { it.value.offset },bindings=bindings,hover=hover,hoverTick=hoverAge,
-            pressed=pressed,pressTick=pressAge,exitTick=exitTick,replayTicks=animations.replayTicks,engine=animations,previous=previous,canvases=canvases)
+            pressed=pressed,pressTick=pressAge,exitTick=exitTick,replayTicks=animations.replayTicks,engine=animations,previous=previous,canvases=canvases,layerBox=layerBox)
         // Layout already clamps its input while calculating boxes. Keep the state clamped too;
         // do not build a second layout just to normalize an offset.
         for ((id, limit) in next.limits) regions[id]?.clamp(limit)
@@ -144,7 +168,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             if (captured != actual || captured.visuals()!=actual.visuals()) return null
         }
         val action = n.action
-        if ((action?.startsWith("emit:") == true || action?.startsWith("kether:") == true) &&
+        if (action?.substringBefore(':') in setOf("emit", "kether", "modal", "popover", "resolve") &&
             (shown.fields != values || (n.itemId == null && (shown.selection != selected || shown.item != bindings.selectedId)))) return null
         return n
     }
@@ -652,7 +676,11 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             }
             return null
         }
-        when(action.substringBefore(':')) {
+        val mode = action.substringBefore(':')
+        if (mode in setOf("modal","popover","resolve","dismiss") ||
+            layerBox != null && mode in setOf("close","back","page","replace","reset"))
+            return Effect.Overlay(action, n.id)
+        when(mode) {
             "close" -> return dismiss()
             "page","replace","reset","back" -> { navigate(action.substringBefore(':'),arg); return null }
             "retry" -> return Effect.Retry(arg)

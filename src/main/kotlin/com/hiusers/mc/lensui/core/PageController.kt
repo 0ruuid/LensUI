@@ -130,7 +130,7 @@ internal class PageController(
         return true
     }
 
-    fun tick(): Boolean {
+    fun tick(prefetch: Boolean = true): Boolean {
         val frame = generation
         var dirty = false
         for ((name,entry) in entries) {
@@ -157,7 +157,7 @@ internal class PageController(
 
             // Publish loading once before polling even when a provider completes inline.
             val completed = if (pager.loading && !entry.loadingAnnounced) null
-                else pager.tick(state.layout.ranges[n.id], n.type == Kind.SCROLL)
+                else pager.tick(state.layout.ranges[n.id], prefetch && n.type == Kind.SCROLL)
             val status = pager.status
             val edits = if (n.type == Kind.SCROLL) pager.consumeDelta() else null
             val rows = pager.consume()

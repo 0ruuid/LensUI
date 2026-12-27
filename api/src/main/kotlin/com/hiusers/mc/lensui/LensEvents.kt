@@ -12,7 +12,8 @@ enum class LensEventType {
     CLICK, DOUBLE_CLICK, HOVER_ENTER, HOVER_LEAVE, FOCUS, BLUR, VALUE_CHANGE, SELECTION_CHANGE,
     INPUT_START, INPUT_CHANGE, INPUT_SUBMIT, INPUT_CANCEL, SCROLL, SCROLL_START, SCROLL_END,
     REACH_START, REACH_END, DRAG_START, DRAG, DRAG_END, SOURCE_LOADING, SOURCE_LOADED,
-    SOURCE_FAILED, SOURCE_CANCELLED, PAGE_APPENDED, ROWS_CHANGED, ACTION, ACTION_FAILED
+    SOURCE_FAILED, SOURCE_CANCELLED, PAGE_APPENDED, ROWS_CHANGED, ACTION, ACTION_FAILED,
+    OVERLAY_OPEN, OVERLAY_CLOSE, OVERLAY_RESULT
 }
 enum class LensButton { LEFT, RIGHT, WHEEL, JUMP }
 data class LensPointer(val x: Double, val y: Double, val button: LensButton?)
@@ -23,7 +24,8 @@ class LensEvent internal constructor(
     val pageId: String, val componentId: String?, val action: String?, val rowId: String?,
     val row: Map<String, String>, val values: Map<String, String>, val pointer: LensPointer,
     val oldValue: String?, val newValue: String?, val sourceId: String?,
-    val reason: LensCloseReason?, val cancellable: Boolean
+    val reason: LensCloseReason?, val cancellable: Boolean,
+    val overlayId: String? = null, val overlayInstanceId: Long? = null, val overlayResult: LensOverlayResult? = null
 ) : PlayerEvent(viewer), Cancellable {
     val screenId get() = session.screenId
     private var veto = false

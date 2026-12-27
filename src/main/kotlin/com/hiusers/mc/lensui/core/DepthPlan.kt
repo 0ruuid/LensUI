@@ -2,10 +2,16 @@ package com.hiusers.mc.lensui.core
 
 /** Reserve the same depths for siblings even if an earlier grid has a short page or is filtered.
  * The slot index of a repeated node is its viewport row, never a data index or an entity id. */
-internal class DepthPlan(root: Node) {
+internal class DepthPlan(root: Node, private val reserved: Double = 0.0) {
     private val slots = mutableMapOf<String, MutableList<Int>>()
     private val players = mutableSetOf<Int>()
     private var count = 0
+    var cost = 0
+        private set
+    val size get() = count
+    val span get() = count * 0.019 + 2 * players.size * clearance(count, players.size)
+    private fun clearance(size: Int, figures: Int) = if (figures == 0) 0.0
+        else minOf(0.78, (3.76 - reserved - 0.019 * size).coerceAtLeast(0.0) / (2 * figures))
     private val planned: DoubleArray
 
     init {
@@ -17,6 +23,7 @@ internal class DepthPlan(root: Node) {
         if (count > MAX_SLOTS || n.type == Kind.TOOLTIP) return
         slots.getOrPut(n.id) { mutableListOf() }.add(count)
         if (n.type == Kind.PLAYER) players.add(count)
+        cost += if (n.type == Kind.NINE) 9 else 1
         count++
         val spec = n.repeat
         if (spec != null) {
@@ -39,8 +46,7 @@ internal class DepthPlan(root: Node) {
     }
 
     private inline fun compute(size: Int, figures: Int, isPlayer: (Int) -> Boolean): DoubleArray {
-        val extra = (3.76 - 0.019 * size).coerceAtLeast(0.0)
-        val clearance = if (figures == 0) 0.0 else minOf(0.78, extra / (2 * figures))
+        val clearance = clearance(size, figures)
         var z = 5.78
         return DoubleArray(size) { i ->
             val inset = if (isPlayer(i)) clearance else 0.0

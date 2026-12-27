@@ -44,6 +44,12 @@ internal class Dataset private constructor(val fields: Row, val lists: Map<Strin
             return Dataset(fields,lists)
         }
     }
+    fun withOrigin(origin: Row): Dataset {
+        if (origin.isEmpty()) return this
+        val row = VisualRow(origin.visuals().mapKeys { "row." + it.key })
+        origin.forEach { (key,value) -> row["row.$key"] = value }
+        return merge(Dataset(row, emptyMap()))
+    }
     fun withRows(name: String, rows: List<Row>) = Dataset(fields,lists + (name to rows))
     fun merge(patch: Dataset): Dataset {
         val snapshots = (fields.visuals() - patch.fields.keys - patch.lists.keys) + patch.fields.visuals()
@@ -62,6 +68,10 @@ internal data class Window(val rows: List<Row>, val offset: Int, val pages: Int,
 internal class Bindings(val screen: TreeScreen, private val user: String = "", data: Dataset = screen.defaults,
                         private val placeholder: (String) -> String = { "" }) {
     var dataset = data; private set
+    fun child(child: TreeScreen, data: Dataset, row: Row): Bindings {
+        // No shared mutable RowStore or implicit access to the parent's large lists.
+        return Bindings(child, user, child.defaults.withOrigin(row).merge(data), placeholder)
+    }
     val values = mutableMapOf<String,String>()
     val pages = mutableMapOf<String,Int>()
     val choices = mutableMapOf<String,String>()

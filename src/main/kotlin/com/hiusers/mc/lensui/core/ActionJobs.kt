@@ -15,6 +15,7 @@ internal class ActionJobs(
 ) {
     private data class Lock(val scope: LensLockScope, val id: String, val page: String? = null)
     private class Job(val intent: LensIntent, val lock: Lock, val page: Long, val deadline: Long) {
+        var detached = false
         val result = CompletableFuture<Map<String, *>>()
     }
 
@@ -157,7 +158,7 @@ internal class ActionJobs(
     }
 
     private fun finish(job: Job, result: Result<Map<String, *>>) {
-        val current = job.page == page
+        val current = !job.detached && job.page == page
         publish(job.intent, result.isFailure.takeIf { current })
         if (current) complete(job.intent, result)
     }
@@ -179,6 +180,14 @@ internal class ActionJobs(
             if (!queued.remove(job)) continue
             if (expired) finish(job, Result.failure(TimeoutException())) else start(job)
         }
+    }
+
+    /** Forget stale writes without trying to roll back a running transaction. */
+    fun forgetLayer(instance: Long) {
+        for (job in running) if (job.intent.overlayInstanceId == instance) job.detached = true
+        val dropped = queued.filter { it.intent.overlayInstanceId == instance }
+        queued.removeAll(dropped.toSet())
+        dropped.forEach { publish(it.intent) }
     }
 
     fun leave() {

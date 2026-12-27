@@ -205,7 +205,7 @@ val verifyLensDistribution by tasks.registering {
             check(jar.entries().asSequence().none {
                 it.name == "screen.json" || it.name.startsWith("screens/") || it.name.startsWith("art/")
             }) { "Example screens and art must remain outside the engine JAR" }
-            for (api in listOf("LensUI", "LensSession", "LensActionEvent", "LensOptions", "LensState", "LensLoadState", "LensCloseReason", "LensOpenResult", "LensOpenFailure")) {
+            for (api in listOf("LensUI", "LensSession", "LensActionEvent", "LensOptions", "LensState", "LensLoadState", "LensCloseReason", "LensOpenResult", "LensOpenFailure", "LensOverlay", "LensOverlays", "LensOverlayOptions", "LensOverlayResult")) {
                 val body = bytes("com/hiusers/mc/lensui/$api.class").toString(Charsets.ISO_8859_1)
                 check("taboolib/common/platform/Plugin" !in body && "kotlin/jvm/functions/Function" !in body) {
                     "$api must not expose a plugin superclass or Kotlin function type"

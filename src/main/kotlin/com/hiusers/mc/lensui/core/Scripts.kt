@@ -72,7 +72,7 @@ internal data class ScreenScripts(val sources: Map<String,String>, val events: M
                 key to text
             }
             val result = ScreenScripts(scripts,emptyMap())
-            return result.copy(events=result.events(raw,"screen",setOf("open","page","close","sourceLoading","sourceLoaded","sourceFailed","sourceCancelled","pageAppended","rowsChanged")))
+            return result.copy(events=result.events(raw,"screen",setOf("open","page","close","sourceLoading","sourceLoaded","sourceFailed","sourceCancelled","pageAppended","rowsChanged","overlayOpen","overlayClose","overlayResult")))
         }
     }
 }

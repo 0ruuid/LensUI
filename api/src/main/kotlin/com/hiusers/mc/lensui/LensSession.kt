@@ -10,6 +10,14 @@ enum class LensLoadState { LOADING, READY, FAILED }
 interface LensSession : LensData, LensNavigation {
     val data: LensData get() = this
     val navigation: LensNavigation get() = this
+    val overlays: LensOverlays
+    fun showModal(id: String) = overlays.show(LensOverlayKind.MODAL, id, LensOverlayOptions())
+    fun showModal(id: String, builder: LensOverlayBuilder): LensOverlay =
+        overlays.show(LensOverlayKind.MODAL, id, LensOverlayOptions().apply { with(builder) { configure() } })
+    fun showPopover(id: String) = overlays.show(LensOverlayKind.POPOVER, id, LensOverlayOptions())
+    fun showPopover(id: String, builder: LensOverlayBuilder): LensOverlay =
+        overlays.show(LensOverlayKind.POPOVER, id, LensOverlayOptions().apply { with(builder) { configure() } })
+
     val events: LensEvents
     val sources: LensSources
     val components: LensComponents

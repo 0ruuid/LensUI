@@ -6,10 +6,16 @@ internal data class TreeScreen(
     val pages: Map<String, Node>, val initial: String, val transition: Motion,
     val scale: Double, val sensitivity: Double, val localSensitivity: Int, val defaults: Dataset, val exit: Motion, val scripts: ScreenScripts, val accent: Int,
     val requiresPack: Boolean = false, val fullscreen: Boolean = false,
-    val sources: Map<String,PageDeclaration> = emptyMap()
+    val sources: Map<String,PageDeclaration> = emptyMap(),
+    val overlays: Map<String, OverlaySpec> = emptyMap(),
+    val overlayLimit: Int = 3
 ) {
-    val depthPlans = pages.mapValues { DepthPlan(it.value) }
+    // Reserve overlay space once, not by moving player models on every push.
+    private val reserved = overlays.values.map { it.plan.span + 0.038 }.sortedDescending()
+        .take(overlayLimit).sum().coerceAtMost(1.6)
+    val depthPlans: Map<String, DepthPlan> = pages.mapValues { DepthPlan(it.value, reserved) }
     val nodes = pages.values.flatMap { it.walk() }
+    val allNodes = nodes + overlays.values.flatMap { it.screen.nodes }
     val animated = pages.mapValues { (_, root) -> root.walk().any { it.transitions.spatial } }
     val replays = pages.mapValues { (_, root) -> root.walk().filter { it.replayOn != null } }
     val scrollContexts = nodes.filter { it.scrollSpec.resetOn != null }

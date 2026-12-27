@@ -348,6 +348,14 @@ private class ScreenAssets(
         rewritten["pages"] = pages.mapValues { (page, node) ->
             rewriteNode(node, "$screenId.pages.$page", 1)
         }
+        for (kind in listOf("modals", "popovers")) if (kind in screen) {
+            rewritten[kind] = table(screen,kind).mapValues { (id, value) ->
+                val def = value as? Map<*, *> ?: error("$screenId.$kind.$id: expected object")
+                val content = requireNotNull(def["content"]) { "$screenId.$kind.$id: missing content" }
+                def.entries.associate { it.key as String to requireNotNull(it.value) } +
+                    ("content" to rewriteNode(content, "$screenId.$kind.$id.content", 1))
+            }
+        }
         if (skinDefaults.isNotEmpty()) rewritten["data"] = data + skinDefaults
         return rewritten
     }

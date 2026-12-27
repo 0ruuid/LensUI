@@ -29,7 +29,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
     private val bindings: Bindings = Bindings(screen), private val hover: String? = null,
     private val hoverTick: Int = 0, private val pressed: String? = null, private val pressTick: Int = 0,
     private val exitTick: Int? = null, private val replayTicks: Map<String, Int> = emptyMap(),
-    engine: AnimationEngine? = null, previous: Layout? = null, private val canvases: CanvasState = CanvasState()) {
+    engine: AnimationEngine? = null, previous: Layout? = null, private val canvases: CanvasState = CanvasState(), layerBox: Box? = null) {
     val targets: List<Placed>
     private val inert = mutableSetOf<String>()
     private val placedById: MutableMap<String, Placed>
@@ -116,7 +116,11 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
     init {
         bindings.prepare(page)
         val move = if (exitTick!=null) screen.exit.at(exitTick) else screen.transition.at(time)
-        visit(screen.pages.getValue(page), DESIGN.copy(x=move.x,y=move.y), canvas, move.scale, emptyList(), opacity=move.alpha)
+        val origin = if (layerBox == null) DESIGN.copy(x = move.x, y = move.y) else Rect(
+            layerBox.cx - layerBox.w * move.scale / 2 + move.x,
+            layerBox.cy - layerBox.h * move.scale / 2 + move.y,
+            layerBox.w.toDouble(), layerBox.h.toDouble())
+        visit(screen.pages.getValue(page), origin, canvas, move.scale, emptyList(), opacity=move.alpha)
         require(layers.size<=DepthPlan.MAX_SLOTS && layers.sumOf { if(it.node.type==Kind.NINE) 9L else 1L }<=360) { "Visible component budget exceeded" }
         if (screen.animated.getValue(page) && engine != null) {
             // Ambiguous shared names fall back to normal stable identities.

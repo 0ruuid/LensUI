@@ -63,6 +63,12 @@ internal abstract class Stage(scale: Double, protected val clientTarget: Minecra
         if (local) glyph("backdrop", Glyph(" ", 0, 0xff0f0c1a.toInt(), 240.0, 135.0, 120.0, 40.0, 7.5))
     }
 
+    fun scrim(key: String, color: Int, alpha: Double, depth: Double) {
+        val coverage = (alpha * if (local) 160 else 255).toInt().coerceAtLeast(1)
+        // Oversize the quad to keep its edges outside the screen even on ultrawide clients.
+        glyph(key, Glyph(" ", 0, (color and 0xffffff) or (coverage shl 24), 240.0, 135.0, 600.0, 150.0, depth))
+    }
+
     protected data class Glyph(
         val value: String, val rgb: Int, val background: Int,
         val px: Double, val py: Double, val sx: Double, val sy: Double, val z: Double,

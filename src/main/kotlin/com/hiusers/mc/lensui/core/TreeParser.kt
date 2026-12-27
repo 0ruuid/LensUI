@@ -1,5 +1,7 @@
 package com.hiusers.mc.lensui.core
 
+import com.hiusers.mc.lensui.LensOverlayKind
+import com.hiusers.mc.lensui.LensPlacement
 import java.io.File
 
 internal object TreeParser {
@@ -150,7 +152,7 @@ internal object TreeParser {
     fun load(text: String): Map<*,*> = ScreenJson.parse(text)
     fun parse(raw: Map<*,*>): TreeScreen {
         val root=Fields(raw,"screen")
-        root.check("format initial pages transition scale sensitivity localSensitivity data sources components theme exit scripts on requiresPack fullscreen font")
+        root.check("format initial pages transition scale sensitivity localSensitivity data sources components theme exit scripts on requiresPack fullscreen font modals popovers overlayLimit")
         val scripts = ScreenScripts.parse(raw)
         require(root.str("format")=="lensui/v1") { "expected format: lensui/v1" }
         val pages=raw["pages"] as? Map<*,*> ?: root.bad("pages")
@@ -158,6 +160,16 @@ internal object TreeParser {
         val design=Design(raw)
         val defaultFont = if ("font" in raw) root.asset("font") else null
         val defaults=Dataset.read(if ("data" in raw) raw["data"] as? Map<*,*> ?: root.bad("data") else emptyMap<String,Any>())
+        fun declarations(key: String): Map<*, *> {
+            if (key !in raw) return emptyMap<String, Any>()
+            val defs = raw[key] as? Map<*, *> ?: root.bad(key)
+            if (defs.size > 16 || defs.keys.any { it !is String || !id.matches(it) }) root.bad(key)
+            return defs
+        }
+        val modals = declarations("modals")
+        val popovers = declarations("popovers")
+        require(modals.keys.none { it in popovers }) { "Duplicate overlay ID" }
+        var overlay = false
         val names=mutableSetOf<String>()
         fun node(v:Any?,path:String,depth:Int,viewportHeight:Int?=null,inFlow:Boolean=false,parent:Transitions=Transitions()):Node {
             val f=Fields(v as? Map<*,*> ?: error("$path: expected mapping"),path)
@@ -243,13 +255,17 @@ internal object TreeParser {
                 }
                 val scrollSpec=scrollSpec(type,repeat,design)
                 val action=if("action" in data) str("action",limit=108) else null
-                if (action != null && action !in setOf("close","select","back")) {
+                if (action == "dismiss" && !overlay) bad("action")
+                if (action != null && action !in setOf("close","select","back","dismiss")) {
                     val argument = action.substringAfter(':', "")
                     if (action.startsWith("scroll-to:")) {
                         val parts = argument.split('/')
                         if (parts.size!=2 || !parts.all(id::matches)) bad("action")
                     } else if (!id.matches(argument)) bad("action")
                     when (action.substringBefore(':')) {
+                        "modal" -> if (argument !in modals) bad("action")
+                        "popover" -> if (argument !in popovers) bad("action")
+                        "resolve" -> if (!overlay) bad("action")
                         "page", "replace", "reset" -> if (argument !in pages) bad("action")
                         "canvas-zoom", "canvas-home", "canvas-fit", "canvas-in", "canvas-out", "canvas-map", "canvas-actual",
                         "next", "prev", "clear", "focus", "retry", "emit", "kether", "scroll-to" -> Unit
@@ -266,7 +282,7 @@ internal object TreeParser {
                     bool("selectOnEmit")
                 } else null
                 val actionContext = if ("actionContext" in data) {
-                    if (action?.startsWith("emit:") != true && action?.startsWith("kether:") != true) bad("actionContext")
+                    if (action?.substringBefore(':') !in setOf("emit","kether","modal","popover","resolve")) bad("actionContext")
                     str("actionContext", limit=128).takeIf(binding::matches) ?: bad("actionContext")
                 } else null
                 val src=when(type) {
@@ -318,11 +334,66 @@ internal object TreeParser {
         val fullscreen = root.bool("fullscreen")
         if (fullscreen && "scale" in raw) root.bad("scale")
         val scale = if (fullscreen) FULLSCREEN_SCALE else root.num("scale",1.0,0.5..1.3)
-        val screen=TreeScreen(trees, initial, root.motion("transition"), scale,
+        val base=TreeScreen(trees, initial, root.motion("transition"), scale,
             root.num("sensitivity",5.0,1.0..16.0), root.int("localSensitivity",10,7..16),
             defaults, root.motion("exit"), scripts, design.accent, root.bool("requiresPack") || fullscreen, fullscreen,
             PageDeclaration.parse(raw["sources"],trees))
-        for((page,tree) in trees) {
+        overlay = true
+        val specs = linkedMapOf<String, OverlaySpec>()
+        fun parseOverlays(entries: Map<*, *>, kind: LensOverlayKind) {
+            for ((key, definition) in entries) {
+                val name = key as String
+                val path = "${kind.name.lowercase()}s.$name"
+                val f = Fields(definition as? Map<*, *> ?: root.bad(path), path)
+                val popover = kind == LensOverlayKind.POPOVER
+                f.check("content dismissOnOutside enter leave onConfirm " +
+                    if (popover) "anchor placement offset" else "backdrop")
+                names.clear()
+                val content = node(design.expand(f.data["content"], "$path.content"), "$path.content", 1)
+                require(content.w in 1..480 && content.h in 1..270 && content.type.container &&
+                    content.anchor == Point() && content.pivot == Point() && content.x == 0 && content.y == 0 &&
+                    content.visibleWhen == "true") { "$path: use a fixed-size container; position it via the overlay" }
+                val color = f.str("backdrop", if (popover) "#00000000" else "#88000000")
+                if (!color.matches(Regex("#[0-9a-fA-F]{8}"))) f.bad("backdrop")
+                val position = f.str("placement", "bottom-start")
+                val placement = LensPlacement.values().singleOrNull { it.name.lowercase().replace('_','-') == position }
+                    ?: f.bad("placement")
+                val offset = if ("offset" in f.data) f.list("offset") else listOf(0, 4)
+                if (offset.size != 2 || offset[0] !is Int || offset[1] !is Int ||
+                    offset[0] as Int !in -480..480 || offset[1] as Int !in -270..270) f.bad("offset")
+                val confirm = if ("onConfirm" in f.data) f.str("onConfirm") else null
+                if (confirm != null && (!confirm.startsWith("emit:") || !id.matches(confirm.drop(5)))) f.bad("onConfirm")
+                val enter = if ("enter" in f.data) f.motion("enter") else OverlaySpec.enter()
+                val leave = if ("leave" in f.data) f.motion("leave") else OverlaySpec.leave()
+                val child = base.copy(pages = mapOf(name to content), initial = name, transition = enter,
+                    exit = leave, sources = emptyMap(), fullscreen = false)
+                validate(child)
+                specs[name] = OverlaySpec(name, kind, child, if ("dismissOnOutside" in f.data) f.bool("dismissOnOutside") else popover,
+                    color.drop(1).toLong(16).toInt(), if ("anchor" in f.data) f.name("anchor") else null,
+                    placement, offset[0] as Int, offset[1] as Int, confirm?.drop(5))
+            }
+        }
+        parseOverlays(modals, LensOverlayKind.MODAL)
+        parseOverlays(popovers, LensOverlayKind.POPOVER)
+        val limit = root.int("overlayLimit",3,1..3)
+        val screen = if (specs.isEmpty() && limit == 3) base else base.copy(overlays = specs, overlayLimit = limit)
+        for (tree in trees.values + specs.values.map { it.root }) {
+            val nodes = tree.walk()
+            for (trigger in nodes) {
+                val action = trigger.action ?: continue
+                if (!action.startsWith("popover:")) continue
+                val anchor = specs.getValue(action.substringAfter(':')).anchor ?: continue
+                require(nodes.any { it.id == anchor && it.type != Kind.TOOLTIP }) {
+                    "${trigger.id}: invalid popover anchor $anchor"
+                }
+            }
+        }
+        validate(screen)
+        return screen
+    }
+
+    private fun validate(screen: TreeScreen) {
+        for((page,tree) in screen.pages) {
             val nodes=tree.walk()
             require(tree.type.container && nodes.size<=128 && nodes.count { it.type==Kind.PLAYER }<=4 &&
                 nodes.sumOf { if(it.type==Kind.NINE) 9L else 1L }<=200) { "$page: container root and page budget required" }
@@ -359,6 +430,5 @@ internal object TreeParser {
             guardScale(tree,1.0)
             Layout(screen,page,600,emptyMap(),validating=true)
         }
-        return screen
     }
 }

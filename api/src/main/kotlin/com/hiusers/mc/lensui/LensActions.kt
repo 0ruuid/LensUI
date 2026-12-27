@@ -25,7 +25,7 @@ class LensActionOptions @JvmOverloads constructor(
 class LensIntent internal constructor(
     val playerId: UUID, val sessionId: UUID, val pageId: String, val action: String,
     val rowId: String?, val row: Map<String, String>, val values: Map<String, String>,
-    val componentId: String = ""
+    val componentId: String = "", val overlayInstanceId: Long? = null
 )
 internal class AsyncHandler(val options: LensActionOptions,
     val work: Function<LensIntent, out CompletionStage<out Map<String, *>>>)

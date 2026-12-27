@@ -34,7 +34,8 @@ internal abstract class InputPort(protected val player: Player, protected val co
     val input = ArrayBlockingQueue<Signal>(128)
     var lastSlot = player.inventory.heldItemSlot
     lateinit var pageId: String
-    protected val canvas get() = config.repeaters.getValue(pageId).any { it.type == Kind.CANVAS }
+    var overlayCanvas: Boolean? = null
+    protected val canvas get() = overlayCanvas ?: config.repeaters.getValue(pageId).any { it.type == Kind.CANVAS }
     protected fun offer(signal: Signal) { if (!closed && !input.offer(signal)) overflow = true }
     protected fun acknowledge(sequence: Int) { if (sequence > 0) offer(Signal.Ack(sequence)) }
     abstract fun attach()

@@ -152,7 +152,7 @@ internal class PreparedScreens(
     fun commit(validateScripts: (Map<String,TreeScreen>) -> Unit = {},
                publish: (() -> Boolean) -> Boolean = { it() }, isItem: (String) -> Boolean): ScreenBundle {
         for ((id, tree) in trees) {
-            for (node in tree.nodes) {
+            for (node in tree.allNodes) {
                 if (node.type == Kind.ITEM && !binding.matches(node.src!!)) {
                     require(isItem(node.src)) { "$id.${node.id}: not an item: ${node.src}" }
                 }

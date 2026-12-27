@@ -4,6 +4,7 @@ internal sealed interface Effect {
     data object Close : Effect
     data class Edit(val value: String) : Effect
     data class Retry(val id: String) : Effect
+    data class Overlay(val action: String, val source: String) : Effect
     data class Script(val name: String) : Effect
     data class Emit(val page: String, val source: String, val name: String, val values: Map<String,String>, val itemId: String?) : Effect
 }
