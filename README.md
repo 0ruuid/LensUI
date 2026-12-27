@@ -2,13 +2,13 @@
 
 Minecraft Java 版的交互式界面插件。用文字或参考图让 AI 设计界面，原版客户端加载资源包即可使用，无需安装 Mod。
 
-**0.22.0** · Paper / Spigot / Folia · [安装指南](docs/deployment.md) · [AI 设计指南](docs/ai-skill.md) · [插件 API](docs/api.md)
+**0.23.0** · Paper / Spigot / Folia · [安装指南](docs/deployment.md) · [AI 设计指南](docs/ai-skill.md) · [插件 API](docs/api.md)
 
 ![技能树实机画面](docs/images/skill-tree.png)
 
 ## 快速开始
 
-1. 将 `LensUI-0.22.0.jar` 和 [PacketEvents 2.15.1（Spigot 版）](https://github.com/retrooper/packetevents/releases/tag/v2.15.1) 放入 `plugins/`，启动服务器。
+1. 将 `LensUI-0.23.0.jar` 和 [PacketEvents 2.15.1（Spigot 版）](https://github.com/retrooper/packetevents/releases/tag/v2.15.1) 放入 `plugins/`，启动服务器。
 2. 配置[独立资源包](docs/deployment.md#独立部署)或 [Xerr 联合包](docs/deployment.md#使用-xerr)，然后重启服务器。
 3. 进入游戏，接受资源包。加载完成后，执行以下任一命令。
 
