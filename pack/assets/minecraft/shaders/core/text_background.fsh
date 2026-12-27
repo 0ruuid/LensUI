@@ -86,7 +86,7 @@ void main() {
             fragColor = rim<lensGlyphPx ? vec4(border,min(1.0,c.a*255.0/240.0)) : c;
             return;
         }
-        bool hover = (lensStyle==4 || lensStyle==13) && lensPointer.x>=0.0 &&
+        bool hover = (lensStyle==4 || lensStyle==7 || lensStyle==13) && lensPointer.x>=0.0 &&
             all(greaterThanEqual(lensPointer,lo)) && all(lessThan(lensPointer,hi));
         float unit=max(1.,floor(min(ScreenSize.x/480.,ScreenSize.y/270.)*.82+.5));
         // Pixel distances: left, bottom, right, top. Never assume U runs along X.

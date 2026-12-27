@@ -161,6 +161,9 @@ internal class PacketInput(player: Player, config: TreeScreen, target: Minecraft
             Server.PLAYER_POSITION_AND_LOOK -> {
                 if (WrapperPlayServerPlayerPositionAndLook(event).teleportId >= 0) serverRelocated = true
             }
+            // Inventory updates may reset the client's selection. This changes
+            // the baseline only; it is never an incoming wheel gesture.
+            Server.HELD_ITEM_CHANGE -> offer(Signal.SlotSync(WrapperPlayServerHeldItemChange(event).slot))
             Server.CHANGE_GAME_STATE -> WrapperPlayServerChangeGameState(event).apply {
                 when (reason) {
                     Reason.BEGIN_RAINING, Reason.END_RAINING, Reason.RAIN_LEVEL_CHANGE -> {

@@ -110,11 +110,12 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
     private val depthPlan = screen.depthPlans.getValue(page)
     val depths: DoubleArray
     val scrollbars = mutableMapOf<String, Scrollbar>()
+    val scrollExtents = mutableMapOf<String, ScrollExtent>()
     private val canvas = if (screen.fullscreen) OVERSCAN else DESIGN
     private val time = tick
     private val scroll = offsets
     init {
-        bindings.prepare(page)
+        bindings.prepare(page, offsets)
         val move = if (exitTick!=null) screen.exit.at(exitTick) else screen.transition.at(time)
         val origin = if (layerBox == null) DESIGN.copy(x = move.x, y = move.y) else Rect(
             layerBox.cx - layerBox.w * move.scale / 2 + move.x,
@@ -156,9 +157,11 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
             if (width == 0) continue
             val maximum = extent - 1
             val minimum = minOf(maximum, maxOf(4, width * 2))
-            val thumb = (extent * extent / (extent + limit * placed.zoom)).roundToInt().coerceIn(minimum, maximum)
+            val logical = ScrollExtent.of(n, bindings.pageStatuses[n.id], limit)
+            scrollExtents[n.id] = logical
+            val thumb = (extent * extent / (extent + logical.limit * placed.zoom)).roundToInt().coerceIn(minimum, maximum)
             val offset = (scroll[n.id] ?: 0).coerceIn(0, limit)
-            val pos = ((extent - thumb).toLong() * offset / limit).toInt()
+            val pos = logical.position(offset,extent - thumb)
             val track = if (n.column) Box(b.x+b.w-width, b.y, width, b.h, b.overscan) else Box(b.x, b.y+b.h-width, b.w, width, b.overscan)
             val bar = if (n.column) Box(track.x, track.y+pos, width, thumb, b.overscan) else Box(track.x+pos, track.y, thumb, width, b.overscan)
             val last = maxOf(i, layers.indexOfLast { n.id in it.parents })
@@ -174,13 +177,37 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
     fun allowLocalHover(index: Int): Boolean {
         val p = layers[index]
         val n = p.node
-        if (n.surface != "raised" || !n.enabled || !p.whole || p.retired || p.alpha < 1.0 || n.id in inert ||
-            !(n.type == Kind.BUTTON || n.type == Kind.CHECKBOX || n.type == Kind.PANEL && n.action != null)) return false
+        val input = n.type == Kind.INPUT && n.surface == "inset"
+        if (!n.enabled || !p.whole || p.retired || p.passive || p.alpha < 1.0 || n.id in inert) return false
+        if (!input && (n.surface != "raised" ||
+            !(n.type == Kind.BUTTON || n.type == Kind.CHECKBOX || n.type == Kind.PANEL && n.action != null))) return false
         for (i in index+1 until layers.size) {
             val above = layers[i]
             if (p.box.overlaps(above.box) && !above.passive && (interactive(above.node) || above.node.blockInput)) return false
         }
         return scrollbars.values.none { it.track.overlaps(p.box) }
+    }
+
+    /** Pre-arm one unobstructed control near the cursor. The vertex shader
+     * decides entry and exit per frame; click authority stays with hit(). */
+    fun cursorHint(x: Double, y: Double, target: Placed?): Placed? {
+        if (target != null && (target.node.type.control || target.node.action != null))
+            return target.takeIf { it.node.enabled && it.node.meter == null }
+        var distance = 18.0 * 18.0
+        var best: Placed? = null
+        for (i in layers.indices.reversed()) {
+            val p = layers[i]
+            val n = p.node
+            if (!n.type.control && n.action == null) continue
+            val b = p.box
+            val dx = x - x.coerceIn(b.x.toDouble(),(b.x+b.w).toDouble())
+            val dy = y - y.coerceIn(b.y.toDouble(),(b.y+b.h).toDouble())
+            val d = dx*dx + dy*dy
+            if (d >= distance || !allowLocalHover(i)) continue
+            distance = d
+            best = p
+        }
+        return best
     }
 
     fun hit(x: Double, y: Double, clipItems: Boolean = false): Placed? {
@@ -246,7 +273,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
         val visible = r.intersect(clip)
         visible?.box(screen.fullscreen)?.let {
             // Reuse the actor at each template slot. Input still addresses the stable data row.
-            val key = if (prefix.isEmpty()) n.id else "${source.id}/@$viewportIndex"
+            val key = if (prefix.isEmpty() || prefix.substringBefore('/') in screen.movingLists) n.id else "${source.id}/@$viewportIndex"
             val marker = n.action?.takeIf { it.startsWith("canvas-map:") }
                 ?.let { action -> canvases.view(action.substringAfter(':'))?.mark(visible) }
             layers += Placed(n,r,visible,it,scale,path,alpha,depthPlan.slot(source,viewportIndex),key,

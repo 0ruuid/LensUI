@@ -56,6 +56,13 @@ void main() {
             if(stamp.r>0) vertexColor.a *= float(stamp.r)/255.0;
         }
         if(stamp.r == 253 && stamp.g == 15 && (stamp.b >= 197 && stamp.b <= 199) && abs(v.z+1.45)<0.01) {
+            // A candidate control uses the clip channel as an inclusive/exclusive
+            // hit rectangle. Never clip the pointer itself at its edges.
+            vec4 hotspot = lensProject(vec3(delta*vec2(1,-1)*LENS_STAGE_UNIT*lensStageScale(),-1.0),ProjMat);
+            vec2 cursorPx = (0.5 + 0.5*hotspot.xy/hotspot.w) * ScreenSize;
+            if (cursorPx.x < lensClip.x || cursorPx.x >= lensClip.z ||
+                cursorPx.y <= lensClip.y || cursorPx.y > lensClip.w) stamp.b = 197;
+            lensClip = LENS_NO_CLIP;
             // Use only the corner signs. All four vertices share a frame-local
             // hotspot; no tick interpolation or position-dependent quad stretch.
             lensUV = vec2(step(0.0,v.x),step(0.0,-v.y));
@@ -63,10 +70,11 @@ void main() {
             vec2 cornerOffset = (lensUV - 0.5) * vec2(16.0,18.0);
             v.xy = (delta + bearing + cornerOffset) * vec2(1,-1) * (-v.z) * LENS_STAGE_UNIT * lensStageScale();
             lensStyle = stamp.b == 198 ? 5 : (stamp.b == 199 ? 6 : 1);
-        } else if((coverage==167 || (coverage>=170 && coverage<=250)) && -v.z>1.95 && -v.z<5.81) {
+        } else if((coverage==167 || coverage==168 || (coverage>=170 && coverage<=250)) && -v.z>1.95 && -v.z<5.81) {
             vertexColor.a=1.0;
             // 167: instant outline, with the authored face color still animated by the server.
             if(coverage==167) lensStyle=13;
+            if(coverage==168) lensStyle=7;
             vec4 hit = lensProject(vec3(delta*vec2(1,-1)*LENS_STAGE_UNIT*lensStageScale(),-1.0),ProjMat);
             if(!lensEditing()) lensPointer = (0.5 + 0.5*hit.xy/hit.w) * ScreenSize;
         } else if(abs(v.z+6.5)<0.01) {

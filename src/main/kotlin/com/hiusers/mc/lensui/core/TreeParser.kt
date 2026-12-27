@@ -152,7 +152,7 @@ internal object TreeParser {
     fun load(text: String): Map<*,*> = ScreenJson.parse(text)
     fun parse(raw: Map<*,*>): TreeScreen {
         val root=Fields(raw,"screen")
-        root.check("format initial pages transition scale sensitivity localSensitivity data sources components theme exit scripts on requiresPack fullscreen font modals popovers overlayLimit")
+        root.check("format initial pages transition scale sensitivity localSensitivity data sources components theme exit scripts on requiresPack fullscreen font modals popovers overlayLimit clientInterpolation")
         val scripts = ScreenScripts.parse(raw)
         require(root.str("format")=="lensui/v1") { "expected format: lensui/v1" }
         val pages=raw["pages"] as? Map<*,*> ?: root.bad("pages")
@@ -337,7 +337,8 @@ internal object TreeParser {
         val base=TreeScreen(trees, initial, root.motion("transition"), scale,
             root.num("sensitivity",5.0,1.0..16.0), root.int("localSensitivity",10,7..16),
             defaults, root.motion("exit"), scripts, design.accent, root.bool("requiresPack") || fullscreen, fullscreen,
-            PageDeclaration.parse(raw["sources"],trees))
+            PageDeclaration.parse(raw["sources"],trees),
+            clientInterpolation = "clientInterpolation" !in raw || root.bool("clientInterpolation"))
         overlay = true
         val specs = linkedMapOf<String, OverlaySpec>()
         fun parseOverlays(entries: Map<*, *>, kind: LensOverlayKind) {

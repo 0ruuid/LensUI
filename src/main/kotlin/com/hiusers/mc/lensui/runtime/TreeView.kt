@@ -81,6 +81,9 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
         // layer can produce hover feedback, an input caret or a tooltip.
         val full = switchedLayer || damage.full || switched ||
             changed && (stack.top != null || tooltip.visible || drawTooltip != null)
+        val interpolate = stage.local && screen.clientInterpolation && !editing && !switchedLayer &&
+            !state.draggingScrollbar && !state.canvases.dragging && damage.has(-1,DirtyFlag.TRANSFORM)
+        var tweening = false
         if (full || damage.pending) {
             if (full) stage.backdrop() else sparseFrames++
             val next = if (full) mutableMapOf<String, Paint>() else painted
@@ -101,9 +104,11 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
                     val edit = active && editing && tree.field == n.id
                     val bar = scene.scrollbars[n.id]?.takeIf { tree.scrollbarVisible(n) }
                         ?.let { if (offset == 0.0) it else it.copy(depth = it.depth - offset) }
-                    val paint = Paint(p, scene.depths[index] - offset, active && focus?.id == n.id && n.enabled,
-                        active && tree.pressed == n.id, tree.selected == n.id, edit, tree.values[n.id], bar,
-                        active && stage.local && scene.allowLocalHover(index))
+                    val localHover = active && stage.local && scene.allowLocalHover(index)
+                    val gpuFace = localHover && n.transitions.state == null && "hover" !in n.styles &&
+                        tree.pressed != n.id && tree.selected != n.id
+                    val paint = Paint(p, scene.depths[index] - offset, active && !gpuFace && focus?.id == n.id && n.enabled,
+                        active && tree.pressed == n.id, tree.selected == n.id, edit, tree.values[n.id], bar, localHover)
                     val prior = painted[p.paintKey]
                     next[p.paintKey] = paint
                     if (!p.retired && !edit && n.transitions.state != null) colors?.add(p.identity)
@@ -113,7 +118,9 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
                         if (edit) nextCaret = caret
                     } else {
                         redraws++
-                        stage.beginGroup(p.paintKey, p.alpha, partial = !full)
+                        val blend = interpolate && active && DisplayMotion.eligible(prior?.p,p)
+                        if (blend) tweening = true
+                        stage.beginGroup(p.paintKey, p.alpha, partial = !full, interpolate = blend)
                         val drawn = try {
                             painter.draw(p,paint.z,paint.hover,edit,paint.selected,paint.pressed,paint.value,paint.bar,paint.localHover)
                                 .also { stage.paint(it.commands) }
@@ -168,10 +175,17 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
         }
         // The ungrouped caret survives partial flushes. A full flush removes it when its field disappears.
         if (editing) caret?.let { stage.caret(it.box, it.depth, it.alpha, editTicks % 20 < 10) }
-        else stage.cursor(pointer,focus?.enabled==true && focus.type==Kind.INPUT,focus?.enabled==true && (focus.action!=null || focus.type.control))
+        else {
+            val hint = if (stage.local && stack.acceptsInput && !state.canvases.dragging &&
+                !state.draggingScrollbar && !state.closing && !state.scrollbarAtPointer())
+                layout.cursorHint(pointer.x, pointer.y, target) else target
+            val enabled = hint != null && hint.node.enabled && hint.node.meter == null
+            stage.cursor(pointer, enabled && hint.node.type == Kind.INPUT,
+                enabled && (hint.node.action != null || hint.node.type.control), hint?.box)
+        }
         stage.flush(full)
         stack.top?.let { if (it.tree.frame >= it.spec.screen.transition.duration) it.presented = true }
-        if (!editing && (full || damage.pending)) state.markPresented()
+        if (!editing && (full || damage.pending)) state.markPresented(tweening)
         else damage.clear()
         val elapsed = System.nanoTime() - started
         frames++; nanos += elapsed

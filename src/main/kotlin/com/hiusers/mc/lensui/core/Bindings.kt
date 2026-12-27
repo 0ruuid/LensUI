@@ -244,7 +244,7 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
         val offset = index*count
         return Window(results.subList(offset,minOf(offset+count,results.size)),offset,total,index,results.size)
     }
-    fun prepare(page: String) {
+    fun prepare(page: String, offsets: Map<String, Int> = emptyMap()) {
         current=page; slots.clear(); previews.clear(); picked.clear(); selected=emptyMap()
         for (n in screen.repeaters.getValue(page)) {
             val w=window(n)
@@ -252,6 +252,13 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             slots[prefix+"count"]=w.totalRows.toString()
             slots[prefix+"page"]=(w.index+1).toString(); slots[prefix+"pages"]=w.pages.toString()
             slots[prefix+"prev"]=(w.index>0).toString(); slots[prefix+"next"]=(w.index+1<w.pages).toString()
+            if (n.type == Kind.SCROLL && !n.fitContent) {
+                val pitch = n.repeat!!.rowHeight + n.gap
+                val local = ((offsets[n.id] ?: 0).toLong() + n.gap) / pitch
+                val first = if (w.totalRows == 0) 0L else (pageStatuses[n.id]?.offset ?: 0L) +
+                    local.coerceIn(0L,w.totalRows-1L) + 1L
+                slots[prefix+"firstVisible"] = first.toString()
+            }
             if (n.type==Kind.GRID) pageStatuses[n.id]?.let { status ->
                 val capacity = n.columns*n.repeat!!.rows
                 slots[prefix+"page"] = (status.offset/capacity + w.index + 1).toString()

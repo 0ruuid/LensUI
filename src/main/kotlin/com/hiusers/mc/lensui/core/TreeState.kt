@@ -1,6 +1,7 @@
 package com.hiusers.mc.lensui.core
 
 import kotlin.math.roundToInt
+import kotlin.math.sign
 
 /** All mutable screen data belongs to a single viewer. UI definitions can be shared. */
 internal class TreeState(private val screen: TreeScreen, val bindings: Bindings = Bindings(screen),
@@ -124,9 +125,11 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     )
     private var navigation = 0L
     private var presented: Presented? = null
+    private var tweenFrom: Layout? = null
 
     /** Called after packet emission. A data refresh may prepare another layout before the next flush. */
-    fun markPresented() {
+    fun markPresented(interpolating: Boolean = false) {
+        if (interpolating) tweenFrom = presented?.layout
         val damage = layout.damage
         val prior = presented
         val bars = layout.scrollbars.keys.filterTo(mutableSetOf()) {
@@ -158,6 +161,13 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         val then = shown.layout.hit(x,y,clipItems) ?: return null
         val now = focus() ?: return null
         val n = now.node
+        // During native interpolation either endpoint may still be visible.
+        // Accept only when the hit resolves to the same control at both ends.
+        tweenFrom?.let { from ->
+            val previous = from.hit(x,y,clipItems)?.node ?: return null
+            if (previous.id != n.id || previous.itemId != n.itemId || previous.action != n.action ||
+                previous.actionContext != n.actionContext || !previous.enabled) return null
+        }
         if (!then.node.enabled || !n.enabled || then.node.id != n.id || then.node.type != n.type ||
             then.node.action != n.action || then.node.itemId != n.itemId ||
             n.actionContext == "" || then.node.actionContext != n.actionContext) return null
@@ -328,7 +338,9 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         }
         val smooth = if (animate) n.scrollSpec.smoothTicks else 0
         if (smooth == 0 || next == old) region.settleAt(next)
-        else if (region.motion?.target != next) region.motion = ScrollMotion(old,next,smooth)
+        else if (region.motion?.target != next) {
+            region.motion = region.motion?.retarget(old, next, smooth) ?: ScrollMotion(old, next, smooth)
+        }
         if (user && direction > 0 && next >= limit) {
             if (region.motion == null) return emitEndIfNeeded(id)
             region.endPending = true
@@ -336,11 +348,10 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         return null
     }
 
-    private fun itemOffset(n: Node, by: Int): Int {
-        val current = targetOffset(n.id)
+    private fun itemOffset(n: Node, by: Int, current: Int = targetOffset(n.id)): Int {
         if (n.repeat != null) {
             val pitch = (n.repeat.rowHeight+n.gap).coerceAtLeast(1)
-            val index = if (by > 0) current/pitch+1 else current/pitch - if (current%pitch==0) 1 else 0
+            val index = current/pitch + by + if (by < 0 && current%pitch != 0) 1 else 0
             return (index*pitch).coerceIn(0,scrollLimit(layout,n.id))
         }
         val stops = staticScrollStops(layout,n.id)
@@ -350,14 +361,12 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
 
     private fun moveBy(n: Node, by: Int): Effect? {
         if (by == 0) return null
-        val current = targetOffset(n.id)
-        val next = if (n.scrollSpec.snapToItems) itemOffset(n,by) else if (n.repeat != null && n.column) {
-            current + by*20
-        } else if (n.repeat != null) {
-            current + by*(n.repeat.rowHeight+n.gap)
-        } else {
-            current + by*if (n.column) 20 else itemStep(n,layout)
-        }
+        val region = region(n.id)
+        val queued = region.target - region.offset
+        // Reverse from the displayed position, never from an unseen destination.
+        val current = if (queued.sign == -by.sign) region.offset else region.target
+        val next = if (n.scrollSpec.snapToItems) itemOffset(n,by,current)
+            else current + by * if (n.column) 20 else itemStep(n,layout)
         return applyOffset(n.id,next,true,by)
     }
 
@@ -387,20 +396,22 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
 
     private fun updateScrollbarDrag(): Boolean {
         val drag = scrollbarDrag ?: return false
-        if (pointer.x == drag.lastX && pointer.y == drag.lastY) drag.idleTicks++
-        else {
-            drag.lastX = pointer.x
-            drag.lastY = pointer.y
-            drag.idleTicks = 0
+        if (pointer.x == drag.lastX && pointer.y == drag.lastY) {
+            if (++drag.idleTicks >= 60) { scrollbarDrag = null; return true }
+            // A rounded global thumb may represent thousands of rows. Do not
+            // feed that quantized coordinate back into the list at rest.
+            return false
         }
-        if (drag.idleTicks >= 60) { scrollbarDrag=null; return true }
+        drag.lastX = pointer.x
+        drag.lastY = pointer.y
+        drag.idleTicks = 0
         val n = node(drag.id) ?: run { scrollbarDrag=null; return true }
         val bar = layout.scrollbars[drag.id] ?: run { scrollbarDrag=null; return true }
         val limit = scrollLimit(layout,drag.id)
         val travel = if (n.column) bar.track.h-bar.box.h else bar.track.w-bar.box.w
         if (limit <= 0 || travel <= 0) return false
         val coordinate = if (n.column) pointer.y-bar.track.y-drag.grab else pointer.x-bar.track.x-drag.grab
-        val raw = (coordinate.coerceIn(0.0,travel.toDouble())*limit/travel).roundToInt()
+        val raw = layout.scrollExtents.getValue(drag.id).local(coordinate/travel, limit)
         val old=offset(drag.id)
         val effect=applyOffset(drag.id,raw,true,if(raw>=old) 1 else -1,animate=false,snap=n.scrollSpec.snapToItems)
         queue(effect)
@@ -416,10 +427,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
                 continue
             }
             val previous = region.offset
-            motion.age++
-            val t = (motion.age.toDouble() / motion.ticks).coerceAtMost(1.0)
-            val eased = t * (2.0 - t)
-            region.offset = (motion.start + (motion.target - motion.start) * eased).roundToInt()
+            region.offset = motion.step()
             if (motion.age >= motion.ticks) {
                 val reachedEnd = region.endPending && motion.target >= scrollLimit(layout,id)
                 region.settleAt(motion.target)
@@ -445,6 +453,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     }
 
     fun advance(): Boolean {
+        tweenFrom = null
         if (field != null) {
             if (inputDelay > 0 && --inputDelay == 0) {
                 val input = node(requireNotNull(field))
@@ -517,7 +526,12 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     fun scroll(by:Int) {
         if(by==0 || canvases.dragging || closing || field!=null) return
         val direct=scrollbarHit(pointer.x,pointer.y)?.id?.let(::node)
-        if(direct!=null) { queue(moveBy(direct,by)); layout=arrange(); return }
+        if (direct != null) {
+            val old = offset(direct.id)
+            queue(moveBy(direct,by))
+            if (old != offset(direct.id)) layout = arrange()
+            return
+        }
         val p=focus() ?: return
         val n=p.node
         if(!n.enabled) return
@@ -542,10 +556,14 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
                 return
             }
             if(!list.enabled || id !in layout.limits) continue
-            val old=offset(id); val effect=moveBy(list,by); queue(effect)
-            if(old!=offset(id) || targetOffset(id)!=old || effect!=null) {
-                layout=arrange(); return
-            }
+            val old = offset(id)
+            val prior = targetOffset(id)
+            val effect = moveBy(list,by)
+            queue(effect)
+            if (old != offset(id)) { layout = arrange(); return }
+            // A smooth wheel burst only changes its destination. advance()
+            // computes the next visible layout once after draining the input.
+            if (prior != targetOffset(id) || targetOffset(id) != old || effect != null) return
         }
     }
 
@@ -638,19 +656,20 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             val n=node(bar.id) ?: return null
             markScrollActivity(bar.id)
             if(bar.thumb) {
-                scrollbarDrag=ScrollDrag(
-                    bar.id,
-                    if(n.column) pointer.y-bar.bar.box.y else pointer.x-bar.bar.box.x,
-                    pointer.x,
-                    pointer.y
-                )
+                val extent = layout.scrollExtents.getValue(bar.id)
+                val travel = if (n.column) bar.bar.track.h-bar.bar.box.h else bar.bar.track.w-bar.bar.box.w
+                val position = if (n.column) pointer.y-bar.bar.track.y else pointer.x-bar.bar.track.x
+                val fraction = (extent.start + offset(bar.id)) / extent.limit
+                region(bar.id).settleAt(offset(bar.id))
+                scrollbarDrag = ScrollDrag(bar.id, position - travel*fraction, pointer.x, pointer.y)
                 return null
             }
             val travel=if(n.column) bar.bar.track.h-bar.bar.box.h else bar.bar.track.w-bar.bar.box.w
             val limit=scrollLimit(layout,bar.id)
             val coordinate=if(n.column) pointer.y-bar.bar.track.y-bar.bar.box.h/2.0
                 else pointer.x-bar.bar.track.x-bar.bar.box.w/2.0
-            val raw=if(travel<=0 || limit<=0) 0 else (coordinate.coerceIn(0.0,travel.toDouble())*limit/travel).roundToInt()
+            val raw = if (travel <= 0 || limit <= 0) 0
+                else layout.scrollExtents.getValue(bar.id).local(coordinate/travel, limit)
             val old=offset(bar.id)
             val effect=applyOffset(bar.id,raw,true,if(raw>=old) 1 else -1,snap=n.scrollSpec.snapToItems)
             layout=arrange(); return effect

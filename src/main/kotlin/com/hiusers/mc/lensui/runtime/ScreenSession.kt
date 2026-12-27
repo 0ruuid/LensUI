@@ -244,6 +244,9 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         if (active() && view.state.dismiss() == Effect.Close) exit()
     }
     override fun close() { check(owned()); if(!closed) exit(LensCloseReason.API) }
+    private val wheel = WheelBatch()
+    private val queueMicros = MetricSamples()
+    private val inputToFlush = MetricSamples()
     private val tickMicros = MetricSamples()
     private val packetsPerTick = MetricSamples()
 
@@ -253,6 +256,8 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         private set
 
     private fun stats() = "$screenId/$pageId · overlays=${view.stack.layers.size} · ${clientTarget?.version ?: "compatible"} · $state · ${stage.stats()} · ${view.stats()} · ${view.state.bindings.stats()} ${paging.stats()} visible=${view.state.layout.ranges.values.sumOf { it.count() }} · " +
+        "wheel_steps=${wheel.turns} wheel_batches=${wheel.batches} " +
+        "input_queue_us_p95=${queueMicros.p95()} input_flush_us_p95=${inputToFlush.p95()} " +
         "tick_us_p95=${tickMicros.p95()} packets_per_tick_p95=${packetsPerTick.p95()}"
     private val pointer = view.pointer
     private val scripts = KetherRuntime(book,player,screenId,log)
@@ -332,6 +337,15 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         }
     }
 
+    private fun wheelInput(steps: Int) {
+        if (closed || layerBarrier == age || window >= 0 || !view.stack.acceptsInput) return
+        applyUpdates()
+        if (closed || layerBarrier == age) return
+        lastActivity = age
+        interaction.wheel(steps)
+        dirty = true
+    }
+
     private fun advance() {
         age++
         if (age == 1 || age % 20 == 0) report = stats()
@@ -363,9 +377,21 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         var moved = false
         var repair = false
         var edge: EdgeCorrection? = null
+        var firstInput = 0L
         repeat(input.size) {
             if (closed) return
-            val msg = input.poll() ?: return@repeat
+            val sample = input.poll() ?: return@repeat
+            val msg = sample.signal
+            if (msg !is Signal.Slot) wheel.flush(::wheelInput)
+            if (closed) return
+            if (msg is Signal.SlotSync) {
+                if (msg.slot in 0..8) lastSlot = msg.slot
+                return@repeat
+            }
+            if (msg is Signal.Look || msg is Signal.Click || msg is Signal.Slot) {
+                queueMicros.add((System.nanoTime() - sample.received) / 1000)
+                if (firstInput == 0L) firstInput = sample.received
+            }
             if (msg == Signal.Repair) {
                 repair = true
                 return@repeat
@@ -378,6 +404,10 @@ internal class ScreenSession(private val player: Player, override val screenId: 
             // input barrier. Otherwise a short Shift tap can stay latched.
             val shiftPressed = msg is Signal.Keys && msg.shift && !shiftHeld
             if (msg is Signal.Keys) shiftHeld = msg.shift
+            if (msg is Signal.Slot && window >= 0) {
+                if (msg.slot in 0..8) lastSlot = msg.slot
+                return@repeat
+            }
             if ((layerBarrier == age || !view.stack.acceptsInput) && window < 0 && msg !is Signal.Look) {
                 if (msg is Signal.Slot && msg.slot in 0..8) {
                     port.changeSlot()
@@ -421,18 +451,11 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                 Signal.Exit -> userExit()
                 Signal.Drop -> { player.updateInventory(); port.maskHands() }
                 is Signal.Slot -> if (msg.slot in 0..8) {
-                    applyUpdates()
-                    if (closed) return
-                    val distance = (msg.slot - lastSlot + 9) % 9
-                    if (distance != 0) {
-                        lastActivity = age
-                        interaction.wheel(if (distance <= 4) 1 else -1)
-                        if (closed) return
-                    }
+                    val steps = wheelSteps(lastSlot,msg.slot)
                     port.changeSlot()
                     lastSlot = msg.slot
                     if (!local) port.maskHands()
-                    dirty = true
+                    wheel.add(steps, ::wheelInput)
                 }
                 Signal.Click -> if (age - lastClick >= 3) {
                     lastActivity = age
@@ -445,6 +468,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                 else -> Unit
             }
         }
+        wheel.flush(::wheelInput)
         if (closed) return
         if (port.serverRelocated) return exit(LensCloseReason.INVALIDATED)
         if (repair) {
@@ -493,7 +517,10 @@ internal class ScreenSession(private val player: Player, override val screenId: 
             overlayController.validate()
             if (closed) return
         }
-        if (dirty || moved || view.caretBlinked) view.render(dirty, window >= 0)
+        if (dirty || moved || view.caretBlinked) {
+            view.render(dirty, window >= 0)
+            if (firstInput != 0L) inputToFlush.add((System.nanoTime() - firstInput) / 1000)
+        }
         dirty = false
     }
 
