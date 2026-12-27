@@ -1,6 +1,7 @@
 package com.hiusers.mc.lensui.core
 
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 internal fun scrollLimit(layout: Layout, id: String): Int = layout.limits[id]?.coerceAtLeast(0) ?: 0
 
@@ -71,4 +72,20 @@ internal data class ScrollRegionState(
     }
 }
 
-internal data class ScrollMotion(val start: Int, val target: Int, val ticks: Int, var age: Int = 0)
+/** Monotone cubic with carried velocity and a hard stop at the new target. */
+internal data class ScrollMotion(val start: Int, val target: Int, val ticks: Int,
+                                 var age: Int = 0, val initialSpeed: Double = 0.0) {
+    private val distance = (target - start).toDouble()
+    private val tangent = if (initialSpeed * distance <= 0) 1.6
+        else (initialSpeed * ticks / distance).coerceIn(1.0, 2.6)
+    private var speed = initialSpeed
+    fun step(): Int {
+        val t = (++age / ticks.toDouble()).coerceAtMost(1.0)
+        val rest = 1.0 - t
+        val progress = t * t * (3.0 - 2.0*t) + tangent*t*rest*rest
+        speed = distance * (6*t*rest + tangent*rest*(1-3*t)) / ticks
+        return if (age >= ticks) target else (start + distance * progress).roundToInt()
+    }
+    fun retarget(from: Int, to: Int, duration: Int) =
+        ScrollMotion(from, to, duration, initialSpeed = speed)
+}

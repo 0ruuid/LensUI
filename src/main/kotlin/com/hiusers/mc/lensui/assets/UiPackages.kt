@@ -1,5 +1,7 @@
 package com.hiusers.mc.lensui.assets
 
+import com.hiusers.mc.lensui.core.ComponentCompiler
+import com.hiusers.mc.lensui.core.ComponentLibrary
 import com.hiusers.mc.lensui.core.ScreenScripts
 import com.hiusers.mc.lensui.core.TreeParser
 import com.hiusers.mc.lensui.core.TreeScreen
@@ -48,13 +50,21 @@ internal class UiPackage(
     internal val expandedNodes: Int,
     private val source: Map<String, ByteArray>,
     private val directories: Set<String>,
-    private val artPaths: Map<String, String>
+    private val artPaths: Map<String, String>,
+    val library: ComponentLibrary,
+    val examples: Map<String, TreeScreen>
 ) {
     val dependencies: Map<String, String> = Collections.unmodifiableMap(dependencies.toMap())
     val screens: Map<String, Map<*, *>> = freezeScreens(screens)
     val art: Map<String, ByteArray> get() = artPaths.mapValues { (_, path) -> source.getValue(path).copyOf() }
 
     internal val sourceBytes = source.values.sumOf { it.size.toLong() }
+
+    // Recompile dependents from the last accepted bytes, not uncommitted filesystem edits.
+    fun snapshot() = UiPackageFiles().also {
+        it.files.putAll(source.mapValues { (_, bytes) -> bytes.copyOf() })
+        it.directories.addAll(directories)
+    }
 
     internal fun write(zip: ZipOutputStream) {
         val timestamp = LocalDateTime.of(2000, 1, 1, 0, 0)
@@ -105,7 +115,7 @@ internal object UiPackages {
         val existing = candidates[id]?.toAbsolutePath()?.normalize()
         require(existing == null || existing == artifact) { "$id: input conflicts with an installed package" }
         candidates[id] = artifact
-        return readCandidates(candidates, sortedMapOf())
+        return readCandidates(candidates, sortedMapOf(), tooling = true)
     }
 
     private fun collect(folder: File, target: String?): java.util.SortedMap<String, Path> {
@@ -127,10 +137,10 @@ internal object UiPackages {
         return candidates
     }
 
-    private fun readCandidates(candidates: Map<String, Path>, result: MutableMap<String,UiPackage>): Map<String, UiPackage> {
+    private fun readCandidates(candidates: Map<String, Path>, result: MutableMap<String,UiPackage>, tooling: Boolean = false): Map<String, UiPackage> {
         require(candidates.size + result.size <= maxPackages) { "At most $maxPackages UI packages" }
         var sourceBytes = result.values.sumOf { it.sourceBytes }
-        val budget = ScreenBudget(result.values)
+        val pending = linkedMapOf<String, UiPackageFiles>()
         for ((id, path) in candidates) {
             try {
                 val attributes = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
@@ -140,14 +150,45 @@ internal object UiPackages {
                     path.fileName.toString() == "$id.zip" && attributes.isRegularFile -> readUiPackageZip(path, content)
                     else -> error("Expected a regular $id.zip or a directory named $id")
                 }
-                val pack = load(id, content, budget)
-                sourceBytes += pack.sourceBytes
+                pending[id] = content
+                sourceBytes += content.files.values.sumOf { it.size.toLong() }
                 require(sourceBytes <= maxSnapshotBytes) { "Package snapshot exceeds 64 MiB" }
-                result[id] = pack
             } catch (e: Exception) {
                 throw IllegalArgumentException("$path: ${e.message}", e)
             }
         }
+        // Only exported component definitions are embedded into consumers. Plain
+        // asset dependencies keep their original snapshots on a targeted reload.
+        val changed = pending.keys.toMutableSet()
+        while (true) {
+            val dependents = result.values.filter { pack ->
+                pack.dependencies.keys.any { it in changed &&
+                    (pack.library.imports[it]?.exports?.isNotEmpty() == true ||
+                        pending[it]?.files?.keys?.any { path -> path.startsWith("components/") } == true) }
+            }
+            if (dependents.isEmpty()) break
+            for (pack in dependents) {
+                pending[pack.id] = pack.snapshot()
+                result.remove(pack.id)
+                changed.add(pack.id)
+            }
+        }
+        val budget = ScreenBudget(result.values)
+        val stack = linkedSetOf<String>()
+        fun build(id: String): UiPackage {
+            result[id]?.let { return it }
+            require(stack.add(id)) { "Package dependency cycle: ${(stack.toList() + id).joinToString(" -> ")}" }
+            val files = requireNotNull(pending[id]) { "missing dependency $id" }
+            val pack = try {
+                load(id, files, budget, tooling, ::build)
+            } catch (e: Exception) {
+                throw IllegalArgumentException("$id: ${e.message}", e)
+            }
+            result[id] = pack
+            stack.remove(id)
+            return pack
+        }
+        pending.keys.forEach { build(it) }
         validate(result)
         return Collections.unmodifiableMap(result)
     }
@@ -165,7 +206,8 @@ internal object UiPackages {
         }
     }
 
-    private fun load(id: String, content: UiPackageFiles, budget: ScreenBudget): UiPackage {
+    private fun load(id: String, content: UiPackageFiles, budget: ScreenBudget,
+                     tooling: Boolean, resolve: (String) -> UiPackage): UiPackage {
         val manifest = content.json("manifest.json")
         require(manifest.keys.all { it in setOf("format", "id", "version", "dependencies", "minLensUI") }) {
             "manifest.json: unexpected key"
@@ -183,6 +225,11 @@ internal object UiPackages {
             requirement
         }
 
+        val imports = dependencies.mapValues { (dependency, version) ->
+            val pack = resolve(dependency)
+            require(version == "*" || pack.version == version) { "requires $dependency $version, found ${pack.version}" }
+            pack.library
+        }
         val artwork = linkedSetOf<UiAssetKey>()
         val artPaths = linkedMapOf<String, String>()
         val basenames = mutableSetOf<String>()
@@ -219,12 +266,30 @@ internal object UiPackages {
         ScreenScripts.parse(shared)
 
         val references = linkedSetOf<UiAssetReference>()
+        val definitions = content.files.keys.filter { it.startsWith("components/") }.sorted()
+        require(definitions.size <= maxDesignEntries) { "$id: too many components" }
+        val library = ComponentLibrary(id, definitions.associate { path ->
+            path.substringAfter('/').removeSuffix(".json") to content.json(path)
+        }, table(shared, "theme"), imports)
+        val examples = linkedMapOf<String, TreeScreen>()
         val screens = linkedMapOf<String, Map<*, *>>()
         val trees = linkedMapOf<String, TreeScreen>()
         val screenPaths = content.files.keys.filter { it.startsWith("screens/") }.sorted()
         require(screenPaths.size <= maxPackScreens) { "At most $maxPackScreens screens per package" }
         budget.addScreens(screenPaths.size)
         val nodesBefore = budget.nodes
+        fun link(name: String, raw: Map<String, Any>): Map<String, Any> {
+            val compiler = ComponentCompiler(library)
+            val lowered = compiler.compile(raw)
+            return ScreenAssets(compiler, name, lowered, references, budget).rewrite()
+        }
+        for ((key, definition) in library.exports) try {
+            val sample = link(definition.name, definition.example())
+            val tree = TreeParser.parse(sample)
+            if (tooling) examples[key] = tree
+        } catch (e: Exception) {
+            throw IllegalArgumentException("components/$key.json: ${e.message}", e)
+        }
         for (path in screenPaths) {
             val screenId = "$id:${path.removePrefix("screens/").removeSuffix(".json")}"
             val screen = content.json(path).toMutableMap()
@@ -237,7 +302,7 @@ internal object UiPackages {
                     screen[key] = if (local.isEmpty()) inherited else inherited + local
                 }
                 checkDesignSize(screen)
-                val qualified = ScreenAssets(id, dependencies.keys, screenId, screen, references, budget).rewrite()
+                val qualified = link(screenId, screen)
                 trees[screenId] = TreeParser.parse(qualified)
                 screens[screenId] = qualified
             } catch (e: Exception) {
@@ -246,7 +311,7 @@ internal object UiPackages {
         }
         return UiPackage(
             id, version, dependencies, screens, trees, artwork, references, budget.nodes - nodesBefore,
-            content.files, content.directories, artPaths
+            content.files, content.directories, artPaths, library, examples
         )
     }
 
@@ -325,17 +390,16 @@ private fun table(raw: Map<String, Any>, key: String): Map<String, Any> =
     if (key !in raw) emptyMap()
     else (raw[key] as? Map<String, Any>) ?: error("$key: expected object")
 
-/** Keep Design's use sites and ID prefixing. Qualify only the effective reference fields there. */
+/** Link assets against each node's author, including caller-owned slot content. */
 private class ScreenAssets(
-    private val namespace: String,
-    private val dependencies: Set<String>,
+    private val compiler: ComponentCompiler,
     private val screenId: String,
     private val screen: Map<String, Any>,
     private val references: MutableSet<UiAssetReference>,
     private val budget: ScreenBudget
 ) {
     private val theme = table(screen, "theme")
-    private val components = table(screen, "components")
+    private val home = compiler.origin(screen)
     private val data = table(screen, "data")
     private val skinDefaults = linkedMapOf<String, String>()
     private var expanded = 0
@@ -344,9 +408,17 @@ private class ScreenAssets(
         val pages = table(screen, "pages")
         require(pages.size in 1..16) { "$screenId: invalid page count" }
         val rewritten = screen.toMutableMap()
-        screen["font"]?.let { rewritten["font"] = qualify(it, UiAssetKind.FONT, "$screenId.font") }
+        screen["font"]?.let { rewritten["font"] = qualify(it, UiAssetKind.FONT, "$screenId.font", home) }
         rewritten["pages"] = pages.mapValues { (page, node) ->
             rewriteNode(node, "$screenId.pages.$page", 1)
+        }
+        for (kind in listOf("modals", "popovers")) if (kind in screen) {
+            rewritten[kind] = table(screen,kind).mapValues { (id, value) ->
+                val def = value as? Map<*, *> ?: error("$screenId.$kind.$id: expected object")
+                val content = requireNotNull(def["content"]) { "$screenId.$kind.$id: missing content" }
+                def.entries.associate { it.key as String to requireNotNull(it.value) } +
+                    ("content" to rewriteNode(content, "$screenId.$kind.$id.content", 1))
+            }
         }
         if (skinDefaults.isNotEmpty()) rewritten["data"] = data + skinDefaults
         return rewritten
@@ -357,14 +429,9 @@ private class ScreenAssets(
         require(depth <= 12 && ++expanded <= 512) { "$path: tree budget exceeded" }
         budget.addNode()
         val node = value as? Map<String, Any> ?: error("$path: expected object")
-        val use = node["use"]
-        val base = when (use) {
-            null -> emptyMap()
-            is String -> components[use] as? Map<String, Any> ?: error("$path.use: unknown component $use")
-            else -> error("$path.use: expected id")
-        }
+        val origin = compiler.origin(node)
         fun effective(key: String): Any? {
-            val raw = node[key] ?: base[key]
+            val raw = node[key]
             return if (raw is String && raw.startsWith('@')) {
                 theme[raw.drop(1)] ?: error("$path.$key: unknown token $raw")
             } else raw
@@ -373,22 +440,22 @@ private class ScreenAssets(
         when (effective("type")) {
             "icon" -> {
                 val src = effective("src")
-                if (src !is String || !binding.matches(src)) rewritten["src"] = qualify(src, UiAssetKind.BITMAP, "$path.src")
+                if (src !is String || !binding.matches(src)) rewritten["src"] = qualify(src, UiAssetKind.BITMAP, "$path.src", origin)
             }
-            "image" -> rewritten["src"] = qualify(effective("src"), UiAssetKind.BITMAP, "$path.src")
-            "nine" -> rewritten["src"] = qualify(effective("src"), UiAssetKind.NINE, "$path.src")
+            "image" -> rewritten["src"] = qualify(effective("src"), UiAssetKind.BITMAP, "$path.src", origin)
+            "nine" -> rewritten["src"] = qualify(effective("src"), UiAssetKind.NINE, "$path.src", origin)
             "player" -> effective("skin")?.let { value ->
                 require(value is String) { "$path.skin: expected skin id" }
                 val field = binding.matchEntire(value)?.groupValues?.get(1)
                 if (field != null) {
                     val default = data[field] as? String
-                    if (default?.startsWith("pack:") == true) skinDefaults[field] = skin(default, "$path.skin")
+                    if (default?.startsWith("pack:") == true) skinDefaults[field] = skin(default, "$path.skin", home)
                 } else if (':' in value) {
-                    rewritten["skin"] = skin(value, "$path.skin")
+                    rewritten["skin"] = skin(value, "$path.skin", origin)
                 }
             }
         }
-        effective("font")?.let { rewritten["font"] = qualify(it, UiAssetKind.FONT, "$path.font") }
+        effective("font")?.let { rewritten["font"] = qualify(it, UiAssetKind.FONT, "$path.font", origin) }
         effective("children")?.let {
             val children = it as? List<*> ?: error("$path.children: expected array")
             rewritten["children"] = children.mapIndexed { index, child ->
@@ -399,29 +466,29 @@ private class ScreenAssets(
         return rewritten
     }
 
-    private fun qualify(raw: Any?, kind: UiAssetKind, path: String): String {
+    private fun qualify(raw: Any?, kind: UiAssetKind, path: String, origin: ComponentLibrary): String {
         require(raw is String) { "$path: expected asset id" }
         if (kind == UiAssetKind.FONT && raw == PixelFont.ID) return raw
-        val owner = raw.substringBefore(':', namespace)
+        val owner = raw.substringBefore(':', origin.id)
         val name = raw.substringAfter(':')
-        reference(owner, UiAssetKey(kind, name), path)
+        reference(origin, owner, UiAssetKey(kind, name), path)
         return "$owner:$name"
     }
 
     // pack:pilot refers to the local PNG. common:pilot or pack:common:pilot names a dependency's PNG.
     // The flattened id is unique because neither author segment contains "__", and the last "__" is the separator.
-    private fun skin(value: String, path: String): String {
+    private fun skin(value: String, path: String, origin: ComponentLibrary): String {
         val authored = value.removePrefix("pack:")
-        val owner = authored.substringBefore(':', namespace)
+        val owner = authored.substringBefore(':', origin.id)
         val name = authored.substringAfter(':')
         val flat = skinRuntimeId(owner, name)
-        reference(owner, UiAssetKey(UiAssetKind.SKIN, name), path)
+        reference(origin, owner, UiAssetKey(UiAssetKind.SKIN, name), path)
         return "pack:$flat"
     }
 
-    private fun reference(owner: String, asset: UiAssetKey, path: String) {
+    private fun reference(origin: ComponentLibrary, owner: String, asset: UiAssetKey, path: String) {
         require(packageId.matches(owner) && packageId.matches(asset.name)) { "$path: invalid asset id" }
-        require(owner == namespace || owner in dependencies) { "$path: undeclared asset dependency $owner" }
+        require(owner == origin.id || owner in origin.imports) { "$path: undeclared asset dependency $owner" }
         references += UiAssetReference(owner, asset, path)
     }
 }

@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LensUI component",
+  "type": "object",
+  "properties": {
+    "description": {
+      "type": "string"
+    },
+    "props": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,47}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "string",
+              "number",
+              "boolean",
+              "item",
+              "color"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "default": {
+            "type": [
+              "string",
+              "boolean",
+              "number"
+            ]
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "not": {
+          "required": [
+            "required",
+            "default"
+          ],
+          "properties": {
+            "required": {
+              "const": true
+            }
+          }
+        }
+      }
+    },
+    "slots": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "props": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,47}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "boolean",
+              "number"
+            ]
+          }
+        },
+        "slots": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/part"
+            }
+          }
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "root": {
+      "$ref": "#/$defs/body"
+    }
+  },
+  "required": [
+    "root"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,47}$"
+    },
+    "body": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "w": {},
+        "h": {},
+        "anchor": {},
+        "pivot": {},
+        "grow": {},
+        "tooltip": {},
+        "keyframes": {},
+        "background": {},
+        "color": {},
+        "outline": {},
+        "padding": {},
+        "clip": {},
+        "gap": {},
+        "columns": {},
+        "direction": {},
+        "children": {
+          "type": "array",
+          "maxItems": 127,
+          "items": {
+            "$ref": "#/$defs/part"
+          }
+        },
+        "text": {},
+        "font": {},
+        "size": {},
+        "checked": {},
+        "placeholder": {},
+        "step": {},
+        "target": {},
+        "src": {},
+        "action": {},
+        "on": {},
+        "replayOn": {},
+        "selectOnEmit": {},
+        "condition": {},
+        "denied": {},
+        "cooldown": {},
+        "tooltipItem": {},
+        "actionContext": {},
+        "skin": {},
+        "model": {},
+        "inheritEquipment": {},
+        "equipment": {},
+        "layoutTransition": {},
+        "stateTransition": {},
+        "tooltipTransition": {},
+        "enter": {},
+        "leave": {},
+        "contentTransition": {},
+        "sharedKey": {},
+        "align": {},
+        "bold": {},
+        "translate": {},
+        "surface": {},
+        "chest": {},
+        "visible": {},
+        "enabled": {},
+        "hover": {},
+        "press": {},
+        "loop": {},
+        "blockInput": {},
+        "onReset": {},
+        "capacity": {},
+        "minZoom": {},
+        "maxZoom": {},
+        "focusOn": {},
+        "focusAnchor": {},
+        "items": {},
+        "template": {
+          "$ref": "#/$defs/part"
+        },
+        "match": {},
+        "searchFields": {},
+        "sortType": {},
+        "filter": {},
+        "sort": {},
+        "descending": {},
+        "rows": {},
+        "rowHeight": {},
+        "itemWidth": {},
+        "smoothTicks": {},
+        "snapToItems": {},
+        "onInput": {},
+        "debounceTicks": {},
+        "onEnd": {},
+        "scrollbar": {},
+        "fitContent": {},
+        "resetOn": {},
+        "states": {},
+        "meter": {},
+        "x": {},
+        "y": {},
+        "z": {},
+        "min": {},
+        "max": {},
+        "value": {},
+        "type": {
+          "enum": [
+            "stack",
+            "panel",
+            "flex",
+            "grid",
+            "canvas",
+            "scroll",
+            "text",
+            "button",
+            "input",
+            "checkbox",
+            "slider",
+            "image",
+            "nine",
+            "icon",
+            "item",
+            "player",
+            "tooltip"
+          ]
+        },
+        "use": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
+        },
+        "props": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,47}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "boolean",
+              "number"
+            ]
+          }
+        },
+        "slots": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/part"
+            }
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "required": [
+            "use"
+          ]
+        }
+      ]
+    },
+    "part": {
+      "oneOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/body"
+            },
+            {
+              "required": [
+                "id"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "slot"
+            },
+            "name": {
+              "$ref": "#/$defs/id"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 127,
+              "items": {
+                "$ref": "#/$defs/part"
+              }
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

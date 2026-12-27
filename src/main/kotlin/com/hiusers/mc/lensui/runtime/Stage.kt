@@ -40,7 +40,10 @@ internal abstract class Stage(scale: Double, protected val clientTarget: Minecra
     private var replaced: Set<String>? = null
     protected abstract fun discard(key: String)
 
-    fun beginGroup(key: String, alpha: Double, partial: Boolean) {
+    protected var interpolateGroup = false
+        private set
+    fun beginGroup(key: String, alpha: Double, partial: Boolean, interpolate: Boolean = false) {
+        interpolateGroup = interpolate
         opacity = alpha
         replaced = if (partial) groups[key] else null
         drawing = mutableSetOf<String>().also { groups[key] = it }
@@ -50,6 +53,7 @@ internal abstract class Stage(scale: Double, protected val clientTarget: Minecra
         val current = checkNotNull(drawing)
         val prior = replaced
         drawing = null
+        interpolateGroup = false
         replaced = null
         opacity = 1.0
         // A text label can disappear without a layout change. A sparse flush
@@ -61,6 +65,12 @@ internal abstract class Stage(scale: Double, protected val clientTarget: Minecra
 
     fun backdrop() {
         if (local) glyph("backdrop", Glyph(" ", 0, 0xff0f0c1a.toInt(), 240.0, 135.0, 120.0, 40.0, 7.5))
+    }
+
+    fun scrim(key: String, color: Int, alpha: Double, depth: Double) {
+        val coverage = (alpha * if (local) 160 else 255).toInt().coerceAtLeast(1)
+        // Oversize the quad to keep its edges outside the screen even on ultrawide clients.
+        glyph(key, Glyph(" ", 0, (color and 0xffffff) or (coverage shl 24), 240.0, 135.0, 600.0, 150.0, depth))
     }
 
     protected data class Glyph(
@@ -81,6 +91,7 @@ internal abstract class Stage(scale: Double, protected val clientTarget: Minecra
               bounds: Rect? = null) {
         val depth = z
         val alpha = when {
+            local && opacity>=1.0 && surface=="inset" && feedback != LocalHover.NONE -> 168
             local && opacity>=1.0 && surface=="inset" -> 161
             local && opacity>=1.0 && surface=="flat" -> 162
             local && opacity>=1.0 && surface=="pressed" -> 163
@@ -150,11 +161,13 @@ internal abstract class Stage(scale: Double, protected val clientTarget: Minecra
         glyph(key, Glyph(piece.symbol, rgb, 0, center, box.y+box.h/2, sx, box.h/8.0, depth, piece.font, opacity=if(opacity==255) textOpacity() else opacity))
     }
 
-    fun cursor(pointer: Pointer, text: Boolean, hand: Boolean = false) {
+    fun cursor(pointer: Pointer, text: Boolean, hand: Boolean = false, target: Box? = null) {
         if (local) {
-            // The GPU moves this single constant quad; pointer movement causes no metadata packets.
+            // Encode the candidate rectangle once, never the mouse position.
             val stamp = when { text -> 0xfffd0fc6.toInt(); hand -> 0xfffd0fc7.toInt(); else -> 0xfffd0fc5.toInt() }
-            glyph("cursor", Glyph(" ", 0, stamp, 240.0, 135.0, 16.0 / 5, 18.0 / 10, 1.45))
+            val region = if ((hand || text) && target != null)
+                StageClip.forBox(Rect(-1.0,-1.0,482.0,272.0),target,unit*1.45) else null
+            glyph("cursor", Glyph(" ", 0, stamp, 240.0, 135.0, 16.0 / 5, 18.0 / 10, 1.45, clip=region))
             return
         }
         val symbol = when { text -> "Ⅰ"; hand -> "✦"; else -> "◥" }

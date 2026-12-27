@@ -47,6 +47,7 @@ internal class PagedRows(
     val loading get() = call != null || waitUntil != null
     private var launchedAt = 0L
     val requestMicros = MetricSamples()
+    val lead = PrefetchLead()
     val cachedBytes get() = blocks.sumOf { it.bytes }
     var hits = 0L; private set
     var cancelled = 0L; private set
@@ -76,6 +77,7 @@ internal class PagedRows(
         revision++
         orderDirty = false
         query = next
+        lead.reset()
         request = null
         error = null
         blocks.clear()
@@ -189,10 +191,12 @@ internal class PagedRows(
         if (pending != null) {
             val result=pending.poll() ?: return null
             call=null
-            requestMicros.add((now()-launchedAt)/1000)
+            val elapsed = now() - launchedAt
+            requestMicros.add(elapsed / 1000)
             try {
                 val target = requireNotNull(request)
                 accept(target,result.getOrThrow())
+                lead.measured(elapsed)
                 return target.direction
             } catch (failure: Exception) {
                 state=FAILED
@@ -218,7 +222,14 @@ internal class PagedRows(
         lastEnd=end
         // An undersized cache must never walk the entire database while idle.
         if (waitForMotion) return null
-        val margin=minOf(policy.prefetch,policy.pageSize-1)
+        val prediction = if (policy.prefetch > 0) lead.extra else 0
+        if (prediction != 0) forward = prediction > 0
+        val margin = minOf(policy.prefetch + kotlin.math.abs(prediction), policy.pageSize-1)
+        // Avoid prefetching into the visible region when a small cache is full.
+        val keep = if (blocks.size >= policy.cachePages) {
+            if (forward) first >= blocks.first().rows.size else count-end >= blocks.last().rows.size
+        } else true
+        if (!keep) return null
         if ((forward || !hasPrev) && hasNext && count-end <= margin) more(true)
         else if (!forward && hasPrev && first <= margin) more(false)
         return null
@@ -268,6 +279,7 @@ internal class PagedRows(
             "A bounded reversible cursor window needs previousCursor"
         }
         if (replace) {
+            lead.reset()
             orderDirty = false
             version=page.version; total=page.total; forward=true
             lastFirst=0; lastEnd=0; seenRange=false; waitForMotion=false; exhausted=false

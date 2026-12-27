@@ -39,7 +39,7 @@ internal class PacketInput(player: Player, config: TreeScreen, target: Minecraft
     private val user = stage.user
     private val ownerId = player.entityId
     private val handle = when {
-        !local || config.nodes.none { it.type == Kind.CANVAS } -> ItemStack.EMPTY
+        !local || config.allNodes.none { it.type == Kind.CANVAS } -> ItemStack.EMPTY
         !layout.panModel -> ItemStack.builder().type(ItemTypes.SHIELD).amount(1).build()
         else -> ItemStack.builder().type(ItemTypes.PAPER).amount(1).build().apply {
             setComponent(ComponentTypes.ITEM_MODEL, ItemModel(ResourceLocation("lensui:pan_handle")))
@@ -161,6 +161,9 @@ internal class PacketInput(player: Player, config: TreeScreen, target: Minecraft
             Server.PLAYER_POSITION_AND_LOOK -> {
                 if (WrapperPlayServerPlayerPositionAndLook(event).teleportId >= 0) serverRelocated = true
             }
+            // Inventory updates may reset the client's selection. This changes
+            // the baseline only; it is never an incoming wheel gesture.
+            Server.HELD_ITEM_CHANGE -> offer(Signal.SlotSync(WrapperPlayServerHeldItemChange(event).slot))
             Server.CHANGE_GAME_STATE -> WrapperPlayServerChangeGameState(event).apply {
                 when (reason) {
                     Reason.BEGIN_RAINING, Reason.END_RAINING, Reason.RAIN_LEVEL_CHANGE -> {
@@ -243,6 +246,7 @@ internal class PacketInput(player: Player, config: TreeScreen, target: Minecraft
         stage.send(WrapperPlayServerEntityMetadata(ownerId,listOf(EntityData(0,BYTE,flags.toByte()))))
     }
 
+    private var nextEditor = 111
     override fun beginEditor(value: String) {
         // An empty Bukkit display name removes the component on Spigot, making
         // the anvil prefill the translated material name instead of an empty field.
@@ -257,7 +261,8 @@ internal class PacketInput(player: Player, config: TreeScreen, target: Minecraft
         val slots = MutableList(39) { ItemStack.EMPTY }
         slots[0] = item(ItemTypes.PAPER,value)
         slots[2] = item(ItemTypes.EMERALD,if (local) "" else "应用输入")
-        window = 111
+        window = nextEditor
+        nextEditor = if (nextEditor == 126) 111 else nextEditor + 1
         stage.edit(true)
         val title = if (local) Component.empty() else Component.text("输入 · 点槽位应用 / Esc 取消")
         stage.write(WrapperPlayServerOpenWindow(window,layout.anvil,title))

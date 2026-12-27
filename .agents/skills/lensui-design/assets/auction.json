@@ -263,7 +263,7 @@
                 "w": 72,
                 "h": 20,
                 "text": "购买",
-                "action": "emit:buy",
+                "action": "modal:confirm-purchase",
                 "background": "#ffc866",
                 "color": "#292331",
                 "actionContext": "${item.version}",
@@ -407,6 +407,197 @@
           "visible": "${action.buy.busy}"
         }
       ]
+    }
+  },
+  "modals": {
+    "confirm-purchase": {
+      "dismissOnOutside": false,
+      "backdrop": "#88090a12",
+      "onConfirm": "emit:buy",
+      "enter": [
+        {
+          "tick": 0,
+          "alpha": 0,
+          "y": 6,
+          "scale": 0.96
+        },
+        {
+          "tick": 4,
+          "alpha": 1,
+          "y": 0,
+          "scale": 1,
+          "easing": "out"
+        }
+      ],
+      "leave": [
+        {
+          "tick": 0
+        },
+        {
+          "tick": 3,
+          "y": 5,
+          "alpha": 0,
+          "easing": "in"
+        }
+      ],
+      "content": {
+        "type": "panel",
+        "id": "confirm",
+        "w": 216,
+        "h": 138,
+        "background": "#272b39",
+        "surface": "flat",
+        "children": [
+          {
+            "type": "text",
+            "id": "title",
+            "x": 12,
+            "y": 7,
+            "w": 155,
+            "h": 19,
+            "text": "确认购买",
+            "align": "left",
+            "bold": true,
+            "color": "#ffca6e"
+          },
+          {
+            "type": "button",
+            "id": "info",
+            "x": 180,
+            "y": 7,
+            "w": 24,
+            "h": 18,
+            "text": "?",
+            "action": "popover:order-help",
+            "tooltip": "查看购买说明"
+          },
+          {
+            "type": "item",
+            "id": "preview",
+            "x": 13,
+            "y": 35,
+            "w": 24,
+            "h": 24,
+            "src": "${row.icon}",
+            "tooltip": "${row.name}"
+          },
+          {
+            "type": "text",
+            "id": "name",
+            "x": 47,
+            "y": 29,
+            "w": 155,
+            "h": 18,
+            "text": "${row.name}",
+            "align": "left",
+            "color": "#ffffff"
+          },
+          {
+            "type": "text",
+            "id": "quote",
+            "x": 47,
+            "y": 47,
+            "w": 155,
+            "h": 18,
+            "text": "单价 ${row.price}   库存 ${row.stock}",
+            "align": "left",
+            "color": "#ffca6e"
+          },
+          {
+            "type": "text",
+            "id": "count",
+            "x": 12,
+            "y": 73,
+            "w": 62,
+            "h": 20,
+            "text": "购买数量",
+            "align": "left",
+            "color": "#cbced8"
+          },
+          {
+            "type": "input",
+            "id": "amount",
+            "x": 82,
+            "y": 71,
+            "w": 122,
+            "h": 22,
+            "text": "1",
+            "placeholder": "输入数量"
+          },
+          {
+            "type": "button",
+            "id": "cancel",
+            "x": 12,
+            "y": 105,
+            "w": 92,
+            "h": 22,
+            "text": "取消",
+            "action": "dismiss"
+          },
+          {
+            "type": "button",
+            "id": "submit",
+            "x": 112,
+            "y": 105,
+            "w": 92,
+            "h": 22,
+            "text": "确认",
+            "action": "resolve:confirm",
+            "background": "#ffc866",
+            "enabled": "${field.amount}"
+          }
+        ]
+      }
+    }
+  },
+  "popovers": {
+    "order-help": {
+      "anchor": "info",
+      "placement": "bottom-end",
+      "offset": [
+        0,
+        4
+      ],
+      "content": {
+        "type": "panel",
+        "id": "help",
+        "w": 166,
+        "h": 68,
+        "background": "#141621",
+        "surface": "flat",
+        "children": [
+          {
+            "type": "text",
+            "id": "line",
+            "x": 7,
+            "y": 6,
+            "w": 152,
+            "h": 16,
+            "text": "请输入所需的商品数量。",
+            "color": "#f7f4ec"
+          },
+          {
+            "type": "text",
+            "id": "note",
+            "x": 7,
+            "y": 22,
+            "w": 152,
+            "h": 16,
+            "text": "成交前将再次核对价格。",
+            "color": "#ffca6e"
+          },
+          {
+            "type": "button",
+            "id": "dismiss",
+            "x": 44,
+            "y": 42,
+            "w": 78,
+            "h": 18,
+            "text": "知道了",
+            "action": "dismiss"
+          }
+        ]
+      }
     }
   }
 }

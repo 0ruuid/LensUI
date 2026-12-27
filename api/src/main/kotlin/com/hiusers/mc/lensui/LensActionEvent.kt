@@ -8,6 +8,7 @@ import org.bukkit.event.player.PlayerEvent
 class LensActionEvent(player: Player, val screenId: String, val pageId: String, val componentId: String,
                       val action: String, val values: Map<String, String>, val itemId: String?, val session: LensSession,
                       val row: Map<String, String> = emptyMap()) : PlayerEvent(player) {
+    val overlayInstanceId = session.overlays.top()?.instanceId
     val rowId get() = itemId
     override fun getHandlers() = HANDLERS
     companion object {

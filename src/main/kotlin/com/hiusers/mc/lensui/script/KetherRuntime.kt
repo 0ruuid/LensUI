@@ -87,7 +87,7 @@ internal class KetherRuntime(private val book: KetherBook, private val player:Pl
 
     fun launch(name:String, variables:Map<String,Any>, age:Int, apply:(ScriptChanges)->Unit) {
         if(disposed) return
-        val key="${variables["component"]}:${variables["event"]}:$name"
+        val key="${variables["overlayInstance"] ?: 0L}:${variables["component"]}:${variables["event"]}:$name"
         // Only the most recent form value should be committed. Other repeat clicks are ignored.
         if(variables["event"]=="change") pending.remove(key)?.let { stop(it.context) }
         if(key in pending || pending.size>=16) return
@@ -130,6 +130,12 @@ internal class KetherRuntime(private val book: KetherBook, private val player:Pl
         disposed = true
         pending.values.forEach { (it.context as? FoliaScript)?.queue?.discard() }
         pending.clear()
+    }
+
+    fun cancelLayer(instance: Long) {
+        for (key in pending.keys.filter { it.startsWith("$instance:") }) {
+            pending.remove(key)?.let { runCatching { stop(it.context) } }
+        }
     }
 
     fun cancel(dispose:Boolean=false) {

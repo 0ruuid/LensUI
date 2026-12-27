@@ -20,6 +20,10 @@ $lensui-design 参考截图的配色，制作新手手册，入口为 handbook:m
 先预览首页和一页正文，确认后交付源文件和 handbook.zip。
 ```
 
+## 复用现有设计
+
+把已有界面包目录交给 AI，说明要沿用的组件和风格。AI 可以[查找组件库](../.agents/skills/lensui-design/references/library.md)，替换文字、数据和操作区，不必为每个页面重新制作。
+
 ## 预览与安装
 
 先用 HTML 预览检查布局和文字裁剪。人物、物品、输入和脚本效果以游戏内为准。

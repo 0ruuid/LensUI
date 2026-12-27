@@ -49,12 +49,12 @@ internal class UiPackageFiles {
         require(name.length <= 512) { "Entry path is too long" }
         val parts = name.split('/')
         val limit = if (directory) {
-            require(name == "screens" || assetFolders(parts)) { "Unexpected package directory: $path" }
+            require(name == "screens" || name == "components" || assetFolders(parts)) { "Unexpected package directory: $path" }
             0
         } else when {
             name == "manifest.json" || name == "LICENSE" -> 64 * 1024
             name == "shared.json" -> maxJson
-            parts.size == 2 && parts[0] == "screens" && screenFile.matches(parts[1]) -> maxJson
+            parts.size == 2 && parts[0] in setOf("screens", "components") && screenFile.matches(parts[1]) -> maxJson
             assetFolders(parts.dropLast(1)) && assetFile.matches(parts.last()) -> maxAsset
             else -> error("Unexpected package file: $path")
         }

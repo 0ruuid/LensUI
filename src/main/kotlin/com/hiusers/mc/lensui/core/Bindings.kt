@@ -44,6 +44,12 @@ internal class Dataset private constructor(val fields: Row, val lists: Map<Strin
             return Dataset(fields,lists)
         }
     }
+    fun withOrigin(origin: Row): Dataset {
+        if (origin.isEmpty()) return this
+        val row = VisualRow(origin.visuals().mapKeys { "row." + it.key })
+        origin.forEach { (key,value) -> row["row.$key"] = value }
+        return merge(Dataset(row, emptyMap()))
+    }
     fun withRows(name: String, rows: List<Row>) = Dataset(fields,lists + (name to rows))
     fun merge(patch: Dataset): Dataset {
         val snapshots = (fields.visuals() - patch.fields.keys - patch.lists.keys) + patch.fields.visuals()
@@ -62,6 +68,10 @@ internal data class Window(val rows: List<Row>, val offset: Int, val pages: Int,
 internal class Bindings(val screen: TreeScreen, private val user: String = "", data: Dataset = screen.defaults,
                         private val placeholder: (String) -> String = { "" }) {
     var dataset = data; private set
+    fun child(child: TreeScreen, data: Dataset, row: Row): Bindings {
+        // No shared mutable RowStore or implicit access to the parent's large lists.
+        return Bindings(child, user, child.defaults.withOrigin(row).merge(data), placeholder)
+    }
     val values = mutableMapOf<String,String>()
     val pages = mutableMapOf<String,Int>()
     val choices = mutableMapOf<String,String>()
@@ -71,14 +81,6 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
     var turnRemote: ((String, Int) -> Boolean)? = null
     private val stores = mutableMapOf<String,RowStore>()
     private val versions = mutableMapOf<String,Long>()
-    // Only a real preview binding requires invalidating the rest of the screen
-    // when the first row changes. The visible template can otherwise repaint alone.
-    private val previewsUsed = screen.nodes.flatMap { node ->
-        listOfNotNull(node.text,node.src,node.actionContext,node.placeholder,node.enabledWhen,
-            node.visibleWhen,node.meter,node.tooltip,node.tooltipItem,node.appearance?.skin) +
-            node.appearance?.equipment.orEmpty().values
-    }.flatMap { text -> binding.findAll(text).map { it.groupValues[1] }.toList() }
-        .filter { ".preview." in it }.mapTo(hashSetOf()) { it.substringBefore('.') }
     private val filters = mutableMapOf<String,Pair<RowQuery,RowStore.View>>()
     private val picked = mutableMapOf<String,Row>()
     fun revision(name: String) = versions[name] ?: 0L
@@ -108,6 +110,11 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             else -> Unit
         }
     }
+    /** The page index already excluded list sources, match keys and scroll reset keys. */
+    fun mergeFields(patch: Dataset) {
+        dataset = dataset.merge(patch)
+    }
+
     fun update(patch: Dataset): Set<String> {
         val previous = dataset
         dataset = dataset.merge(patch)
@@ -214,7 +221,7 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
                 if (delta.structural) scrollRearms += n.id
                 val choice = choices[page]?.takeIf { it.startsWith(n.id+"/") }
                 val selectedChanged = choice?.substringAfter('/')?.substringBefore('/') in delta.ids
-                val previewChanged = n.id in previewsUsed && !queryChanged && window(n).rows.firstOrNull()?.get("id") in delta.ids
+                val previewChanged = n.id in screen.bindingIndexes.getValue(page).previews && !queryChanged && window(n).rows.firstOrNull()?.get("id") in delta.ids
                 if (queryChanged || selectedChanged || previewChanged) contentOnly=false
                 if (selectedChanged && (queryChanged || store(name).get(choice!!.substringAfter('/').substringBefore('/')) == null))
                     choices.remove(page)
@@ -234,7 +241,7 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
         val offset = index*count
         return Window(results.subList(offset,minOf(offset+count,results.size)),offset,total,index,results.size)
     }
-    fun prepare(page: String) {
+    fun prepare(page: String, offsets: Map<String, Int> = emptyMap()) {
         current=page; slots.clear(); previews.clear(); picked.clear(); selected=emptyMap()
         for (n in screen.repeaters.getValue(page)) {
             val w=window(n)
@@ -242,6 +249,13 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             slots[prefix+"count"]=w.totalRows.toString()
             slots[prefix+"page"]=(w.index+1).toString(); slots[prefix+"pages"]=w.pages.toString()
             slots[prefix+"prev"]=(w.index>0).toString(); slots[prefix+"next"]=(w.index+1<w.pages).toString()
+            if (n.type == Kind.SCROLL && !n.fitContent) {
+                val pitch = n.repeat!!.rowHeight + n.gap
+                val local = ((offsets[n.id] ?: 0).toLong() + n.gap) / pitch
+                val first = if (w.totalRows == 0) 0L else (pageStatuses[n.id]?.offset ?: 0L) +
+                    local.coerceIn(0L,w.totalRows-1L) + 1L
+                slots[prefix+"firstVisible"] = first.toString()
+            }
             if (n.type==Kind.GRID) pageStatuses[n.id]?.let { status ->
                 val capacity = n.columns*n.repeat!!.rows
                 slots[prefix+"page"] = (status.offset/capacity + w.index + 1).toString()
@@ -344,9 +358,17 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             else -> dataset.fields.visuals()[key]
         }
     }
+    fun color(n: Node, row: Row = emptyMap()): Int? {
+        val binding = n.colorBinding ?: return n.color
+        val hex = expand(binding,row).removePrefix("#")
+        return if (hex.length == 6 && hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' })
+            hex.toInt(16) else n.color
+    }
+
     fun resolve(n: Node, row: Row, prefix: String): Node {
         if (prefix.isEmpty() && !n.bound) return n
         return n.copy(id=prefix+n.id, text=expand(n.text,row), tooltip=n.tooltip?.let { expand(it,row) },
+            color=color(n,row),
             tooltipVisual=visual(n.tooltip,row), tooltipStack=visual(n.tooltipItem,row),
             visual=if (n.type == Kind.ITEM) visual(n.src,row) else null,
             appearance=n.appearance?.let { a ->

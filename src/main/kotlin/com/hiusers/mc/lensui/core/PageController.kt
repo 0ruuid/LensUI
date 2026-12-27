@@ -94,6 +94,7 @@ internal class PageController(
     fun stats() = "source_us_p95_max=${entries.values.maxOfOrNull { it.pager.requestMicros.p95() } ?: 0L} " +
         "cache_bytes_est=${entries.values.sumOf { it.pager.cachedBytes }} " +
         "cached_rows=${entries.values.sumOf { it.pager.status.loadedCount }} requests=${entries.values.sumOf { it.pager.requests }} " +
+        "prefetch_extra=${entries.values.maxOfOrNull { kotlin.math.abs(it.pager.lead.extra) } ?: 0} " +
         "active_requests=${entries.values.count { it.pager.inFlight }} cache_hits=${entries.values.sumOf { it.pager.hits }} " +
         "cancelled=${entries.values.sumOf { it.pager.cancelled }} discarded=${entries.values.sumOf { it.pager.discarded }}"
 
@@ -130,7 +131,7 @@ internal class PageController(
         return true
     }
 
-    fun tick(): Boolean {
+    fun tick(prefetch: Boolean = true): Boolean {
         val frame = generation
         var dirty = false
         for ((name,entry) in entries) {
@@ -155,9 +156,16 @@ internal class PageController(
                 entry.turn = 0
             }
 
+            if (prefetch && n.type == Kind.SCROLL && pager.policy.prefetch > 0) {
+                val pitch = (spec.rowHeight + n.gap).toDouble()
+                val current = state.offset(n.id)
+                pager.lead.observe(pager.status.offset + current / pitch,
+                    (state.targetOffset(n.id) - current) / pitch, pager.policy.pageSize)
+            } else pager.lead.reset()
+
             // Publish loading once before polling even when a provider completes inline.
             val completed = if (pager.loading && !entry.loadingAnnounced) null
-                else pager.tick(state.layout.ranges[n.id], n.type == Kind.SCROLL)
+                else pager.tick(state.layout.ranges[n.id], prefetch && n.type == Kind.SCROLL)
             val status = pager.status
             val edits = if (n.type == Kind.SCROLL) pager.consumeDelta() else null
             val rows = pager.consume()

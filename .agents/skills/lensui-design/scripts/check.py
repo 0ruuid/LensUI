@@ -28,14 +28,15 @@ def reject_constant(value):
     raise ValueError(f'Not a finite JSON number: {value}')
 
 
-def check_json(raw, label, schema):
+def check_json(raw, label, schema, *, quiet=False):
     if len(raw) > 524288:
         raise ValueError(f'{label}: over 512 KiB')
     document = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object, parse_constant=reject_constant)
     error = next(schema.iter_errors(document), None)
     if error:
         raise ValueError(f'{label} {error.json_path}: {error.message}')
-    print('Schema OK:', label, flush=True)
+    if not quiet:
+        print('Schema OK:', label, flush=True)
     return document
 
 
@@ -55,6 +56,7 @@ def package_directory(source, output):
                        r'skin\.[a-z][a-z0-9_-]{0,47}\.png|[a-z][a-z0-9_-]{0,47}\.ttf)')
     total = 0
     screens = 0
+    components = 0
     assets = 0
     with ZipFile(output, 'x') as archive:
         for parent, dirs, files in os.walk(source, onerror=raise_walk_error):
@@ -62,7 +64,7 @@ def package_directory(source, output):
             for name in dirs:
                 folder = Path(parent) / name
                 path = folder.relative_to(source).as_posix()
-                if folder.is_symlink() or not re.fullmatch(r'screens|assets(?:/[a-z][a-z0-9_-]{0,47}){0,8}', path):
+                if folder.is_symlink() or not re.fullmatch(r'screens|components|assets(?:/[a-z][a-z0-9_-]{0,47}){0,8}', path):
                     raise ValueError(f'Unexpected package directory: {path}')
             for name in sorted(files):
                 file = Path(parent) / name
@@ -71,10 +73,12 @@ def package_directory(source, output):
                     raise ValueError(f'Invalid package file: {path}')
                 if path in ('manifest.json', 'LICENSE'):
                     limit = 65536
-                elif path == 'shared.json' or re.fullmatch(r'screens/[a-z][a-z0-9_-]{0,47}\.json', path):
+                elif path == 'shared.json' or re.fullmatch(r'(screens|components)/[a-z][a-z0-9_-]{0,47}\.json', path):
                     limit = 524288
                     if path.startswith('screens/'):
                         screens += 1
+                    if path.startswith('components/'):
+                        components += 1
                 elif asset.fullmatch(path):
                     limit = 16 * 1024 * 1024
                     assets += 1
@@ -83,7 +87,7 @@ def package_directory(source, output):
                 limit = min(limit, 32 * 1024 * 1024 - total)
                 with file.open('rb') as stream:
                     data = stream.read(limit + 1)
-                if not 0 < len(data) <= limit or screens > 32 or assets > 256:
+                if not 0 < len(data) <= limit or screens > 32 or components > 256 or assets > 256:
                     raise ValueError(f'Package file or size limit exceeded: {path}')
                 total += len(data)
                 if path == 'shared.json':
@@ -91,8 +95,8 @@ def package_directory(source, output):
                     if not isinstance(shared, dict) or set(shared) - {'theme', 'components', 'scripts'}:
                         raise ValueError('Invalid shared.json tables')
                 archive.writestr(ZipInfo(path), data)
-    if not screens:
-        raise ValueError('Expected at least one screen for UI delivery')
+    if not screens and not components:
+        raise ValueError('Expected at least one screen or component for UI delivery')
 
 
 def raise_walk_error(error):
@@ -101,10 +105,13 @@ def raise_walk_error(error):
 
 def check_pack(path, screens):
     manifest = schema('pack.schema.json')
+    components = schema('component.schema.json')
     if path.is_dir():
         document = check_json((path / 'manifest.json').read_bytes(), path / 'manifest.json', manifest)
         if path.resolve().name != document['id']:
             raise ValueError(f'{path}: directory name must match manifest ID')
+        for file in sorted((path / 'components').glob('*.json')):
+            check_json(file.read_bytes(), file, components)
         for file in sorted((path / 'screens').glob('*.json')):
             check_json(file.read_bytes(), file, screens)
         return
@@ -116,11 +123,12 @@ def check_pack(path, screens):
             raise ValueError(f'{path}: manifest.json missing at ZIP root')
         for name in sorted(names):
             is_screen = name.startswith('screens/') and name.endswith('.json') and name.count('/') == 1
-            if name != 'manifest.json' and not is_screen:
+            is_component = name.startswith('components/') and name.endswith('.json') and name.count('/') == 1
+            if name != 'manifest.json' and not is_screen and not is_component:
                 continue
             if archive.getinfo(name).file_size > 524288:
                 raise ValueError(f'{path}:{name}: over 512 KiB')
-            document = check_json(archive.read(name), f'{path}:{name}', manifest if name == 'manifest.json' else screens)
+            document = check_json(archive.read(name), f'{path}:{name}', manifest if name == 'manifest.json' else components if is_component else screens)
             if name == 'manifest.json' and path.name != document['id'] + '.zip':
                 raise ValueError(f'{path}: ZIP name must match manifest ID')
 

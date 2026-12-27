@@ -47,13 +47,16 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
     private val camera = ids.decrementAndGet()
     private val actors = mutableMapOf<String,Int>()
     private val displayTypes = mutableMapOf<String,EntityType>()
-    private data class Draw(val type: EntityType, val state: Any, val metadata: (Any?) -> List<EntityData<*>>)
+    private data class Draw(val type: EntityType, val state: Any, val interpolate: Boolean, val metadata: (Any?) -> List<EntityData<*>>)
     private val draws = linkedMapOf<String,Draw>()
+    private val interpolation = InterpolationClock()
+    private val tweenTargets = hashSetOf<Int>()
     private val diff = MetadataDiff<EntityData<*>>({ it.index },{ it.value })
     private var spawned=0L
     private var destroyed=0L
     private var reused=0L
     private var unchanged=0L
+    private var timingFields = 0L
     private var estimated=0L
     private val profiles = mutableMapOf<String,UUID>()
     private val frame = mutableListOf<PacketWrapper<*>>()
@@ -62,7 +65,7 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
     private var editing = false
 
     override fun stats() = "actors=${actors.size} bundles=$bundles packets=$packets " +
-        "metadata_fields=${diff.fields} skipped_fields=${diff.skipped} retained_actors=$unchanged " +
+        "metadata_fields=${diff.fields + timingFields} interpolation_starts=${interpolation.starts} skipped_fields=${diff.skipped} retained_actors=$unchanged " +
         "spawned=$spawned destroyed=$destroyed reused=$reused metadata_bytes_est=$estimated"
     fun write(packet: PacketWrapper<*>) { frame += packet }
     fun send(packet: PacketWrapper<*>) { user.sendPacketSilently(packet) }
@@ -117,7 +120,7 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
         if (previous[key] == state && displayTypes[key] == type) {
             draws.remove(key)
             unchanged++
-        } else draws[key]=Draw(type,state,metadata)
+        } else draws[key]=Draw(type,state,interpolateGroup,metadata)
     }
 
     // Reuse only real, already spawned displays of the same wire type, never profiles.
@@ -148,15 +151,25 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
                     next
                 }
             }
+            if (draw.interpolate && canTween(prior, draw.state)) tweenTargets += id
             diff.write(id,draw.metadata(prior))
         }
         draws.clear()
         val unused=spare.values.flatten()
+        unused.forEach(interpolation::forget)
         if (unused.isNotEmpty()) {
             destroyed+=unused.size
             write(WrapperPlayServerDestroyEntities(*unused.toIntArray()))
         }
-        diff.flush { id,fields ->
+        diff.flush { id,changed ->
+            val animate = id in tweenTargets && changed.any { it.index == translation || it.index == translation + 1 }
+            var withClock: MutableList<EntityData<*>>? = null
+            interpolation.apply(id,animate) { index, value ->
+                if (withClock == null) withClock = changed.toMutableList()
+                withClock.add(EntityData(index,INT,value))
+                timingFields++
+            }
+            val fields = withClock ?: changed
             estimated+=6+fields.sumOf { field ->
                 2L+when (val v=field.value) {
                     is Vector3f -> 12
@@ -170,6 +183,16 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
             }
             write(WrapperPlayServerEntityMetadata(id,fields))
         }
+        tweenTargets.clear()
+    }
+
+    private fun canTween(old: Any?, next: Any): Boolean = when {
+        old is Item && next is Item -> old.clip == null && next.clip == null && old.visual == next.visual
+        old is Glyph && next is Glyph -> old.clip == null && next.clip == null &&
+            old.value == next.value && old.component == next.component && old.font == next.font &&
+            old.background == next.background && old.opacity == next.opacity &&
+            old.opacity !in 247..249 && old.backgroundVisible == next.backgroundVisible
+        else -> false
     }
 
     override fun glyph(key: String, g: Glyph) = actor(key,EntityTypes.TEXT_DISPLAY,g) { prior ->
@@ -238,7 +261,7 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
 
     private fun remove(key: String) {
         displayTypes.remove(key)
-        actors.remove(key)?.let { diff.forget(it); destroyed++; write(WrapperPlayServerDestroyEntities(it)) }
+        actors.remove(key)?.let { diff.forget(it); interpolation.forget(it); destroyed++; write(WrapperPlayServerDestroyEntities(it)) }
         profiles.remove(key)?.let { write(WrapperPlayServerPlayerInfoRemove(listOf(it))) }
     }
 
@@ -361,6 +384,8 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
         marker = null
         draws.clear()
         diff.clear()
+        interpolation.clear()
+        tweenTargets.clear()
         frame.clear()
         if (!online) return
         if (clock != null) time(player.world.gameTime)

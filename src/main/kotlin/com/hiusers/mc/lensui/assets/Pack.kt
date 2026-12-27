@@ -159,6 +159,7 @@ internal class Art(files: Map<String, ByteArray>, cache: ArtCache = ArtCache()) 
         return maxOf(1,width).also { advances[key]=it }
     }
     fun validate(screen: TreeScreen) {
+        screen.overlays.values.forEach { validate(it.screen) }
         // Keep the engine font out of the shader-only base and other packs. A scoped
         // reload can remove the last reference without leaving a stale font behind.
         if (screen.nodes.any { it.font == PixelFont.ID } && PixelFont.ID !in fonts) {

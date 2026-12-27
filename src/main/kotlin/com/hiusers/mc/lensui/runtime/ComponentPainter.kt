@@ -134,7 +134,7 @@ internal class ComponentPainter(private val screen: TreeScreen, private val user
             }
             Kind.INPUT -> {
                 val value=requireNotNull(value)
-                output.panel(id,b,bg,z,surface=surface,bounds=panelBounds)
+                output.panel(id,b,bg,z,feedback=feedback,surface=surface,bounds=panelBounds)
                 val placeholder = !editing && value.isEmpty()
                 val geometry = inputGeometry(if (placeholder) n.placeholder else value, p.bounds, p.visible,
                     size, n.align, tail = !placeholder, advance = ::advance)

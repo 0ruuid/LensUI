@@ -28,6 +28,7 @@ internal class InteractionController(
         hovered = null
         drag = null
         dragTarget = null
+        jumping = false
         lastTarget = null
         scrolling.clear()
     }
@@ -128,6 +129,12 @@ internal class InteractionController(
     fun click() {
         val state = view.state
         val oldPage = state.page
+        val layer = view.stack.generation
+        if (!view.stack.acceptsInput) return
+        if (view.stack.outside()) {
+            if (view.stack.top?.spec?.dismissOnOutside == true) session.overlayController.close(LensOverlayReason.OUTSIDE)
+            return
+        }
         if (!state.draggingScrollbar && state.scrollbarTarget()?.let(session::accepts) == false) return
         val selected=state.selected
         var accepted: Node? = null
@@ -136,15 +143,15 @@ internal class InteractionController(
             if (accepted!=null) return@clickPresented allowed(node)
             if (!allowed(node) || !session.event(CLICK,node.id,true,button=LensButton.LEFT)) return@clickPresented false
             session.applyUpdates()
-            if (!session.isOpen || state.page!=oldPage) return@clickPresented false
+            if (!session.isOpen || layer != view.stack.generation || state.page!=oldPage) return@clickPresented false
             if (node.action=="select" && !session.event(SELECTION_CHANGE,node.id,true,old=selected,next=node.id)) return@clickPresented false
             accepted = node
             oldValue = state.values[node.id]
             true
         }
-        if (!session.isOpen) return
+        if (!session.isOpen || layer != view.stack.generation) return
         accepted?.let { node ->
-            session.event(CLICK,node.id,button=LensButton.LEFT,page=oldPage)
+            session.event(CLICK,node.id,button=LensButton.LEFT,page=session.pageId)
             if (!session.isOpen) return
             if (lastTarget==node.id && age-lastTargetTick in 3..7) {
                 session.event(DOUBLE_CLICK,node.id,button=LensButton.LEFT)
@@ -155,13 +162,14 @@ internal class InteractionController(
             if (selected!=state.selected && state.page==oldPage)
                 session.event(SELECTION_CHANGE,node.id,old=selected,next=state.selected)
         }
-        if (!session.isOpen) return
+        if (!session.isOpen || layer != view.stack.generation) return
         when (result) {
+            is Effect.Overlay -> session.overlayController.action(result.action, result.source)
             Effect.Close -> session.exit()
             is Effect.Retry -> session.retry(result.id)
             is Effect.Edit -> focus.begin(result.value)
             is Effect.Script -> accepted?.let { session.fire("click", it, result.name) }
-            is Effect.Emit -> session.emit(result.page,result.source,result.name,result.values,result.itemId)
+            is Effect.Emit -> session.emit(session.pageId,result.source,result.name,result.values,result.itemId)
             null -> {
                 val node = accepted ?: return
                 when {

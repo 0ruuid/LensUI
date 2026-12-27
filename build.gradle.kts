@@ -64,6 +64,7 @@ tasks.test {
     outputs.dirs(layout.buildDirectory.dir("verification/scene"), layout.buildDirectory.dir("verification/shaders"),
         layout.buildDirectory.dir("verification/client"))
     inputs.dir("pack")
+    inputs.dir(".agents/skills/lensui-design/assets/library")
     inputs.files(".agents/skills/lensui-design/assets/patterns.json", ".agents/skills/lensui-design/assets/auction.json")
 }
 tasks.withType<Zip>().configureEach {
@@ -110,7 +111,7 @@ tasks.register<JavaExec>("previewLensUi") { screenTool("preview") }
 val officialPacks = listOf("augments","profile","skills").associateWith { id ->
     tasks.register<Zip>("${id}Pack") {
         from("LICENSE")
-        from("official/$id") { include("manifest.json", "shared.json", "screens/*.json", "assets/**/*.png", "assets/**/*.ttf") }
+        from("official/$id") { include("manifest.json", "shared.json", "screens/*.json", "components/*.json", "assets/**/*.png", "assets/**/*.ttf") }
         destinationDirectory.set(layout.buildDirectory.dir("libs"))
         archiveFileName.set("$id.zip")
     }
@@ -205,7 +206,7 @@ val verifyLensDistribution by tasks.registering {
             check(jar.entries().asSequence().none {
                 it.name == "screen.json" || it.name.startsWith("screens/") || it.name.startsWith("art/")
             }) { "Example screens and art must remain outside the engine JAR" }
-            for (api in listOf("LensUI", "LensSession", "LensActionEvent", "LensOptions", "LensState", "LensLoadState", "LensCloseReason", "LensOpenResult", "LensOpenFailure")) {
+            for (api in listOf("LensUI", "LensSession", "LensActionEvent", "LensOptions", "LensState", "LensLoadState", "LensCloseReason", "LensOpenResult", "LensOpenFailure", "LensOverlay", "LensOverlays", "LensOverlayOptions", "LensOverlayResult")) {
                 val body = bytes("com/hiusers/mc/lensui/$api.class").toString(Charsets.ISO_8859_1)
                 check("taboolib/common/platform/Plugin" !in body && "kotlin/jvm/functions/Function" !in body) {
                     "$api must not expose a plugin superclass or Kotlin function type"
@@ -245,9 +246,10 @@ val verifyLensDistribution by tasks.registering {
         ZipFile(skill.get().asFile).use { zip ->
             val root = "lensui-design/"
             verifyLicense(zip, root + "LICENSE")
-            for (file in listOf("SKILL.md", "agents/openai.yaml", "scripts/check.py", "scripts/schema.py",
+            for (file in listOf("SKILL.md", "agents/openai.yaml", "scripts/check.py", "scripts/schema.py", "scripts/catalog.py",
+                "references/component.schema.json", "references/library.md",
                 "assets/patterns.json", "assets/auction.json", "references/screen.schema.json",
-                "references/api.md", "references/data-sources.md", "references/events.md", "references/lifecycle.md",
+                "references/overlays.md", "references/api.md", "references/data-sources.md", "references/events.md", "references/lifecycle.md",
                 "references/incremental-updates.md", "references/performance.md", "references/pagination.md", "references/folia.md",
                 "references/pack.schema.json", "references/bindings.md", "references/ore.md", "references/styles.md",
                 "references/runtime.md", "references/kether.md", "references/packs.md", "references/acceptance.md")) {

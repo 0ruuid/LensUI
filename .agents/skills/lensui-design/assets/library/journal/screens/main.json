@@ -1,0 +1,20 @@
+{
+  "format": "lensui/v1",
+  "initial": "main",
+  "data": {"travel": 62, "mining": 34},
+  "pages": {
+    "main": {
+      "id": "page", "type": "stack", "children": [
+        {
+          "id": "travel", "use": "common-ui:stat", "x": 132, "y": 90,
+          "props": {"label": "探索", "amount": "${travel}"},
+          "slots": {"end": [{"id": "close", "type": "button", "x": 158, "y": 10, "w": 48, "h": 22, "text": "关闭", "action": "close"}]}
+        },
+        {
+          "id": "mining", "use": "common-ui:stat", "x": 132, "y": 138,
+          "props": {"label": "采掘", "amount": "${mining}", "tint": "#a99bff"}
+        }
+      ]
+    }
+  }
+}

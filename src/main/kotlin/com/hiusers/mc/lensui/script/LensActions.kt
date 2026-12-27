@@ -41,6 +41,18 @@ object LensActions {
         actionNow { changes().navigate("$mode:$key"); null }
     }
 
+    @KetherParser(["lens-modal"], namespace=NS, shared=false)
+    fun modal() = targeted("modal")
+
+    @KetherParser(["lens-popover"], namespace=NS, shared=false)
+    fun popover() = targeted("popover")
+
+    @KetherParser(["lens-resolve"], namespace=NS, shared=false)
+    fun resolve() = targeted("resolve")
+
+    @KetherParser(["lens-dismiss"], namespace=NS, shared=false)
+    fun dismiss() = scriptParser { actionNow { changes().navigate("dismiss"); null } }
+
     @KetherParser(["lens-page"], namespace=NS, shared=false)
     fun page() = targeted("page")
 

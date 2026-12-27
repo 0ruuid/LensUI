@@ -40,7 +40,9 @@ internal class LensPreview(private val art: Art, private val source: (String) ->
                 data.status[prefix+"totalCount"]=if (empty) "0" else mock.size.toString()
                 if (variant=="search") declaration.search?.let { data.values[it]=mock.firstOrNull()?.get("name").orEmpty() }
             }
-            screen.nodes.mapNotNull { it.action?.takeIf { a -> a.startsWith("emit:") } }.forEach {
+            val actions = screen.allNodes.mapNotNull { it.action?.takeIf { a -> a.startsWith("emit:") } } +
+                screen.overlays.values.mapNotNull { it.confirm?.let { id -> "emit:$id" } }
+            actions.distinct().forEach {
                 data.status["action."+it.drop(5)+".busy"]=(variant=="busy").toString()
                 if (variant == "busy") for (rows in data.dataset.lists.values) {
                     val id = rows.firstOrNull()?.get("id") ?: continue
@@ -63,11 +65,14 @@ internal class LensPreview(private val art: Art, private val source: (String) ->
                 scrollbar(bar, node.scrollSpec.scrollbar)
             }.joinToString("")
             val label=if (variant=="default") esc(page) else esc(page)+" · "+variant
-            "<section><h2>$label</h2><div class=canvas>$layers$bars</div></section>"
+            val base = "<section><h2>$label</h2><div class=canvas>$layers$bars</div></section>"
+            if (variant == variants.first() && screen.overlays.isNotEmpty())
+                base + previews(screen, layout, data, page, layers + bars)
+            else base
           }
         }
         val resources = images.entries.mapIndexed { i, (_, data) -> "--img$i:url(data:image/png;base64,$data);" }.joinToString("")
-        val pixel = if (screen.nodes.none { it.font == PixelFont.ID }) "" else {
+        val pixel = if (screen.allNodes.none { it.font == PixelFont.ID }) "" else {
             val encoded = Base64.getEncoder().encodeToString(PixelFont.bytes)
             "@font-face{font-family:LensPixel;src:url(data:font/ttf;base64,$encoded) format('truetype')}"
         }
@@ -91,6 +96,46 @@ internal class LensPreview(private val art: Art, private val source: (String) ->
         println("Preview: $output (${warnings.size} warnings)")
         warnings.forEach { println("  $it") }
         return warnings.size
+    }
+
+    private fun previews(screen: TreeScreen, layout: Layout, data: Bindings, page: String, base: String): String {
+        val rendered = mutableSetOf<String>()
+        val output = StringBuilder()
+        fun render(spec: OverlaySpec, parent: Layout, bindings: Bindings, under: String, path: String, depth: Int) {
+            if (depth > screen.overlayLimit || spec.id in rendered) return
+            val action = spec.kind.name.lowercase() + ":" + spec.id
+            val origin = parent.layers.firstOrNull { it.node.action == action }
+            val target = if (spec.kind.name == "POPOVER")
+                spec.anchor?.let { parent.placed(it) } ?: origin ?: return else null
+            rendered += spec.id
+            val box = overlayBox(spec, target?.box)
+            val row = origin?.node?.let { bindings.row(it.id,it.itemId) }.orEmpty()
+            val child = bindings.child(spec.screen, Dataset.read(emptyMap<String, Any>()), row)
+            val view = Layout(spec.screen,spec.id,600,emptyMap(),bindings=child,layerBox=box)
+            val alpha = (spec.backdrop ushr 24) / 255.0
+            val color = hex(spec.backdrop and 0xffffff)
+            val label = "$path / ${spec.id}"
+            val content = under + "<div style='position:absolute;inset:0;background:$color;opacity:$alpha'></div>" +
+                view.layers.joinToString("") { layer(it, label, screen.accent) } +
+                view.scrollbars.entries.joinToString("") { (id, bar) ->
+                    scrollbar(bar,requireNotNull(view.node(id)).scrollSpec.scrollbar)
+                }
+            output.append("<section><h2>${esc(label)}</h2><div class=canvas>$content</div></section>")
+            for (placed in view.layers) {
+                val next = placed.node.action ?: continue
+                if (next.substringBefore(':') in setOf("modal","popover"))
+                    screen.overlays[next.substringAfter(':')]?.let { render(it,view,child,content,label,depth+1) }
+            }
+        }
+        for (spec in screen.overlays.values) {
+            if (layout.layers.any { it.node.action == spec.kind.name.lowercase() + ":" + spec.id })
+                render(spec, layout, data, base, page, 1)
+        }
+        if (page == screen.initial) for (spec in screen.overlays.values) {
+            if (screen.allNodes.none { it.action == spec.kind.name.lowercase() + ":" + spec.id })
+                render(spec,layout,data,base,page,1)
+        }
+        return output.toString()
     }
 
     private fun layer(p: Placed, page: String, accent: Int): String {

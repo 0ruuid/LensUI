@@ -34,6 +34,15 @@ final class AuctionConsumer {
                 java.util.concurrent.CompletableFuture.completedFuture(java.util.Map.of("status","ok")));
         });
     }
+    void confirm(LensSession session) {
+        var modal = session.showModal("confirm-purchase", options -> options.data("price", 100));
+        modal.onResult(result -> {
+            if (result.getConfirmed()) session.update("quantity", result.intValue("amount"));
+        });
+        session.showPopover("order-help", options -> options.anchor("info").offset(0, 4));
+        session.getOverlays().closeTop();
+    }
+
     void change(LensSession session) {
         session.batch(data -> data.patchRow("auction","diamond",java.util.Map.of("stock",24)));
         session.getPageScope().delay(1, s -> s.getSources().get("auction").refresh());

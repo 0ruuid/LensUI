@@ -49,7 +49,7 @@ props = dict(id=ref('id'), w=ref('extent'), h=ref('extent'), anchor=ref('point')
              children=dict(type='array',maxItems=127,items=ref('node')), text=ref('text'),
              font=ref('id'), size=number(.5,4,'number'), checked={'type':'boolean'}, placeholder=ref('text'),
              step=number(1,2000000), target=ref('id'), src=ref('id'),
-             action=dict(type='string',pattern='^(close|select|back|(page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):'+identifier+'|scroll-to:'+identifier+'/'+identifier+')$'))
+             action=dict(type='string',pattern='^(close|select|back|dismiss|(modal|popover|resolve|page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):'+identifier+'|scroll-to:'+identifier+'/'+identifier+')$'))
 expr = r'\$\{[a-zA-Z0-9_.-]+\}'
 condition = {'anyOf':[{'type':'boolean'},dict(type='string', pattern='^!?'+expr+'$')]}
 token = dict(type='string',pattern='^@[a-zA-Z0-9_.-]+$')
@@ -88,7 +88,7 @@ props.update(align={'enum':['left','center','right']},bold={'type':'boolean'},tr
     onEnd={'type':'string','pattern':'^emit:'+identifier+'$'}, scrollbar=scrollbar,
     fitContent={'type':'boolean'}, resetOn=dict(type='string', pattern='^'+expr+'$'),
     font=asset,states=closed({k:ref('color') for k in 'normal hover pressed selected disabled focus'.split()}),
-    meter=dict(type='string',pattern='^'+expr+'$'))
+    meter={'anyOf':[dict(type='string',pattern='^'+expr+'$'),{'type':'number'}]})
 for k in ('x','y','z'):
     props[k] = ref('offset')
 for k in ('min','max','value'):
@@ -161,17 +161,66 @@ node['dependentSchemas']={
     'replayOn':{'required':['keyframes'],'properties':{'loop':{'const':False}}},
     'model':{'required':['skin'],'properties':{'skin':{'pattern':'^pack:'}}},
     'selectOnEmit':{'required':['action'],'properties':{'action':{'pattern':'^emit:'+identifier+'$'}}},
-    'actionContext':{'required':['action'],'properties':{'action':{'pattern':'^(emit|kether):'+identifier+'$'}}},
+    'actionContext':{'required':['action'],'properties':{'action':{'pattern':'^(emit|kether|modal|popover|resolve):'+identifier+'$'}}},
 }
 node['dependentRequired']={'sortType':['sort','items'],'searchFields':['filter','items'],'debounceTicks':['onInput'],'denied':['condition'],'match':['items'],'items':['template'],'template':['items']}
-instance=closed({**props, 'use':ref('id')}, ['id','use'])
+
 scalar={'type':['string','boolean','number']}
+props['color'] = {'anyOf':[ref('color'), dict(type='string',pattern='^'+expr+'$')]}
+prop_id = dict(type='string',pattern='^[A-Za-z_][A-Za-z0-9_-]{0,47}$')
+arguments = dict(type='object',maxProperties=64,propertyNames=prop_id,additionalProperties=scalar)
+slots = dict(type='object',maxProperties=32,propertyNames=ref('id'),
+             additionalProperties=dict(type='array',maxItems=127,items=ref('node')))
+instance = closed({**props,'use':asset,'props':arguments,'slots':slots},['id','use'])
+description = {'type':'string'}
+contract = closed({'type':{'enum':['string','number','boolean','item','color']},
+                   'required':{'type':'boolean'},'default':scalar,'description':description},['type'])
+contract['not'] = {'required':['required','default'],'properties':{'required':{'const':True}}}
+# Component bodies can contain compile-time values in place of concrete fields.
+# The engine applies the ordinary node rules to the lowered tree.
+body_fields = dict.fromkeys(props, {})
+body_fields.update(id=ref('id'), type=props['type'], use=asset, props=arguments,
+                   children=dict(type='array',maxItems=127,items=ref('part')), template=ref('part'),
+                   slots=dict(type='object',propertyNames=ref('id'),
+                              additionalProperties=dict(type='array',items=ref('part'))))
+body = {**closed(body_fields),'oneOf':[{'required':['type']},{'required':['use']}]}
+marker = closed({'type':{'const':'slot'},'name':ref('id'),'children':body_fields['children']},['type'])
+part = {'oneOf':[{'allOf':[ref('body'),{'required':['id']}]},marker]}
+component = closed({
+    'description':description,
+    'props':dict(type='object',maxProperties=64,propertyNames=prop_id,additionalProperties=contract),
+    'slots':dict(type='object',maxProperties=32,propertyNames=ref('id'),
+                 additionalProperties=closed({'required':{'type':'boolean'}, 'description':description})),
+    'preview':closed({'props':arguments,'slots':body_fields['slots'],'data':{'type':'object'}}),
+    'root':ref('body')},['root'])
 row=dict(type='object',required=['id'],maxProperties=64,additionalProperties=scalar)
 model={'anyOf':[scalar,dict(type='array',items=row,maxItems=10000)]}
+def overlays(popover):
+    fields = {
+        'content': {**ref('node'), 'properties': {
+            'type': {'enum': ['stack','panel','grid','flex','scroll','canvas']},
+            'w': number(1,480), 'h': number(1,270),
+            'x': {'const':0}, 'y': {'const':0}, 'visible': {'const':True},
+            'anchor': {'const':[0,0]}, 'pivot': {'const':[0,0]}},
+            'anyOf': [{'required':['use']}, {'required':['w','h']}]},
+        'dismissOnOutside': dict(type='boolean', default=popover),
+        'onConfirm': dict(type='string',pattern='^emit:'+identifier+'$'),
+        'enter': ref('motion'), 'leave': ref('motion')
+    }
+    if popover:
+        fields.update(anchor=ref('id'), placement={'enum':['bottom-start','bottom-end','top-start','top-end','left','right']},
+                      offset=dict(type='array',minItems=2,maxItems=2,prefixItems=[number(-480,480),number(-270,270)]))
+    else:
+        fields['backdrop'] = dict(type='string',pattern='^#[0-9a-fA-F]{8}$')
+    return dict(type='object',maxProperties=16,propertyNames=ref('id'),additionalProperties=closed(fields,['content']))
+
+
 root = {'$schema':'https://json-schema.org/draft/2020-12/schema','title':'LensUI screen v1', **closed({
+    'clientInterpolation':dict(type='boolean',default=True),
+    'overlayLimit':number(1,3,default=3), 'modals':overlays(False), 'popovers':overlays(True),
     'scripts':dict(type='object',maxProperties=128,propertyNames=ref('id'),additionalProperties={
         'oneOf':[dict(type='string',minLength=1,maxLength=16384),dict(type='array',minItems=1,maxItems=128,items={'type':'string'})]}),
-    'on':closed({key:ref('id') for key in ('open','page','close','sourceLoading','sourceLoaded','sourceFailed','sourceCancelled','pageAppended','rowsChanged')}),
+    'on':closed({key:ref('id') for key in ('open','page','close','sourceLoading','sourceLoaded','sourceFailed','sourceCancelled','pageAppended','rowsChanged','overlayOpen','overlayClose','overlayResult')}),
     'sources':dict(type='object',maxProperties=16,propertyNames=ref('id'),additionalProperties=closed({
         'type':{'const':'paged'},'search':ref('id'),'mode':{'enum':['cursor','offset']},
         'pageSize':number(1,256,default=32),'prefetch':number(0,256,default=8),
@@ -180,7 +229,7 @@ root = {'$schema':'https://json-schema.org/draft/2020-12/schema','title':'LensUI
     'format':{'const':'lensui/v1'},'initial':ref('id'), 'font':asset, 'requiresPack':{'type':'boolean','default':False}, 'fullscreen':{'type':'boolean','default':False}, 'scale':number(.5,1.3,'number'),
     'sensitivity':number(1,16,'number'), 'localSensitivity':number(7,16,default=10), 'transition':frames(False),'exit':frames(False),
     'data':dict(type='object',additionalProperties=model), 'theme':dict(type='object',additionalProperties=scalar),
-    'components':dict(type='object',propertyNames=ref('id'),additionalProperties=closed(props,['type'])),
+    'components':dict(type='object',propertyNames=ref('id'),additionalProperties={'oneOf':[closed(props,['type']),ref('component')]}),
     'pages':dict(type='object',minProperties=1,maxProperties=16,propertyNames=ref('id'),
                  additionalProperties={**ref('node'),'properties':{'type':{'enum':['stack','panel','grid','flex','scroll','canvas']}}})
 }, ['format','initial','pages'])}
@@ -189,6 +238,10 @@ root['$defs'] = dict(id=dict(type='string',pattern='^'+identifier+'$'), text=tex
     extent={'anyOf':[number(1,2048),dict(type='string',pattern='^([1-9][0-9]?|100)%$')]},offset=number(-2048,2048),value=number(-1000000,1000000),
     point=dict(type='array',minItems=2,maxItems=2,items=number(0,1,'number')),
     color={'anyOf':[dict(type='string',pattern='^#?[a-fA-F0-9]{6}$'),token]},motion=frames(True),node={'oneOf':[node,instance]})
+root['$defs'].update(body=body,part=part,component=component)
+component_schema = {'$schema':root['$schema'],'title':'LensUI component',**component,
+                    '$defs':{key:root['$defs'][key] for key in ('id','body','part')}}
 if __name__ == '__main__':
     path = Path(__file__).resolve().parents[1]/'references/screen.schema.json'
     path.write_text(json.dumps(root, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+    path.with_name('component.schema.json').write_text(json.dumps(component_schema, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

@@ -4,18 +4,18 @@
 
 ## 依赖
 
-1. 在 LensUI 仓库执行 `./gradlew :api:jar`。将 `api/build/libs/lensui-api-0.21.0.jar` 复制到调用项目的 `libs/`。
+1. 在 LensUI 仓库执行 `./gradlew :api:jar`。将 `api/build/libs/lensui-api-0.25.0.jar` 复制到调用项目的 `libs/`。
 2. 在 `build.gradle.kts` 中添加编译依赖，在 `plugin.yml` 中声明 `depend: [LensUI]`。
 
 ```kotlin
 dependencies {
-    compileOnly(files("libs/lensui-api-0.21.0.jar"))
+    compileOnly(files("libs/lensui-api-0.25.0.jar"))
 }
 ```
 
 运行时由 LensUI 提供 API。不要将 API JAR 放入 `plugins/`，也不要把 LensUI 或 TabooLib 打进调用项目。
 
-也可执行 `./gradlew :api:publishToMavenLocal`，通过 `mavenLocal()` 引用 `com.hiusers.mc.lensui:lensui-api:0.21.0`。
+也可执行 `./gradlew :api:publishToMavenLocal`，通过 `mavenLocal()` 引用 `com.hiusers.mc.lensui:lensui-api:0.25.0`。
 
 ## 打开与关闭
 
@@ -38,6 +38,38 @@ Paper、Spigot 在主线程调用；Folia 使用玩家的实体调度器。每�
 | 查询当前会话 | `LensUI.session(player)` |
 | 新增、替换、重置页面或返回 | `session.push(id)`、`replace(id)`、`reset(id)`、`back()` |
 | 关闭并清理 | `session.close()`；在 `options.onClose` 释放资源 |
+
+## 弹窗与浮层
+
+在界面 JSON 中[声明浮层](../.agents/skills/lensui-design/references/overlays.md)，用组件动作或 API 打开。浮层使用独立数据，底层页面保留滚动位置和输入草稿。
+
+```kotlin
+val modal = session.showModal("confirm-purchase") {
+    data("row.name", "钻石")
+    data("row.icon", "DIAMOND")
+    data("row.stock", 25)
+    data("row.price", 100)
+}
+modal.onResult { result ->
+    if (result.confirmed) {
+        val amount = result.int("amount") ?: return@onResult
+        // 校验数量、权限和当前报价后再提交交易。
+    }
+}
+modal.update("row.price", 120)
+
+// 在弹窗已显示、info 按钮可见时调用
+session.showPopover("order-help") {
+    anchor("info")
+    placement(LensPlacement.BOTTOM_END)
+    offset(0, 4)
+}
+```
+
+- `session.overlays` 提供 `top()`、`depth`、`closeTop()` 和 `closeAll()`。关闭顶层不会退出页面。
+- `resolve("confirm")` 返回确认，`close()` 返回取消。监听器在浮层移除后收到一次结果。异步任务使用 `modal.scope`，关闭后旧句柄不能更新新实例。
+- 监听 `OVERLAY_OPEN`、`OVERLAY_CLOSE` 和 `OVERLAY_RESULT`，通过 `overlayInstanceId` 区分实例。页面切换或会话结束时自动清理。
+- 通过列表按钮打开时，样例的 `onConfirm` 会触发 `buy`。商品在确认前发生变化则返回 `SOURCE_CHANGED`，不提交购买。使用 API 直接打开时，通过 `onResult` 处理结果。
 
 ## 接管天赋选择
 
@@ -67,6 +99,8 @@ LensUI.open(player, "augments:main") { options ->
 | 刷新全部或指定缓存 | `session.refresh()`、`session.refresh(key)` |
 | 一次性异步加载 | `options.source(id) { … }`，用 `sourceState`、`retry`、`reloadSource` 管理 |
 | 只加载当前窗口 | `options.pagedSource` 或 `pagedSourceAsync` |
+
+更新生命值等单项数据时，直接调用 `session.update("health", 80)`。固定布局中的文字和进度条会按绑定局部更新，无需再调用 `refresh()`。
 
 Bukkit `ItemStack` 和 `PlayerProfile` 在玩家所属线程传入。LensUI 保存快照，原对象变更后需再次提交。后台查询只使用 UUID 等独立数据，不读取玩家、世界或背包。
 
@@ -119,11 +153,12 @@ LensUI.open(player, "auction") { options ->
 
 使用 `options.listen` 或 `session.events.listen` 订阅事件。在 `BEFORE` 阶段调用 `cancel()` 拦截操作。`AFTER` 仅用于通知，强制清理不可取消。
 
-下面的购买回调可添加到上方交易所示例中。`ROW` 让不同商品的购买请求相互独立。
+交易所样例在确认后触发 `buy`。`ROW` 让不同商品的购买请求相互独立。
 
 ```kotlin
 options.onActionAsync("buy", LensActionOptions(scope = LensLockScope.ROW)) { intent ->
-    auctionService.buy(intent.playerId, requireNotNull(intent.rowId))
+    val amount = requireNotNull(intent.values["amount"]?.toIntOrNull()).also { require(it in 1..64) }
+    auctionService.buy(intent.playerId, requireNotNull(intent.rowId), amount)
         .thenApply { receipt -> mapOf("balance" to receipt.balance) }
 }
 ```

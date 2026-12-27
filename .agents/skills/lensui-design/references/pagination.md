@@ -13,3 +13,7 @@
 绑定 `load.auction.*`：skeleton / initial、loading、refreshing、appending、prepending、failed、retryable、error、ready、empty、end、hasNext、hasPrevious、loadedCount、totalCount、offset、state。用 visible 控制自定义骨架和重试按钮，action 设为 retry:auction。加载下一页失败时保留已加载行；不要全屏遮挡。初始 data 只用少量预览商品。取消等待是尽力而为，业务查询也应检查 request.cancellation.isCancelled() 并设置数据库超时。
 
 Grid 的 next / prev 每次翻一屏，和 API、滚轮一致。用 `gridId.next` / `gridId.prev` 控制翻页按钮，不能只看 `load.源名.hasNext`：最后一批数据也可能有多屏。离页不清除空结果和失败状态，返回时无需强制刷新。未缓存行的非查询字段补丁不会触发整页重读，业务端应先持久化再通知会话。
+
+有总数时，滚动条按全表进度计算，不随缓存换页重置。十万条数据时少量滚动可能不足一个逻辑像素，可用 `${list.firstVisible}` 显示固定滚动视口的首行序号（从 1 开始，空列表为 0，list 为组件 ID）。未知总数时仅表示当前缓存范围。游标列表拖动限于已加载窗口，不能凭百分比跳转到任意游标。
+
+`prefetch` 为基本预取行数。非零时按实际请求耗时、滚动速度与未完成位移增加提前量，增量至多半批。设为 0 时仅在边界加载。
