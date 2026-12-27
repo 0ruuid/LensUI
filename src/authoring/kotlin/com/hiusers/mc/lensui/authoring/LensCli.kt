@@ -13,9 +13,16 @@ fun main(args: Array<String>) {
         val packages = UiPackages.readForTool(input, dependencies)
         val catalog = compileCatalog(packages)
         val selected = packages.getValue(id).trees.keys
-        if (selected.isEmpty()) println("OK $id: asset package, no screens")
+        val examples = packages.getValue(id).examples
+        if (selected.isEmpty() && examples.isEmpty()) println("OK $id: asset package, no screens")
         val preview = LensPreview(catalog.art, catalog.artwork::getValue)
         var warnings = 0
+        for ((name, tree) in examples) {
+            catalog.art.validate(tree)
+            println("OK $id:$name (component): ${tree.nodes.size - 1} nodes")
+            if (args[0] == "preview-pack")
+                warnings += preview.write(tree, File(args[3], "$id/components/$name.html"))
+        }
         for (name in selected) {
             val tree = catalog.trees.getValue(name)
             println("OK $name: ${tree.pages.size} pages / ${tree.nodes.size} nodes")

@@ -1,0 +1,7 @@
+{
+  "format": "lensui/pack-v1",
+  "id": "journal",
+  "version": "1.0.0",
+  "minLensUI": "0.25.0",
+  "dependencies": {"common-ui": "1.0.0"}
+}

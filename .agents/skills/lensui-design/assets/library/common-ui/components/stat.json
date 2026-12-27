@@ -1,0 +1,18 @@
+{
+  "description": "带进度与尾部操作区的属性条",
+  "props": {
+    "label": {"type": "string", "required": true},
+    "amount": {"type": "number", "default": 0},
+    "tint": {"type": "color", "default": "#efb35a"}
+  },
+  "slots": {"end": {"description": "右侧操作区，x=158，宽 48"}},
+  "preview": {"props": {"label": "探索进度", "amount": 65}},
+  "root": {
+    "type": "panel", "w": 216, "h": 42, "background": "#282c3b", "surface": "flat",
+    "children": [
+      {"id": "caption", "type": "text", "x": 10, "y": 6, "w": 138, "h": 12, "align": "left", "text": "${props.label}  ${props.amount}%"},
+      {"id": "bar", "type": "slider", "x": 10, "y": 24, "w": 138, "h": 8, "meter": "${props.amount}", "color": "${props.tint}"},
+      {"type": "slot", "name": "end"}
+    ]
+  }
+}

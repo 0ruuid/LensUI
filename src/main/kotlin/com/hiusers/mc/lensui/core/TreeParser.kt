@@ -150,7 +150,9 @@ internal object TreeParser {
     }
     fun load(file: File) = load(read(file))
     fun load(text: String): Map<*,*> = ScreenJson.parse(text)
-    fun parse(raw: Map<*,*>): TreeScreen {
+    fun parse(source: Map<*,*>): TreeScreen {
+        val raw = if ("components" in source) ComponentCompiler(ComponentLibrary("",emptyMap()))
+            .compile(source.document("screen")) else source
         val root=Fields(raw,"screen")
         root.check("format initial pages transition scale sensitivity localSensitivity data sources components theme exit scripts on requiresPack fullscreen font modals popovers overlayLimit clientInterpolation")
         val scripts = ScreenScripts.parse(raw)
@@ -323,7 +325,9 @@ internal object TreeParser {
                     visibleWhen = condition("visible"), enabledWhen = condition("enabled"),
                     hover = motion("hover"), press = motion("press"), loop = bool("loop"),
                     widthRatio = ratio("w"), heightRatio = ratio("h"), styles = styles(),
-                    meter = if ("meter" in data) str("meter").takeIf { binding.matches(it) } ?: bad("meter") else null,
+                    meter = data["meter"]?.let { v ->
+                        if (v is Number) v.toString() else str("meter").takeIf(binding::matches) ?: bad("meter")
+                    },
                     translate = bool("translate"),
                     blockInput = bool("blockInput"), canvas = canvas, scrollSpec = scrollSpec, selectOnEmit = selectOnEmit, fitContent = fit, transitions = transitions
                 )

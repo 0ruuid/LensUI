@@ -64,6 +64,7 @@ tasks.test {
     outputs.dirs(layout.buildDirectory.dir("verification/scene"), layout.buildDirectory.dir("verification/shaders"),
         layout.buildDirectory.dir("verification/client"))
     inputs.dir("pack")
+    inputs.dir(".agents/skills/lensui-design/assets/library")
     inputs.files(".agents/skills/lensui-design/assets/patterns.json", ".agents/skills/lensui-design/assets/auction.json")
 }
 tasks.withType<Zip>().configureEach {
@@ -110,7 +111,7 @@ tasks.register<JavaExec>("previewLensUi") { screenTool("preview") }
 val officialPacks = listOf("augments","profile","skills").associateWith { id ->
     tasks.register<Zip>("${id}Pack") {
         from("LICENSE")
-        from("official/$id") { include("manifest.json", "shared.json", "screens/*.json", "assets/**/*.png", "assets/**/*.ttf") }
+        from("official/$id") { include("manifest.json", "shared.json", "screens/*.json", "components/*.json", "assets/**/*.png", "assets/**/*.ttf") }
         destinationDirectory.set(layout.buildDirectory.dir("libs"))
         archiveFileName.set("$id.zip")
     }
