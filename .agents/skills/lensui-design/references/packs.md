@@ -10,6 +10,8 @@
 shop/
 ├── manifest.json
 ├── shared.json
+├── components/
+│   └── badge.json
 ├── screens/
 │   └── home.json
 └── assets/
@@ -43,7 +45,7 @@ shop/
 
 ## shared.json 与素材
 
-- 可选 `shared.json` 只允许 `theme`、`components`、`scripts` 三张对象表，只合并到同一包的屏幕。同名条目以屏幕自己的条目完整覆盖，组件属性和脚本内容按条目替换。依赖关系允许引用资源，主题、组件和脚本仍由引用方自己的包或屏幕定义。[屏幕 Schema](screen.schema.json) · [Kether 约定](kether.md)
+- 可选 `shared.json` 只允许 `theme`、`components`、`scripts` 三张对象表，只合并到同一包的屏幕。同名条目以屏幕自己的条目完整覆盖，组件属性和脚本内容按条目替换。跨包只引用资源和 [components/ 导出的组件](library.md)，不合并依赖包的共享表。[屏幕 Schema](screen.schema.json) · [Kether 约定](kether.md)
 - `assets/` 中的目录用于分类，可嵌套。普通素材按文件 basename 定本地 ID，去掉扩展名和九宫格边宽。例如 `navigation/signals/bearing.png` 的 ID 是 `bearing`，`fixtures/signal-well.4.png` 的 ID 是 `signal-well`。同一包的普通素材 ID 必须唯一，`bearing.png`、`bearing.4.png`、`bearing.ttf` 任意两项都冲突，分开放到不同目录也一样。
 - 普通 PNG 对应用 `image` 或 `icon` 的 `src`，`<id>.<边宽>.png` 对应 `nine` 的 `src`，TTF 对应 `font`。无命名空间的引用自动限定到当前包，如 `"src": "bearing"` 指向 `shop:bearing`。引用其他包的普通素材需写 `"src": "other:name"` 并在当前 manifest 直接声明 `other`。素材引用不含分类目录。[组件字段](components.md)
 - 皮肤 `skin.<id>.png` 使用独立命名，为 64×64 普通 PNG，本地写 `"skin": "pack:<id>"`。皮肤所属的包 ID 与皮肤 ID 均不得含 `__`，两者用 `__` 拼接后总长最多 48 个字符，含分隔符。例如 shop 的 `skin.pilot.png` 对应拼接名 `shop__pilot`，屏幕引用写 `"skin": "pack:pilot"`。
@@ -54,10 +56,10 @@ shop/
 | --- | --- |
 | 单个 ZIP 文件 | 40 MiB。 |
 | 单个包解压后或目录内的源文件 | 合计 32 MiB，最多 512 个条目，目录条目也计数。最多 32 个屏幕文件、256 个素材文件。 |
-| 单文件 | `manifest.json` 与可选的根目录 `LICENSE` 各 64 KiB，`shared.json` 和每个屏幕 JSON 各 512 KiB，每个素材 16 MiB。 |
+| 单文件 | `manifest.json` 与可选的根目录 `LICENSE` 各 64 KiB，`shared.json` 和每个屏幕或组件 JSON 各 512 KiB，每个素材 16 MiB。 |
 | 路径 | 包内相对路径最多 512 个字符。`assets/` 下最多 8 层分类目录，目录段沿用普通 ID 格式。 |
 | 已加载的界面包集合 | 最多 64 个包，源文件合计 64 MiB，最多 128 个屏幕、16,384 个展开后的节点。 |
-| 屏幕和共享表 | 单屏最多 16 页、512 个展开后的节点。合并后 `theme` 和 `components` 各最多 256 条，`scripts` 遵循 Kether 的每屏脚本限制。 |
+| 屏幕和共享表 | 每包最多导出 256 个组件。单屏最多 16 页、512 个展开后的节点。合并后 `theme` 和 `components` 各最多 256 条，`scripts` 遵循 Kether 的每屏脚本限制。 |
 | 服务端合计素材 | 旧 `art/` 与所有界面包素材合计最多 1024 个文件、32 MiB，PNG 合计最多 16,777,216 像素。普通 PNG 每边最多 960 像素，九宫格 PNG 每边最多 240 像素。 |
 
 对独立包使用下面的整包校验。只有 Skill ZIP 时可用 `scripts/check.py <包目录或 ZIP> --pack --schema-only` 检查 manifest 和屏幕结构。

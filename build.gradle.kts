@@ -246,7 +246,8 @@ val verifyLensDistribution by tasks.registering {
         ZipFile(skill.get().asFile).use { zip ->
             val root = "lensui-design/"
             verifyLicense(zip, root + "LICENSE")
-            for (file in listOf("SKILL.md", "agents/openai.yaml", "scripts/check.py", "scripts/schema.py",
+            for (file in listOf("SKILL.md", "agents/openai.yaml", "scripts/check.py", "scripts/schema.py", "scripts/catalog.py",
+                "references/component.schema.json", "references/library.md",
                 "assets/patterns.json", "assets/auction.json", "references/screen.schema.json",
                 "references/overlays.md", "references/api.md", "references/data-sources.md", "references/events.md", "references/lifecycle.md",
                 "references/incremental-updates.md", "references/performance.md", "references/pagination.md", "references/folia.md",

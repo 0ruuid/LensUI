@@ -540,886 +540,908 @@
         "$ref": "#/$defs/id"
       },
       "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "w": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/extent"
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "h": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/extent"
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "anchor": {
-            "$ref": "#/$defs/point"
-          },
-          "pivot": {
-            "$ref": "#/$defs/point"
-          },
-          "grow": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 100
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "tooltip": {
-            "$ref": "#/$defs/text"
-          },
-          "keyframes": {
-            "$ref": "#/$defs/motion"
-          },
-          "background": {
-            "$ref": "#/$defs/color"
-          },
-          "color": {
-            "$ref": "#/$defs/color"
-          },
-          "outline": {
-            "$ref": "#/$defs/color"
-          },
-          "padding": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 240
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "clip": {
-            "type": "boolean"
-          },
-          "gap": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 480
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "columns": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 32
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "direction": {
-            "enum": [
-              "column",
-              "row"
-            ],
-            "default": "column"
-          },
-          "children": {
-            "type": "array",
-            "maxItems": 127,
-            "items": {
-              "$ref": "#/$defs/node"
-            }
-          },
-          "text": {
-            "$ref": "#/$defs/text"
-          },
-          "font": {
-            "type": "string",
-            "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
-          },
-          "size": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0.5,
-                "maximum": 4
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "checked": {
-            "type": "boolean"
-          },
-          "placeholder": {
-            "$ref": "#/$defs/text"
-          },
-          "step": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 2000000
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "target": {
-            "$ref": "#/$defs/id"
-          },
-          "src": {
-            "type": "string"
-          },
-          "action": {
-            "type": "string",
-            "pattern": "^(close|select|back|dismiss|(modal|popover|resolve|page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
-          },
-          "on": {
+        "oneOf": [
+          {
             "type": "object",
             "properties": {
-              "change": {
+              "id": {
                 "$ref": "#/$defs/id"
               },
-              "submit": {
-                "$ref": "#/$defs/id"
+              "w": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/extent"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
               },
-              "cancel": {
-                "$ref": "#/$defs/id"
+              "h": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/extent"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
               },
-              "select": {
-                "$ref": "#/$defs/id"
+              "anchor": {
+                "$ref": "#/$defs/point"
               },
-              "clear": {
-                "$ref": "#/$defs/id"
+              "pivot": {
+                "$ref": "#/$defs/point"
               },
-              "focus": {
-                "$ref": "#/$defs/id"
+              "grow": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
               },
-              "blur": {
-                "$ref": "#/$defs/id"
+              "tooltip": {
+                "$ref": "#/$defs/text"
               },
-              "input": {
-                "$ref": "#/$defs/id"
+              "keyframes": {
+                "$ref": "#/$defs/motion"
               },
-              "hoverEnter": {
-                "$ref": "#/$defs/id"
+              "background": {
+                "$ref": "#/$defs/color"
               },
-              "hoverLeave": {
-                "$ref": "#/$defs/id"
+              "color": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/color"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                  }
+                ]
               },
-              "doubleClick": {
-                "$ref": "#/$defs/id"
+              "outline": {
+                "$ref": "#/$defs/color"
               },
-              "scrollStart": {
-                "$ref": "#/$defs/id"
+              "padding": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 240
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
               },
-              "scrollEnd": {
-                "$ref": "#/$defs/id"
+              "clip": {
+                "type": "boolean"
               },
-              "reachStart": {
-                "$ref": "#/$defs/id"
+              "gap": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 480
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
               },
-              "reachEnd": {
-                "$ref": "#/$defs/id"
+              "columns": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
               },
-              "dragStart": {
-                "$ref": "#/$defs/id"
+              "direction": {
+                "enum": [
+                  "column",
+                  "row"
+                ],
+                "default": "column"
               },
-              "dragEnd": {
-                "$ref": "#/$defs/id"
-              }
-            },
-            "required": [],
-            "additionalProperties": false
-          },
-          "replayOn": {
-            "type": "string",
-            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
-          },
-          "selectOnEmit": {
-            "type": "boolean"
-          },
-          "condition": {
-            "$ref": "#/$defs/id"
-          },
-          "denied": {
-            "$ref": "#/$defs/id"
-          },
-          "cooldown": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 1200
-          },
-          "tooltipItem": {
-            "type": "string",
-            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
-          },
-          "actionContext": {
-            "type": "string",
-            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
-          },
-          "skin": {
-            "type": "string",
-            "pattern": "^([a-zA-Z0-9_]{1,16}|[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}|pack:[a-z][a-z0-9_-]{0,47}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
-          },
-          "model": {
-            "enum": [
-              "wide",
-              "slim"
-            ]
-          },
-          "inheritEquipment": {
-            "type": "boolean"
-          },
-          "equipment": {
-            "type": "object",
-            "properties": {
-              "head": {
+              "children": {
+                "type": "array",
+                "maxItems": 127,
+                "items": {
+                  "$ref": "#/$defs/node"
+                }
+              },
+              "text": {
+                "$ref": "#/$defs/text"
+              },
+              "font": {
                 "type": "string",
-                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
+              },
+              "size": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
+              },
+              "checked": {
+                "type": "boolean"
+              },
+              "placeholder": {
+                "$ref": "#/$defs/text"
+              },
+              "step": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2000000
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
+              },
+              "target": {
+                "$ref": "#/$defs/id"
+              },
+              "src": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "pattern": "^(close|select|back|dismiss|(modal|popover|resolve|page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
+              },
+              "on": {
+                "type": "object",
+                "properties": {
+                  "change": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "submit": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "cancel": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "select": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "clear": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "focus": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "blur": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "input": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "hoverEnter": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "hoverLeave": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "doubleClick": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "scrollStart": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "scrollEnd": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "reachStart": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "reachEnd": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "dragStart": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "dragEnd": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "replayOn": {
+                "type": "string",
+                "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+              },
+              "selectOnEmit": {
+                "type": "boolean"
+              },
+              "condition": {
+                "$ref": "#/$defs/id"
+              },
+              "denied": {
+                "$ref": "#/$defs/id"
+              },
+              "cooldown": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1200
+              },
+              "tooltipItem": {
+                "type": "string",
+                "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+              },
+              "actionContext": {
+                "type": "string",
+                "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+              },
+              "skin": {
+                "type": "string",
+                "pattern": "^([a-zA-Z0-9_]{1,16}|[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}|pack:[a-z][a-z0-9_-]{0,47}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+              },
+              "model": {
+                "enum": [
+                  "wide",
+                  "slim"
+                ]
+              },
+              "inheritEquipment": {
+                "type": "boolean"
+              },
+              "equipment": {
+                "type": "object",
+                "properties": {
+                  "head": {
+                    "type": "string",
+                    "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                  },
+                  "chest": {
+                    "type": "string",
+                    "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                  },
+                  "legs": {
+                    "type": "string",
+                    "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                  },
+                  "feet": {
+                    "type": "string",
+                    "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                  },
+                  "mainhand": {
+                    "type": "string",
+                    "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                  },
+                  "offhand": {
+                    "type": "string",
+                    "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "layoutTransition": {
+                "oneOf": [
+                  {
+                    "const": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ticks": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "default": 4
+                      },
+                      "easing": {
+                        "enum": [
+                          "linear",
+                          "in",
+                          "out",
+                          "in-out"
+                        ]
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "stateTransition": {
+                "oneOf": [
+                  {
+                    "const": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ticks": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "default": 4
+                      },
+                      "easing": {
+                        "enum": [
+                          "linear",
+                          "in",
+                          "out",
+                          "in-out"
+                        ]
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "tooltipTransition": {
+                "oneOf": [
+                  {
+                    "const": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ticks": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "default": 4
+                      },
+                      "easing": {
+                        "enum": [
+                          "linear",
+                          "in",
+                          "out",
+                          "in-out"
+                        ]
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "enter": {
+                "oneOf": [
+                  {
+                    "const": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ticks": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "default": 4
+                      },
+                      "easing": {
+                        "enum": [
+                          "linear",
+                          "in",
+                          "out",
+                          "in-out"
+                        ]
+                      },
+                      "preset": {
+                        "enum": [
+                          "fade",
+                          "slide-up",
+                          "slide-down",
+                          "slide-left",
+                          "slide-right",
+                          "scale",
+                          "expand",
+                          "collapse"
+                        ]
+                      },
+                      "distance": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 480
+                      },
+                      "fromAlpha": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "leave": {
+                "oneOf": [
+                  {
+                    "const": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ticks": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "default": 4
+                      },
+                      "easing": {
+                        "enum": [
+                          "linear",
+                          "in",
+                          "out",
+                          "in-out"
+                        ]
+                      },
+                      "preset": {
+                        "enum": [
+                          "fade",
+                          "slide-up",
+                          "slide-down",
+                          "slide-left",
+                          "slide-right",
+                          "scale",
+                          "expand",
+                          "collapse"
+                        ]
+                      },
+                      "distance": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 480
+                      },
+                      "fromAlpha": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "contentTransition": {
+                "oneOf": [
+                  {
+                    "const": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ticks": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "default": 4
+                      },
+                      "easing": {
+                        "enum": [
+                          "linear",
+                          "in",
+                          "out",
+                          "in-out"
+                        ]
+                      },
+                      "preset": {
+                        "enum": [
+                          "fade",
+                          "slide-up",
+                          "slide-down",
+                          "slide-left",
+                          "slide-right",
+                          "scale",
+                          "expand",
+                          "collapse"
+                        ]
+                      },
+                      "distance": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 480
+                      },
+                      "fromAlpha": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "sharedKey": {
+                "$ref": "#/$defs/id"
+              },
+              "align": {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              "bold": {
+                "type": "boolean"
+              },
+              "translate": {
+                "type": "boolean"
+              },
+              "surface": {
+                "enum": [
+                  "flat",
+                  "inset",
+                  "raised"
+                ]
               },
               "chest": {
-                "type": "string",
-                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
+                "enum": [
+                  "IRON_CHESTPLATE",
+                  "GOLDEN_CHESTPLATE",
+                  "NETHERITE_CHESTPLATE",
+                  "CHAINMAIL_CHESTPLATE"
+                ]
               },
-              "legs": {
-                "type": "string",
-                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
-              },
-              "feet": {
-                "type": "string",
-                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
-              },
-              "mainhand": {
-                "type": "string",
-                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
-              },
-              "offhand": {
-                "type": "string",
-                "pattern": "^([A-Z][A-Z0-9_]{0,79}|\\$\\{[a-zA-Z0-9_.-]+\\})$"
-              }
-            },
-            "required": [],
-            "additionalProperties": false
-          },
-          "layoutTransition": {
-            "oneOf": [
-              {
-                "const": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ticks": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 40,
-                    "default": 4
+              "visible": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
                   },
-                  "easing": {
-                    "enum": [
-                      "linear",
-                      "in",
-                      "out",
-                      "in-out"
-                    ]
+                  {
+                    "type": "string",
+                    "pattern": "^!?\\$\\{[a-zA-Z0-9_.-]+\\}$"
                   }
-                },
-                "required": [],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "stateTransition": {
-            "oneOf": [
-              {
-                "const": false
+                ]
               },
-              {
-                "type": "object",
-                "properties": {
-                  "ticks": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 40,
-                    "default": 4
+              "enabled": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
                   },
-                  "easing": {
-                    "enum": [
-                      "linear",
-                      "in",
-                      "out",
-                      "in-out"
-                    ]
+                  {
+                    "type": "string",
+                    "pattern": "^!?\\$\\{[a-zA-Z0-9_.-]+\\}$"
                   }
-                },
-                "required": [],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "tooltipTransition": {
-            "oneOf": [
-              {
-                "const": false
+                ]
               },
-              {
-                "type": "object",
-                "properties": {
-                  "ticks": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 40,
-                    "default": 4
-                  },
-                  "easing": {
-                    "enum": [
-                      "linear",
-                      "in",
-                      "out",
-                      "in-out"
-                    ]
-                  }
-                },
-                "required": [],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "enter": {
-            "oneOf": [
-              {
-                "const": false
+              "hover": {
+                "$ref": "#/$defs/motion"
               },
-              {
-                "type": "object",
-                "properties": {
-                  "ticks": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 40,
-                    "default": 4
-                  },
-                  "easing": {
-                    "enum": [
-                      "linear",
-                      "in",
-                      "out",
-                      "in-out"
-                    ]
-                  },
-                  "preset": {
-                    "enum": [
-                      "fade",
-                      "slide-up",
-                      "slide-down",
-                      "slide-left",
-                      "slide-right",
-                      "scale",
-                      "expand",
-                      "collapse"
-                    ]
-                  },
-                  "distance": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 480
-                  },
-                  "fromAlpha": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1
-                  }
-                },
-                "required": [],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "leave": {
-            "oneOf": [
-              {
-                "const": false
+              "press": {
+                "$ref": "#/$defs/motion"
               },
-              {
-                "type": "object",
-                "properties": {
-                  "ticks": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 40,
-                    "default": 4
-                  },
-                  "easing": {
-                    "enum": [
-                      "linear",
-                      "in",
-                      "out",
-                      "in-out"
-                    ]
-                  },
-                  "preset": {
-                    "enum": [
-                      "fade",
-                      "slide-up",
-                      "slide-down",
-                      "slide-left",
-                      "slide-right",
-                      "scale",
-                      "expand",
-                      "collapse"
-                    ]
-                  },
-                  "distance": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 480
-                  },
-                  "fromAlpha": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1
-                  }
-                },
-                "required": [],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "contentTransition": {
-            "oneOf": [
-              {
-                "const": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "ticks": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 40,
-                    "default": 4
-                  },
-                  "easing": {
-                    "enum": [
-                      "linear",
-                      "in",
-                      "out",
-                      "in-out"
-                    ]
-                  },
-                  "preset": {
-                    "enum": [
-                      "fade",
-                      "slide-up",
-                      "slide-down",
-                      "slide-left",
-                      "slide-right",
-                      "scale",
-                      "expand",
-                      "collapse"
-                    ]
-                  },
-                  "distance": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 480
-                  },
-                  "fromAlpha": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1
-                  }
-                },
-                "required": [],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "sharedKey": {
-            "$ref": "#/$defs/id"
-          },
-          "align": {
-            "enum": [
-              "left",
-              "center",
-              "right"
-            ]
-          },
-          "bold": {
-            "type": "boolean"
-          },
-          "translate": {
-            "type": "boolean"
-          },
-          "surface": {
-            "enum": [
-              "flat",
-              "inset",
-              "raised"
-            ]
-          },
-          "chest": {
-            "enum": [
-              "IRON_CHESTPLATE",
-              "GOLDEN_CHESTPLATE",
-              "NETHERITE_CHESTPLATE",
-              "CHAINMAIL_CHESTPLATE"
-            ]
-          },
-          "visible": {
-            "anyOf": [
-              {
+              "loop": {
                 "type": "boolean"
               },
-              {
-                "type": "string",
-                "pattern": "^!?\\$\\{[a-zA-Z0-9_.-]+\\}$"
-              }
-            ]
-          },
-          "enabled": {
-            "anyOf": [
-              {
+              "blockInput": {
                 "type": "boolean"
               },
-              {
+              "onReset": {
                 "type": "string",
-                "pattern": "^!?\\$\\{[a-zA-Z0-9_.-]+\\}$"
-              }
-            ]
-          },
-          "hover": {
-            "$ref": "#/$defs/motion"
-          },
-          "press": {
-            "$ref": "#/$defs/motion"
-          },
-          "loop": {
-            "type": "boolean"
-          },
-          "blockInput": {
-            "type": "boolean"
-          },
-          "onReset": {
-            "type": "string",
-            "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
-          },
-          "capacity": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 160,
-            "default": 64
-          },
-          "minZoom": {
-            "type": "number",
-            "minimum": 0.1,
-            "maximum": 1,
-            "default": 0.28
-          },
-          "maxZoom": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 4,
-            "default": 2.4
-          },
-          "focusOn": {
-            "type": "string",
-            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
-          },
-          "focusAnchor": {
-            "$ref": "#/$defs/point"
-          },
-          "items": {
-            "type": "string",
-            "pattern": "^(\\$\\{[a-zA-Z0-9_.-]+\\}|[a-zA-Z_][a-zA-Z0-9_.-]{0,63})$"
-          },
-          "template": {
-            "$ref": "#/$defs/node"
-          },
-          "match": {
-            "type": "object",
-            "minProperties": 1,
-            "maxProperties": 1,
-            "propertyNames": {
-              "$ref": "#/$defs/id"
-            },
-            "additionalProperties": {
-              "type": "string",
-              "pattern": "^\\$\\{[a-z][a-z0-9_-]{0,47}\\}$"
-            }
-          },
-          "searchFields": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 64,
-            "uniqueItems": true,
-            "items": {
-              "type": "string",
-              "pattern": "^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$"
-            }
-          },
-          "sortType": {
-            "enum": [
-              "auto",
-              "string",
-              "number",
-              "decimal",
-              "timestamp"
-            ]
-          },
-          "filter": {
-            "$ref": "#/$defs/id"
-          },
-          "sort": {
-            "$ref": "#/$defs/id"
-          },
-          "descending": {
-            "anyOf": [
-              {
-                "type": "boolean"
+                "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
               },
-              {
-                "type": "string",
-                "pattern": "^!?\\$\\{field\\.[a-z][a-z0-9_-]{0,47}\\}$"
-              }
-            ]
-          },
-          "rows": {
-            "anyOf": [
-              {
+              "capacity": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 32
+                "maximum": 160,
+                "default": 64
               },
-              {
+              "minZoom": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 1,
+                "default": 0.28
+              },
+              "maxZoom": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 4,
+                "default": 2.4
+              },
+              "focusOn": {
                 "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "rowHeight": {
-            "type": "integer",
-            "minimum": 8,
-            "maximum": 270,
-            "default": 20
-          },
-          "itemWidth": {
-            "type": "integer",
-            "minimum": 8,
-            "maximum": 480,
-            "default": 20
-          },
-          "smoothTicks": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 12,
-            "default": 0
-          },
-          "snapToItems": {
-            "type": "boolean",
-            "default": false
-          },
-          "onInput": {
-            "type": "string",
-            "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
-          },
-          "debounceTicks": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 40,
-            "default": 3
-          },
-          "onEnd": {
-            "type": "string",
-            "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
-          },
-          "scrollbar": {
-            "type": "object",
-            "properties": {
-              "width": {
+                "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+              },
+              "focusAnchor": {
+                "$ref": "#/$defs/point"
+              },
+              "items": {
+                "type": "string",
+                "pattern": "^(\\$\\{[a-zA-Z0-9_.-]+\\}|[a-zA-Z_][a-zA-Z0-9_.-]{0,63})$"
+              },
+              "template": {
+                "$ref": "#/$defs/node"
+              },
+              "match": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 1,
+                "propertyNames": {
+                  "$ref": "#/$defs/id"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^\\$\\{[a-z][a-z0-9_-]{0,47}\\}$"
+                }
+              },
+              "searchFields": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 64,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$"
+                }
+              },
+              "sortType": {
+                "enum": [
+                  "auto",
+                  "string",
+                  "number",
+                  "decimal",
+                  "timestamp"
+                ]
+              },
+              "filter": {
+                "$ref": "#/$defs/id"
+              },
+              "sort": {
+                "$ref": "#/$defs/id"
+              },
+              "descending": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^!?\\$\\{field\\.[a-z][a-z0-9_-]{0,47}\\}$"
+                  }
+                ]
+              },
+              "rows": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
+              },
+              "rowHeight": {
+                "type": "integer",
+                "minimum": 8,
+                "maximum": 270,
+                "default": 20
+              },
+              "itemWidth": {
+                "type": "integer",
+                "minimum": 8,
+                "maximum": 480,
+                "default": 20
+              },
+              "smoothTicks": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 12,
-                "default": 1
-              },
-              "thumb": {
-                "$ref": "#/$defs/color",
-                "default": "@accent"
-              },
-              "track": {
-                "$ref": "#/$defs/color"
-              },
-              "autoHideTicks": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 200,
                 "default": 0
+              },
+              "snapToItems": {
+                "type": "boolean",
+                "default": false
+              },
+              "onInput": {
+                "type": "string",
+                "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+              },
+              "debounceTicks": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40,
+                "default": 3
+              },
+              "onEnd": {
+                "type": "string",
+                "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+              },
+              "scrollbar": {
+                "type": "object",
+                "properties": {
+                  "width": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "default": 1
+                  },
+                  "thumb": {
+                    "$ref": "#/$defs/color",
+                    "default": "@accent"
+                  },
+                  "track": {
+                    "$ref": "#/$defs/color"
+                  },
+                  "autoHideTicks": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200,
+                    "default": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "fitContent": {
+                "type": "boolean"
+              },
+              "resetOn": {
+                "type": "string",
+                "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+              },
+              "states": {
+                "type": "object",
+                "properties": {
+                  "normal": {
+                    "$ref": "#/$defs/color"
+                  },
+                  "hover": {
+                    "$ref": "#/$defs/color"
+                  },
+                  "pressed": {
+                    "$ref": "#/$defs/color"
+                  },
+                  "selected": {
+                    "$ref": "#/$defs/color"
+                  },
+                  "disabled": {
+                    "$ref": "#/$defs/color"
+                  },
+                  "focus": {
+                    "$ref": "#/$defs/color"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "meter": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "x": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/offset"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
+              },
+              "y": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/offset"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
+              },
+              "z": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/offset"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
+              },
+              "min": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/value"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
+              },
+              "max": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/value"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/value"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^@[a-zA-Z0-9_.-]+$"
+                  }
+                ]
+              },
+              "type": {
+                "enum": [
+                  "stack",
+                  "panel",
+                  "flex",
+                  "grid",
+                  "canvas",
+                  "scroll",
+                  "text",
+                  "button",
+                  "input",
+                  "checkbox",
+                  "slider",
+                  "image",
+                  "nine",
+                  "icon",
+                  "item",
+                  "player",
+                  "tooltip"
+                ]
               }
             },
-            "required": [],
+            "required": [
+              "type"
+            ],
             "additionalProperties": false
           },
-          "fitContent": {
-            "type": "boolean"
-          },
-          "resetOn": {
-            "type": "string",
-            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
-          },
-          "states": {
-            "type": "object",
-            "properties": {
-              "normal": {
-                "$ref": "#/$defs/color"
-              },
-              "hover": {
-                "$ref": "#/$defs/color"
-              },
-              "pressed": {
-                "$ref": "#/$defs/color"
-              },
-              "selected": {
-                "$ref": "#/$defs/color"
-              },
-              "disabled": {
-                "$ref": "#/$defs/color"
-              },
-              "focus": {
-                "$ref": "#/$defs/color"
-              }
-            },
-            "required": [],
-            "additionalProperties": false
-          },
-          "meter": {
-            "type": "string",
-            "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
-          },
-          "x": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/offset"
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "y": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/offset"
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "z": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/offset"
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "min": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/value"
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "max": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/value"
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "value": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/value"
-              },
-              {
-                "type": "string",
-                "pattern": "^@[a-zA-Z0-9_.-]+$"
-              }
-            ]
-          },
-          "type": {
-            "enum": [
-              "stack",
-              "panel",
-              "flex",
-              "grid",
-              "canvas",
-              "scroll",
-              "text",
-              "button",
-              "input",
-              "checkbox",
-              "slider",
-              "image",
-              "nine",
-              "icon",
-              "item",
-              "player",
-              "tooltip"
-            ]
+          {
+            "$ref": "#/$defs/component"
           }
-        },
-        "required": [
-          "type"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
     "pages": {
@@ -1643,7 +1665,15 @@
               "$ref": "#/$defs/color"
             },
             "color": {
-              "$ref": "#/$defs/color"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/color"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                }
+              ]
             },
             "outline": {
               "$ref": "#/$defs/color"
@@ -2372,8 +2402,15 @@
               "additionalProperties": false
             },
             "meter": {
-              "type": "string",
-              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                },
+                {
+                  "type": "number"
+                }
+              ]
             },
             "x": {
               "anyOf": [
@@ -3823,7 +3860,15 @@
               "$ref": "#/$defs/color"
             },
             "color": {
-              "$ref": "#/$defs/color"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/color"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                }
+              ]
             },
             "outline": {
               "$ref": "#/$defs/color"
@@ -4552,8 +4597,15 @@
               "additionalProperties": false
             },
             "meter": {
-              "type": "string",
-              "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\$\\{[a-zA-Z0-9_.-]+\\}$"
+                },
+                {
+                  "type": "number"
+                }
+              ]
             },
             "x": {
               "anyOf": [
@@ -4643,7 +4695,37 @@
               ]
             },
             "use": {
-              "$ref": "#/$defs/id"
+              "type": "string",
+              "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
+            },
+            "props": {
+              "type": "object",
+              "maxProperties": 64,
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,47}$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "boolean",
+                  "number"
+                ]
+              }
+            },
+            "slots": {
+              "type": "object",
+              "maxProperties": 32,
+              "propertyNames": {
+                "$ref": "#/$defs/id"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "maxItems": 127,
+                "items": {
+                  "$ref": "#/$defs/node"
+                }
+              }
             }
           },
           "required": [
@@ -4653,6 +4735,336 @@
           "additionalProperties": false
         }
       ]
+    },
+    "body": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "w": {},
+        "h": {},
+        "anchor": {},
+        "pivot": {},
+        "grow": {},
+        "tooltip": {},
+        "keyframes": {},
+        "background": {},
+        "color": {},
+        "outline": {},
+        "padding": {},
+        "clip": {},
+        "gap": {},
+        "columns": {},
+        "direction": {},
+        "children": {
+          "type": "array",
+          "maxItems": 127,
+          "items": {
+            "$ref": "#/$defs/part"
+          }
+        },
+        "text": {},
+        "font": {},
+        "size": {},
+        "checked": {},
+        "placeholder": {},
+        "step": {},
+        "target": {},
+        "src": {},
+        "action": {},
+        "on": {},
+        "replayOn": {},
+        "selectOnEmit": {},
+        "condition": {},
+        "denied": {},
+        "cooldown": {},
+        "tooltipItem": {},
+        "actionContext": {},
+        "skin": {},
+        "model": {},
+        "inheritEquipment": {},
+        "equipment": {},
+        "layoutTransition": {},
+        "stateTransition": {},
+        "tooltipTransition": {},
+        "enter": {},
+        "leave": {},
+        "contentTransition": {},
+        "sharedKey": {},
+        "align": {},
+        "bold": {},
+        "translate": {},
+        "surface": {},
+        "chest": {},
+        "visible": {},
+        "enabled": {},
+        "hover": {},
+        "press": {},
+        "loop": {},
+        "blockInput": {},
+        "onReset": {},
+        "capacity": {},
+        "minZoom": {},
+        "maxZoom": {},
+        "focusOn": {},
+        "focusAnchor": {},
+        "items": {},
+        "template": {
+          "$ref": "#/$defs/part"
+        },
+        "match": {},
+        "searchFields": {},
+        "sortType": {},
+        "filter": {},
+        "sort": {},
+        "descending": {},
+        "rows": {},
+        "rowHeight": {},
+        "itemWidth": {},
+        "smoothTicks": {},
+        "snapToItems": {},
+        "onInput": {},
+        "debounceTicks": {},
+        "onEnd": {},
+        "scrollbar": {},
+        "fitContent": {},
+        "resetOn": {},
+        "states": {},
+        "meter": {},
+        "x": {},
+        "y": {},
+        "z": {},
+        "min": {},
+        "max": {},
+        "value": {},
+        "type": {
+          "enum": [
+            "stack",
+            "panel",
+            "flex",
+            "grid",
+            "canvas",
+            "scroll",
+            "text",
+            "button",
+            "input",
+            "checkbox",
+            "slider",
+            "image",
+            "nine",
+            "icon",
+            "item",
+            "player",
+            "tooltip"
+          ]
+        },
+        "use": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
+        },
+        "props": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,47}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "boolean",
+              "number"
+            ]
+          }
+        },
+        "slots": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/part"
+            }
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "required": [
+            "use"
+          ]
+        }
+      ]
+    },
+    "part": {
+      "oneOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/body"
+            },
+            {
+              "required": [
+                "id"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "slot"
+            },
+            "name": {
+              "$ref": "#/$defs/id"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 127,
+              "items": {
+                "$ref": "#/$defs/part"
+              }
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "component": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,47}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "item",
+                  "color"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "default": {
+                "type": [
+                  "string",
+                  "boolean",
+                  "number"
+                ]
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "not": {
+              "required": [
+                "required",
+                "default"
+              ],
+              "properties": {
+                "required": {
+                  "const": true
+                }
+              }
+            }
+          }
+        },
+        "slots": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "props": {
+              "type": "object",
+              "maxProperties": 64,
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,47}$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "boolean",
+                  "number"
+                ]
+              }
+            },
+            "slots": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/id"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/part"
+                }
+              }
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "root": {
+          "$ref": "#/$defs/body"
+        }
+      },
+      "required": [
+        "root"
+      ],
+      "additionalProperties": false
     }
   }
 }
