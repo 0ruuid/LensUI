@@ -4,18 +4,18 @@
 
 ## 依赖
 
-1. 在 LensUI 仓库执行 `./gradlew :api:jar`。将 `api/build/libs/lensui-api-0.23.0.jar` 复制到调用项目的 `libs/`。
+1. 在 LensUI 仓库执行 `./gradlew :api:jar`。将 `api/build/libs/lensui-api-0.25.0.jar` 复制到调用项目的 `libs/`。
 2. 在 `build.gradle.kts` 中添加编译依赖，在 `plugin.yml` 中声明 `depend: [LensUI]`。
 
 ```kotlin
 dependencies {
-    compileOnly(files("libs/lensui-api-0.23.0.jar"))
+    compileOnly(files("libs/lensui-api-0.25.0.jar"))
 }
 ```
 
 运行时由 LensUI 提供 API。不要将 API JAR 放入 `plugins/`，也不要把 LensUI 或 TabooLib 打进调用项目。
 
-也可执行 `./gradlew :api:publishToMavenLocal`，通过 `mavenLocal()` 引用 `com.hiusers.mc.lensui:lensui-api:0.23.0`。
+也可执行 `./gradlew :api:publishToMavenLocal`，通过 `mavenLocal()` 引用 `com.hiusers.mc.lensui:lensui-api:0.25.0`。
 
 ## 打开与关闭
 
@@ -99,6 +99,8 @@ LensUI.open(player, "augments:main") { options ->
 | 刷新全部或指定缓存 | `session.refresh()`、`session.refresh(key)` |
 | 一次性异步加载 | `options.source(id) { … }`，用 `sourceState`、`retry`、`reloadSource` 管理 |
 | 只加载当前窗口 | `options.pagedSource` 或 `pagedSourceAsync` |
+
+更新生命值等单项数据时，直接调用 `session.update("health", 80)`。固定布局中的文字和进度条会按绑定局部更新，无需再调用 `refresh()`。
 
 Bukkit `ItemStack` 和 `PlayerProfile` 在玩家所属线程传入。LensUI 保存快照，原对象变更后需再次提交。后台查询只使用 UUID 等独立数据，不读取玩家、世界或背包。
 
