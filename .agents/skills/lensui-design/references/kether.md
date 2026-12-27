@@ -62,6 +62,8 @@ LensUI 使用 TabooLib 的 Kether 解释器，不加载其原生计分板模块�
 - `wait`、`delay`、`sleep` 按会话 tick 等待，切页或关闭时丢弃未执行的延迟动作。已执行的命令不回滚。同步条件和关闭钩子不使用等待或控制台命令。
 - 跨区域传送优先用 `lens-emit` 交给业务插件，在玩家所属线程检查权限、关闭旧会话，再用 `teleportAsync`；不要在区域线程同步等待。其他 Kether 动作、外部命令与占位符并不因此自动获得线程安全保证。
 
-### 0.21 事件钩子
+### 事件钩子
 
 根 on 可声明 sourceLoading、sourceLoaded、sourceFailed、sourceCancelled、pageAppended、rowsChanged，脚本读取 &source。输入框支持 focus、blur、input；滚动列表支持 scrollStart、scrollEnd、reachStart、reachEnd；画布支持 dragStart、dragEnd；交互组件支持 hoverEnter、hoverLeave、doubleClick。它们是通知，不是可取消的业务授权。不要用 input 每次输入手动发查询，分页源自行防抖。
+
+浮层：`lens-modal confirm`、`lens-popover menu`、`lens-resolve confirm`、`lens-dismiss`。每次调用仅允许一个导航或浮层动作。浮层内的 `lens-set` 更新当前实例。详见[浮层规范](overlays.md)。

@@ -49,7 +49,7 @@ props = dict(id=ref('id'), w=ref('extent'), h=ref('extent'), anchor=ref('point')
              children=dict(type='array',maxItems=127,items=ref('node')), text=ref('text'),
              font=ref('id'), size=number(.5,4,'number'), checked={'type':'boolean'}, placeholder=ref('text'),
              step=number(1,2000000), target=ref('id'), src=ref('id'),
-             action=dict(type='string',pattern='^(close|select|back|(page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):'+identifier+'|scroll-to:'+identifier+'/'+identifier+')$'))
+             action=dict(type='string',pattern='^(close|select|back|dismiss|(modal|popover|resolve|page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):'+identifier+'|scroll-to:'+identifier+'/'+identifier+')$'))
 expr = r'\$\{[a-zA-Z0-9_.-]+\}'
 condition = {'anyOf':[{'type':'boolean'},dict(type='string', pattern='^!?'+expr+'$')]}
 token = dict(type='string',pattern='^@[a-zA-Z0-9_.-]+$')
@@ -161,17 +161,38 @@ node['dependentSchemas']={
     'replayOn':{'required':['keyframes'],'properties':{'loop':{'const':False}}},
     'model':{'required':['skin'],'properties':{'skin':{'pattern':'^pack:'}}},
     'selectOnEmit':{'required':['action'],'properties':{'action':{'pattern':'^emit:'+identifier+'$'}}},
-    'actionContext':{'required':['action'],'properties':{'action':{'pattern':'^(emit|kether):'+identifier+'$'}}},
+    'actionContext':{'required':['action'],'properties':{'action':{'pattern':'^(emit|kether|modal|popover|resolve):'+identifier+'$'}}},
 }
 node['dependentRequired']={'sortType':['sort','items'],'searchFields':['filter','items'],'debounceTicks':['onInput'],'denied':['condition'],'match':['items'],'items':['template'],'template':['items']}
 instance=closed({**props, 'use':ref('id')}, ['id','use'])
 scalar={'type':['string','boolean','number']}
 row=dict(type='object',required=['id'],maxProperties=64,additionalProperties=scalar)
 model={'anyOf':[scalar,dict(type='array',items=row,maxItems=10000)]}
+def overlays(popover):
+    fields = {
+        'content': {**ref('node'), 'properties': {
+            'type': {'enum': ['stack','panel','grid','flex','scroll','canvas']},
+            'w': number(1,480), 'h': number(1,270),
+            'x': {'const':0}, 'y': {'const':0}, 'visible': {'const':True},
+            'anchor': {'const':[0,0]}, 'pivot': {'const':[0,0]}},
+            'anyOf': [{'required':['use']}, {'required':['w','h']}]},
+        'dismissOnOutside': dict(type='boolean', default=popover),
+        'onConfirm': dict(type='string',pattern='^emit:'+identifier+'$'),
+        'enter': ref('motion'), 'leave': ref('motion')
+    }
+    if popover:
+        fields.update(anchor=ref('id'), placement={'enum':['bottom-start','bottom-end','top-start','top-end','left','right']},
+                      offset=dict(type='array',minItems=2,maxItems=2,prefixItems=[number(-480,480),number(-270,270)]))
+    else:
+        fields['backdrop'] = dict(type='string',pattern='^#[0-9a-fA-F]{8}$')
+    return dict(type='object',maxProperties=16,propertyNames=ref('id'),additionalProperties=closed(fields,['content']))
+
+
 root = {'$schema':'https://json-schema.org/draft/2020-12/schema','title':'LensUI screen v1', **closed({
+    'overlayLimit':number(1,3,default=3), 'modals':overlays(False), 'popovers':overlays(True),
     'scripts':dict(type='object',maxProperties=128,propertyNames=ref('id'),additionalProperties={
         'oneOf':[dict(type='string',minLength=1,maxLength=16384),dict(type='array',minItems=1,maxItems=128,items={'type':'string'})]}),
-    'on':closed({key:ref('id') for key in ('open','page','close','sourceLoading','sourceLoaded','sourceFailed','sourceCancelled','pageAppended','rowsChanged')}),
+    'on':closed({key:ref('id') for key in ('open','page','close','sourceLoading','sourceLoaded','sourceFailed','sourceCancelled','pageAppended','rowsChanged','overlayOpen','overlayClose','overlayResult')}),
     'sources':dict(type='object',maxProperties=16,propertyNames=ref('id'),additionalProperties=closed({
         'type':{'const':'paged'},'search':ref('id'),'mode':{'enum':['cursor','offset']},
         'pageSize':number(1,256,default=32),'prefetch':number(0,256,default=8),

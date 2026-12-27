@@ -3,6 +3,224 @@
   "title": "LensUI screen v1",
   "type": "object",
   "properties": {
+    "overlayLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "default": 3
+    },
+    "modals": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "$ref": "#/$defs/node",
+            "properties": {
+              "type": {
+                "enum": [
+                  "stack",
+                  "panel",
+                  "grid",
+                  "flex",
+                  "scroll",
+                  "canvas"
+                ]
+              },
+              "w": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 480
+              },
+              "h": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 270
+              },
+              "x": {
+                "const": 0
+              },
+              "y": {
+                "const": 0
+              },
+              "visible": {
+                "const": true
+              },
+              "anchor": {
+                "const": [
+                  0,
+                  0
+                ]
+              },
+              "pivot": {
+                "const": [
+                  0,
+                  0
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "use"
+                ]
+              },
+              {
+                "required": [
+                  "w",
+                  "h"
+                ]
+              }
+            ]
+          },
+          "dismissOnOutside": {
+            "type": "boolean",
+            "default": false
+          },
+          "onConfirm": {
+            "type": "string",
+            "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+          },
+          "enter": {
+            "$ref": "#/$defs/motion"
+          },
+          "leave": {
+            "$ref": "#/$defs/motion"
+          },
+          "backdrop": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{8}$"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "popovers": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "$ref": "#/$defs/node",
+            "properties": {
+              "type": {
+                "enum": [
+                  "stack",
+                  "panel",
+                  "grid",
+                  "flex",
+                  "scroll",
+                  "canvas"
+                ]
+              },
+              "w": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 480
+              },
+              "h": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 270
+              },
+              "x": {
+                "const": 0
+              },
+              "y": {
+                "const": 0
+              },
+              "visible": {
+                "const": true
+              },
+              "anchor": {
+                "const": [
+                  0,
+                  0
+                ]
+              },
+              "pivot": {
+                "const": [
+                  0,
+                  0
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "use"
+                ]
+              },
+              {
+                "required": [
+                  "w",
+                  "h"
+                ]
+              }
+            ]
+          },
+          "dismissOnOutside": {
+            "type": "boolean",
+            "default": true
+          },
+          "onConfirm": {
+            "type": "string",
+            "pattern": "^emit:[a-z][a-z0-9_-]{0,47}$"
+          },
+          "enter": {
+            "$ref": "#/$defs/motion"
+          },
+          "leave": {
+            "$ref": "#/$defs/motion"
+          },
+          "anchor": {
+            "$ref": "#/$defs/id"
+          },
+          "placement": {
+            "enum": [
+              "bottom-start",
+              "bottom-end",
+              "top-start",
+              "top-end",
+              "left",
+              "right"
+            ]
+          },
+          "offset": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -480,
+                "maximum": 480
+              },
+              {
+                "type": "integer",
+                "minimum": -270,
+                "maximum": 270
+              }
+            ]
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
     "scripts": {
       "type": "object",
       "maxProperties": 128,
@@ -55,6 +273,15 @@
           "$ref": "#/$defs/id"
         },
         "rowsChanged": {
+          "$ref": "#/$defs/id"
+        },
+        "overlayOpen": {
+          "$ref": "#/$defs/id"
+        },
+        "overlayClose": {
+          "$ref": "#/$defs/id"
+        },
+        "overlayResult": {
           "$ref": "#/$defs/id"
         }
       },
@@ -473,7 +700,7 @@
           },
           "action": {
             "type": "string",
-            "pattern": "^(close|select|back|(page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
+            "pattern": "^(close|select|back|dismiss|(modal|popover|resolve|page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
           },
           "on": {
             "type": "object",
@@ -1520,7 +1747,7 @@
             },
             "action": {
               "type": "string",
-              "pattern": "^(close|select|back|(page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
+              "pattern": "^(close|select|back|dismiss|(modal|popover|resolve|page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
             },
             "on": {
               "type": "object",
@@ -3504,7 +3731,7 @@
               ],
               "properties": {
                 "action": {
-                  "pattern": "^(emit|kether):[a-z][a-z0-9_-]{0,47}$"
+                  "pattern": "^(emit|kether|modal|popover|resolve):[a-z][a-z0-9_-]{0,47}$"
                 }
               }
             }
@@ -3700,7 +3927,7 @@
             },
             "action": {
               "type": "string",
-              "pattern": "^(close|select|back|(page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
+              "pattern": "^(close|select|back|dismiss|(modal|popover|resolve|page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):[a-z][a-z0-9_-]{0,47}|scroll-to:[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47})$"
             },
             "on": {
               "type": "object",

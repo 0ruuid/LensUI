@@ -247,7 +247,7 @@ val verifyLensDistribution by tasks.registering {
             verifyLicense(zip, root + "LICENSE")
             for (file in listOf("SKILL.md", "agents/openai.yaml", "scripts/check.py", "scripts/schema.py",
                 "assets/patterns.json", "assets/auction.json", "references/screen.schema.json",
-                "references/api.md", "references/data-sources.md", "references/events.md", "references/lifecycle.md",
+                "references/overlays.md", "references/api.md", "references/data-sources.md", "references/events.md", "references/lifecycle.md",
                 "references/incremental-updates.md", "references/performance.md", "references/pagination.md", "references/folia.md",
                 "references/pack.schema.json", "references/bindings.md", "references/ore.md", "references/styles.md",
                 "references/runtime.md", "references/kether.md", "references/packs.md", "references/acceptance.md")) {
