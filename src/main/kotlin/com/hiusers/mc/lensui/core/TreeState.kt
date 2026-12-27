@@ -159,6 +159,7 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         val y = pointer.y
         if (scrollbarHit(x,y,shown.layout) { it.id in shown.bars } != null) return null
         val then = shown.layout.hit(x,y,clipItems) ?: return null
+        if (shown.layout.pendingInteraction(then.node.id)) return null
         val now = focus() ?: return null
         val n = now.node
         // During native interpolation either endpoint may still be visible.
@@ -255,6 +256,26 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     fun refresh(patch: Dataset?=null, key: String?=null) =
         applyUpdates(patch, if (patch == null) setOf(key) else emptySet())
 
+    /** No anchor capture or list scan for ordinary values. A full refresh always wins. */
+    private fun applyFields(patch: Dataset): Boolean {
+        if (patch.lists.isNotEmpty()) return false
+        val old = bindings.dataset.fields
+        val keys = patch.fields.keys.filterTo(linkedSetOf()) {
+            old[it] != patch.fields[it] || old.visuals()[it] != patch.fields.visuals()[it]
+        }
+        if (keys.isEmpty()) return true
+        if (keys.any { it in screen.structuralFields || it in bindings.dataset.lists }) return false
+        val affected = screen.bindingIndexes.getValue(page).affected(keys) ?: return false
+        if (affected.isNotEmpty() && (field != null || closing || animations.active || tweenFrom != null)) return false
+        bindings.mergeFields(patch)
+        if (affected.isNotEmpty()) when (layout.repaintFields(affected)) {
+            Layout.Repaint.UNCHANGED -> Unit
+            Layout.Repaint.PATCHED -> contentPasses++
+            Layout.Repaint.REFLOW -> layout = arrange(layout)
+        }
+        return true
+    }
+
     fun applyUpdates(patch: Dataset?, invalidations: Set<String?>, edits: List<RowEdit> = emptyList(),
                      gridPage: Pair<String, Int>? = null) {
         if (null in invalidations) bindings.refresh()
@@ -263,6 +284,8 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             layout=arrange(if (field == null && !closing) layout else null)
             return
         }
+        if (patch != null && edits.isEmpty() && invalidations.isEmpty() && gridPage == null &&
+            applyFields(patch)) return
         if (patch!=null && edits.isNotEmpty()) bindings.validateReplacement(patch,edits)
         val anchors = captureAnchors()
         val previous = bindings.dataset.fields

@@ -301,6 +301,7 @@ internal object TreeParser {
                 if (align !in listOf("left", "center", "right")) bad("align")
                 val surface = str("surface", if (type == Kind.INPUT || type == Kind.SCROLL) "inset" else "raised")
                 if (surface !in listOf("raised", "inset", "flat")) bad("surface")
+                val boundColor = (data["color"] as? String)?.takeIf(binding::matches)
                 return Node(
                     id = key, type = type, children = children, align = align, bold = bool("bold"), surface = surface,
                     x = int("x", 0), y = int("y", 0),
@@ -311,7 +312,7 @@ internal object TreeParser {
                     column = direction == "column", columns = int("columns", 1, 1..32),
                     grow = num("grow", 0.0, 0.0..100.0), text = text,
                     font = if ("font" in data) asset("font") else defaultFont,
-                    size = num("size", 1.0, 0.5..4.0), color = rgb("color"), outline = rgb("outline"), background = rgb("background"),
+                    size = num("size", 1.0, 0.5..4.0), colorBinding = boundColor, color = if (boundColor == null) rgb("color") else null, outline = rgb("outline"), background = rgb("background"),
                     appearance = if (type==Kind.PLAYER) appearance() else null,
                     src = src, tooltip = if ("tooltip" in data) str("tooltip") else null,
                     tooltipItem = if ("tooltipItem" in data) str("tooltipItem").takeIf(binding::matches) ?: bad("tooltipItem") else null,

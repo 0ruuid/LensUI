@@ -60,6 +60,50 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
     fun mark(id: String?, flag: DirtyFlag) {
         if (!damage.full && id != null) componentLayers[id]?.let { damage.mark(it, flag) }
     }
+    private val templateLayers by lazy(LazyThreadSafetyMode.NONE) {
+        layers.indices.filter { layers[it].node.itemId != null }
+            .groupBy { layers[it].node.id.substringAfterLast('/') }
+    }
+
+    fun pendingInteraction(id: String): Boolean =
+        componentLayers[id]?.let { damage.has(it, DirtyFlag.INTERACTION) } == true
+
+    enum class Repaint { UNCHANGED, PATCHED, REFLOW }
+
+    /** Stage all replacements before committing: a fallback must see the old animation targets. */
+    fun repaintFields(affected: Set<BindingIndex.Target>): Repaint {
+        if (targets !== layers || inert.isNotEmpty()) return Repaint.REFLOW
+        val replacements = mutableMapOf<Int, Placed>()
+        for (target in affected) {
+            val source = target.source
+            val owner = target.owner
+            val indices = if (owner == null) listOfNotNull(componentLayers[source.id])
+                else templateLayers[source.id].orEmpty()
+            for (i in indices) {
+                val p = layers[i]
+                val old = p.node
+                val row = if (owner == null) emptyMap() else bindings.row(old.id, old.itemId)
+                val prefix = if (owner == null) "" else old.id.dropLast(source.id.length)
+                val next = bindings.resolve(source, row, prefix)
+                if (next == old) continue
+                // Inherited disablement, clip masks and hit occlusion depend on other layers.
+                if ((next.enabled != old.enabled && p.parents.any { node(it)?.enabled != true }) ||
+                    interactive(old) != interactive(next) ||
+                    old.type == Kind.ICON && old.text.isEmpty() != next.text.isEmpty()) return Repaint.REFLOW
+                replacements[i] = p.copy(node = next)
+            }
+        }
+        for ((i, p) in replacements) {
+            val old = layers[i].node
+            layers[i] = p
+            placedById[p.node.id] = p
+            damage.mark(i, DirtyFlag.CONTENT)
+            if (old.color != p.node.color || old.enabled != p.node.enabled) damage.mark(i, DirtyFlag.STYLE)
+            if (old.action != null || old.type.control) damage.mark(i, DirtyFlag.INTERACTION)
+        }
+        return if (replacements.isEmpty()) Repaint.UNCHANGED else Repaint.PATCHED
+    }
+
     /** A content-only update cannot move boxes or alter hit targets. Never use this
      * path for conditional trees, transitions, or when a control binding changed. */
     fun repaintRows(dirty: Set<String>, edits: List<RowEdit>): Boolean {

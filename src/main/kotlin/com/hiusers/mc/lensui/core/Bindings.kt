@@ -81,14 +81,6 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
     var turnRemote: ((String, Int) -> Boolean)? = null
     private val stores = mutableMapOf<String,RowStore>()
     private val versions = mutableMapOf<String,Long>()
-    // Only a real preview binding requires invalidating the rest of the screen
-    // when the first row changes. The visible template can otherwise repaint alone.
-    private val previewsUsed = screen.nodes.flatMap { node ->
-        listOfNotNull(node.text,node.src,node.actionContext,node.placeholder,node.enabledWhen,
-            node.visibleWhen,node.meter,node.tooltip,node.tooltipItem,node.appearance?.skin) +
-            node.appearance?.equipment.orEmpty().values
-    }.flatMap { text -> binding.findAll(text).map { it.groupValues[1] }.toList() }
-        .filter { ".preview." in it }.mapTo(hashSetOf()) { it.substringBefore('.') }
     private val filters = mutableMapOf<String,Pair<RowQuery,RowStore.View>>()
     private val picked = mutableMapOf<String,Row>()
     fun revision(name: String) = versions[name] ?: 0L
@@ -118,6 +110,11 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             else -> Unit
         }
     }
+    /** The page index already excluded list sources, match keys and scroll reset keys. */
+    fun mergeFields(patch: Dataset) {
+        dataset = dataset.merge(patch)
+    }
+
     fun update(patch: Dataset): Set<String> {
         val previous = dataset
         dataset = dataset.merge(patch)
@@ -224,7 +221,7 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
                 if (delta.structural) scrollRearms += n.id
                 val choice = choices[page]?.takeIf { it.startsWith(n.id+"/") }
                 val selectedChanged = choice?.substringAfter('/')?.substringBefore('/') in delta.ids
-                val previewChanged = n.id in previewsUsed && !queryChanged && window(n).rows.firstOrNull()?.get("id") in delta.ids
+                val previewChanged = n.id in screen.bindingIndexes.getValue(page).previews && !queryChanged && window(n).rows.firstOrNull()?.get("id") in delta.ids
                 if (queryChanged || selectedChanged || previewChanged) contentOnly=false
                 if (selectedChanged && (queryChanged || store(name).get(choice!!.substringAfter('/').substringBefore('/')) == null))
                     choices.remove(page)
@@ -361,9 +358,17 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             else -> dataset.fields.visuals()[key]
         }
     }
+    fun color(n: Node, row: Row = emptyMap()): Int? {
+        val binding = n.colorBinding ?: return n.color
+        val hex = expand(binding,row).removePrefix("#")
+        return if (hex.length == 6 && hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' })
+            hex.toInt(16) else n.color
+    }
+
     fun resolve(n: Node, row: Row, prefix: String): Node {
         if (prefix.isEmpty() && !n.bound) return n
         return n.copy(id=prefix+n.id, text=expand(n.text,row), tooltip=n.tooltip?.let { expand(it,row) },
+            color=color(n,row),
             tooltipVisual=visual(n.tooltip,row), tooltipStack=visual(n.tooltipItem,row),
             visual=if (n.type == Kind.ITEM) visual(n.src,row) else null,
             appearance=n.appearance?.let { a ->

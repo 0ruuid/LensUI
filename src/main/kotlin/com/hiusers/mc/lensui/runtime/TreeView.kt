@@ -157,12 +157,13 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
                 } else if (message != null) {
                     val style = tip ?: target.node
                     val face = style.font.takeIf { stage.local }
+                    val ink = tip?.let { state.bindings.color(it) } ?: 0xffffff
                     fun advance(cp: Int) = art.advance(face,cp)
                     val b = tooltipBox(target.box, message, size, ::advance)
                     val text = fitLabel(message, ((b.w-10)/size).toInt(), advance=::advance);
                     {
                         stage.panel("hint", b, tip?.background ?: 0x19191c, 1.86)
-                        stage.label("hint.text", text, b.cx, b.cy, tip?.color ?: 0xffffff, size, 1.81, font(style))
+                        stage.label("hint.text", text, b.cx, b.cy, ink, size, 1.81, font(style))
                     }
                 } else null
             }

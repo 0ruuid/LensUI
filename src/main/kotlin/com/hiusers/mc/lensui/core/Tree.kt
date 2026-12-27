@@ -22,6 +22,10 @@ internal data class TreeScreen(
     val allNodes = nodes + overlays.values.flatMap { it.screen.nodes }
     val animated = pages.mapValues { (_, root) -> root.walk().any { it.transitions.spatial } }
     val replays = pages.mapValues { (_, root) -> root.walk().filter { it.replayOn != null } }
+    val bindingIndexes = pages.mapValues { BindingIndex(it.value) }
+    val structuralFields = nodes.flatMap { n ->
+        listOfNotNull(n.scrollSpec.resetOn, n.repeat?.match?.dataKey, n.repeat?.source)
+    }.toSet()
     val scrollContexts = nodes.filter { it.scrollSpec.resetOn != null }
     val inputs = nodes.filter { it.type==Kind.INPUT }.map { it.id }.toSet()
     val repeaters = pages.mapValues { (_,root) -> root.walk().filter { it.repeat!=null } }
@@ -62,9 +66,10 @@ internal data class Node(
     val appearance: Appearance? = null, val visual: Visual? = null, val scrollSpec: ScrollSpec = ScrollSpec(),
     val tooltipItem: String? = null, val tooltipVisual: Visual? = null, val tooltipStack: Visual? = null,
     val fitContent: Boolean = false, val actionContext: String? = null, val selectOnEmit: Boolean? = null,
-    val replayOn: String? = null, val transitions: Transitions = Transitions(), val canvas: CanvasSpec? = null, val blockInput: Boolean = false, val outline: Int? = null
+    val replayOn: String? = null, val transitions: Transitions = Transitions(), val canvas: CanvasSpec? = null, val blockInput: Boolean = false, val outline: Int? = null,
+    val colorBinding: String? = null
 ) {
-    val bound = appearance!=null || meter!=null || tooltipItem!=null || actionContext!=null || listOfNotNull(text, src, tooltip, placeholder, enabledWhen).any { '$' in it } || enabledWhen != "true"
+    val bound = colorBinding != null || appearance!=null || meter!=null || tooltipItem!=null || actionContext!=null || listOfNotNull(text, src, tooltip, placeholder, enabledWhen).any { '$' in it } || enabledWhen != "true"
     // A node's flow and paint order are independent of time and player input.
     val flowChildren = children.filterNot { it.type == Kind.TOOLTIP }
     val paintOrder = flowChildren.indices.sortedBy { flowChildren[it].z }

@@ -37,7 +37,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     private val updates = SessionUpdates()
     private val remoteKeys=options.providers.keys.toSet()
     private val jobs = SourceJobs(options.sources, workers, view.root.bindings.status,
-        { patch -> updates.add(patch) }, { data ->
+        { patch -> updates.add(patch); updates.invalidate("load") }, { data ->
             require(data.keys.none { it in remoteKeys }) { "A source cannot replace a paged list" }
             snapshots(data)
         },
@@ -102,7 +102,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         event(type,source=name)
     }
     private val asyncActions: ActionJobs = ActionJobs(options.handlers.toMap(),workers,view.root.bindings.status,
-        { updates.add(null); overlayStatusDirty = true }) { intent, result ->
+        { updates.invalidate("action"); overlayStatusDirty = true }) { intent, result ->
         val layer = intent.overlayInstanceId?.let { token -> view.stack.layers.find { it.instance == token && it.result == null } }
         if (intent.overlayInstanceId != null && layer == null) return@ActionJobs
         result.mapCatching { patch ->
