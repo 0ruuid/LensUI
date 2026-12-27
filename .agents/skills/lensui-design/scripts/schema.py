@@ -189,6 +189,7 @@ def overlays(popover):
 
 
 root = {'$schema':'https://json-schema.org/draft/2020-12/schema','title':'LensUI screen v1', **closed({
+    'clientInterpolation':dict(type='boolean',default=True),
     'overlayLimit':number(1,3,default=3), 'modals':overlays(False), 'popovers':overlays(True),
     'scripts':dict(type='object',maxProperties=128,propertyNames=ref('id'),additionalProperties={
         'oneOf':[dict(type='string',minLength=1,maxLength=16384),dict(type='array',minItems=1,maxItems=128,items={'type':'string'})]}),

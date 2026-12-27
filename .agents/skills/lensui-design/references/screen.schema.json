@@ -3,6 +3,10 @@
   "title": "LensUI screen v1",
   "type": "object",
   "properties": {
+    "clientInterpolation": {
+      "type": "boolean",
+      "default": true
+    },
     "overlayLimit": {
       "type": "integer",
       "minimum": 1,

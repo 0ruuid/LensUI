@@ -59,6 +59,8 @@
 
 所有 `scroll`（静态 `children` 或动态 `items`）都可写 `smoothTicks`（整数 0–12，默认 0）和 `snapToItems`（默认 `false`）；只有动态 scroll 可写 `onEnd`（可选，格式为 `emit:<name>`）。`direction` 省略时为 `column`；横向动态列表必须改为 `direction: "row"` 并用 `itemWidth`，不能混用 `rowHeight`。这两个方向使用同一套可见窗口预算，只有视口附近的行或列进入绘制。
 
+商品、邮件等动态列表建议 `smoothTicks: 3` 和 `snapToItems: true`，一次滚动按行高加间距对齐。连续输入会保留速度，反向时以当前可见位置为准。屏幕根部 `clientInterpolation` 默认为 true，仅对增强模式中连续、未裁剪且身份不变的安全变换启用一刻原生插值；排查时可设为 false。
+
 `scrollbar` 是平铺节点下的对象字段：`width` 为 0–12 的整数，默认 1，写 0 隐藏；`thumb` 默认沿用 `theme.accent`（也可写颜色或 `@token`）；`track` 可选，同样接受颜色或 `@token`；`autoHideTicks` 为 0–200 的整数，默认 0。未指定 `thumb` 不使用固定灰色，保证旧主题的强调色继续生效。
 
 滚动条滑块单击后进入抓取移动状态，再次单击释放；这是有意采用的原版兼容交互，因为纯原版输入没有可靠的左键松开通知。点击轨道执行位置跳转。每个 `scroll` 区域独立维护偏移、平滑动画、抓取状态和自动隐藏计时器，不会串到同页其他列表。
