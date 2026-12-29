@@ -10,7 +10,11 @@ import sys
 import tempfile
 
 skill = Path('.agents/skills/lensui-design')
-assert runpy.run_path(str(skill/'scripts/schema.py'))['root'] == json.loads((skill/'references/screen.schema.json').read_text())
+generated = runpy.run_path(str(skill/'scripts/schema.py'))
+for name, key in [('screen', 'root'), ('component', 'component_schema')]:
+    assert generated[key] == json.loads((skill/f'references/{name}.schema.json').read_text()), name
+catalog = subprocess.check_output([sys.executable, str(skill/'scripts/catalog.py'), str(skill/'assets/library')])
+assert [c['id'] for c in json.loads(catalog)['components']] == ['common-ui:stat']
 source_text = Path('src/test/fixtures/screens/studio.json').read_text()
 with tempfile.TemporaryDirectory() as folder:
     screen = Path(folder)/'sample.json'

@@ -36,7 +36,7 @@ description: 用自然语言、参考截图或现有项目为 Minecraft Java 的
 
 以 `handbook` 为例，替换为实际路径。先确定 Skill 根目录和可用的 LensUI 源码根目录。由助手执行以下命令并报告结果。
 
-- 有可信的 LensUI 源码、JDK 21 和已初始化的 Paper 26.2 依赖目录时，设置 `PAPER_HOME`，执行完整校验和预览：
+- 有可信的 LensUI 源码和 JDK 21 时，执行完整校验和预览（可选设置 `PAPER_HOME` 使用本地 Paper 26.2）：
 
   ```sh
   uv run "$SKILL/scripts/check.py" ui/handbook --pack --project "$LENSUI" --preview --strict --dist dist

@@ -24,8 +24,27 @@ repositories {
     maven("https://repo.hiusers.com/releases") { content { includeGroup("com.hiusers.xerr") } }
 }
 
-val paper = file(providers.gradleProperty("paperHome").orElse(providers.environmentVariable("PAPER_HOME")).getOrElse("paper"))
-val server = paper.resolve("versions/26.2/paper-26.2.jar")
+// CI and clean checkouts use the published API, never a server download or EULA.
+// Keep the local installation option for offline development.
+val paperHome = providers.gradleProperty("paperHome").orElse(providers.environmentVariable("PAPER_HOME"))
+    .orNull?.let(::file)
+allprojects {
+    val paperLibraries = configurations.create("paperLibraries") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
+    if (paperHome == null) {
+        repositories.maven("https://repo.papermc.io/repository/maven-public/") {
+            content { includeGroup("io.papermc.paper") }
+            metadataSources { artifact() }
+        }
+        dependencies.add(paperLibraries.name, "io.papermc.paper:paper-api:26.2.build.135-stable@jar")
+        dependencies.add(paperLibraries.name, "net.kyori:adventure-api:5.2.0")
+        dependencies.add(paperLibraries.name, "com.google.code.gson:gson:2.14.0")
+    } else {
+        dependencies.add(paperLibraries.name, fileTree(paperHome.resolve("libraries")) { include("**/*.jar") })
+    }
+}
 
 // Keep CLI and HTML preview code off the Paper classpath. The tools use the
 // same internal parser as the plugin without making it part of the public API.
@@ -43,8 +62,9 @@ dependencies {
         compileOnly("com.github.retrooper:packetevents-$module:2.15.1") { isTransitive = false }
     }
 
-    compileOnly(fileTree(paper.resolve("libraries")) { include("**/*.jar") })
-    val gson = fileTree(paper.resolve("libraries/com/google/code/gson/gson")) { include("**/*.jar") }
+    compileOnly(files(configurations["paperLibraries"]))
+    val gson = paperHome?.let { fileTree(it.resolve("libraries/com/google/code/gson/gson")) { include("**/*.jar") } }
+        ?: "com.google.code.gson:gson:2.14.0"
     add(authoring.implementationConfigurationName, gson)
     testImplementation(gson)
     testImplementation(kotlin("test-junit5"))
@@ -57,7 +77,11 @@ kotlin {
     // The plugin supplies the public types at runtime, including internal provider access.
     sourceSets.main { kotlin.srcDir("api/src/main/kotlin") }
 }
-tasks.compileKotlin { doFirst { require(server.isFile) { "Set -PpaperHome to a bootstrapped Paper 26.2 server" } } }
+tasks.compileKotlin {
+    if (paperHome != null) doFirst {
+        require(paperHome.resolve("versions/26.2/paper-26.2.jar").isFile) { "Expected a Paper 26.2 directory" }
+    }
+}
 tasks.test {
     useJUnitPlatform()
     inputs.dir("src/test/fixtures")
@@ -283,7 +307,7 @@ val verifyApi by tasks.registering(JavaCompile::class) {
     dependsOn(":api:jar")
     source("src/test/consumer")
     classpath = files("api/build/libs/lensui-api-${project.version}.jar") +
-        fileTree(paper.resolve("libraries")) { include("**/*.jar") }
+        configurations["paperLibraries"]
     destinationDirectory.set(layout.buildDirectory.dir("verification/consumer"))
     options.compilerArgs.add("-proc:none")
     javaCompiler.set(javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
