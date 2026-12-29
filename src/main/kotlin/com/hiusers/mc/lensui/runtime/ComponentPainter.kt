@@ -127,7 +127,12 @@ internal class ComponentPainter(private val screen: TreeScreen, private val user
                     output.panel("$id.bar",it.box,n.scrollSpec.scrollbar.thumb,it.depth)
                 }
             }
-            Kind.TEXT -> label(n.text.replace("{player}",user))
+            Kind.TEXT -> if (n.flow == null) label(n.text.replace("{player}",user)) else {
+                val paragraph = Typesetter.layout(n,p.bounds,p.zoom,user,p.visible) { art.advance(fontId,it) }
+                paragraph.lines.forEachIndexed { i, line ->
+                    output.line("$id.line$i",line,ink,size,z-.012,font(n),n.bold)
+                }
+            }
             Kind.BUTTON -> {
                 output.panel(id,b,bg,z,feedback=feedback,surface=surface,bounds=panelBounds)
                 label(n.text)

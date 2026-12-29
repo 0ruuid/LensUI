@@ -3,7 +3,7 @@ package com.hiusers.mc.lensui.command
 /** Both /lensui and /lens use this dispatcher. A screen is never implied by the root command. */
 internal sealed interface LensCommand {
     data object Help : LensCommand
-    data class Open(val screen: String) : LensCommand
+    data class Open(val screen: String, val layout: String? = null) : LensCommand
     data object Close : LensCommand
     sealed interface Management : LensCommand
     data class Reload(val pack: String? = null) : Management
@@ -13,7 +13,12 @@ internal sealed interface LensCommand {
 
     companion object {
         fun parse(args: Array<out String>): LensCommand = when (args.firstOrNull()?.lowercase()) {
-            "open" -> if (args.size == 2 && args[1].isNotBlank()) Open(args[1]) else Help
+            "open" -> when {
+                args.size !in 2..3 || args[1].isBlank() -> Help
+                args.size == 2 -> Open(args[1])
+                args[2].matches(Regex("--layout=[a-z][a-z0-9_-]{0,47}")) -> Open(args[1],args[2].substringAfter('='))
+                else -> Help
+            }
             "close" -> if (args.size == 1) Close else Help
             "reload" -> if (args.size <= 2) Reload(args.getOrNull(1)) else Help
             "packs" -> if (args.size == 1) Packs else Help
@@ -23,7 +28,7 @@ internal sealed interface LensCommand {
         }
 
         fun help(label: String, admin: Boolean): List<String> = buildList {
-            add("/$label open <界面名>  打开指定界面，例如 profile:main")
+            add("/$label open <界面名> [--layout=布局名]  打开指定界面，例如 profile:main")
             add("/$label close  关闭当前界面")
             if (admin) {
                 add("/$label reload [包名]  重载全部或指定包")

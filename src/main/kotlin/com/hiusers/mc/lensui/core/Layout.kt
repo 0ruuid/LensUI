@@ -17,7 +17,7 @@ internal data class Rect(val x: Double, val y: Double, val w: Double, val h: Dou
 internal data class Placed(val node: Node, val bounds: Rect, val visible: Rect, val box: Box, val zoom: Double, val parents: List<String>, val alpha: Double, val depthSlot: Int, val paintKey: String = node.id,
     val identity: String = node.id, val retired: Boolean = false, val mapMarker: Box? = null, val captionClip: Rect? = null,
     val passive: Boolean = false, val bleed: Boolean = false) {
-    val cost get() = if (node.type == Kind.NINE) 9 else 1
+    val cost get() = node.displayCost
     val whole get() = bounds.x.roundToInt()==box.x && bounds.y.roundToInt()==box.y &&
         (bounds.x+bounds.w).roundToInt()==box.x+box.w && (bounds.y+bounds.h).roundToInt()==box.y+box.h
     fun itemClip(scale: Double, depth: Double) = StageClip.forBox(bounds, box, STAGE_UNIT * scale * depth)
@@ -30,7 +30,8 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
     private val hoverTick: Int = 0, private val pressed: String? = null, private val pressTick: Int = 0,
     private val exitTick: Int? = null, private val replayTicks: Map<String, Int> = emptyMap(),
     engine: AnimationEngine? = null, previous: Layout? = null, private val canvases: CanvasState = CanvasState(), layerBox: Box? = null,
-    reuse: Layout? = null, boundary: String? = null, composeOnly: Boolean = false) {
+    reuse: Layout? = null, boundary: String? = null, composeOnly: Boolean = false,
+    private val outside: ((String) -> Unit)? = null) {
     val targets: List<Placed>
     private val inert = mutableSetOf<String>()
     private val placedById: MutableMap<String, Placed>
@@ -117,7 +118,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
             val batch = changes[spec.source] ?: return false
             val ids = batch.flatMapTo(hashSetOf()) { edit -> edit.rows.map { it.getValue("id") } }
             val templates = spec.template.walk()
-            if (templates.any { it.visibleWhen != "true" || it.transitions.spatial || it.actionContext != null &&
+            if (templates.any { it.visibleIf != null || it.visibleWhen != "true" || it.transitions.spatial || it.actionContext != null &&
                 batch.any { edit -> edit.rows.any { row -> row.keys.any { key -> it.actionContext.contains("item.$key}") } } } }) return false
             val definitions = templates.associateBy { it.id }
             for (rowId in ids) {
@@ -128,7 +129,8 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
                     val n = p.node
                     val raw = definitions[n.id.substringAfterLast('/')] ?: return false
                     val next = bindings.resolve(raw, row, "$id/$rowId/")
-                    if (next.enabled != n.enabled || next.actionContext != n.actionContext) return false
+                    if (next.enabled != n.enabled || next.actionContext != n.actionContext ||
+                        interactive(next) != interactive(n)) return false
                     if (next != n) replacements[index] = p.copy(node = next)
                     // Even unchanged buttons need the new row snapshot after flush.
                     if (n.action != null) damage.mark(index, DirtyFlag.INTERACTION)
@@ -216,7 +218,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
                 priorNodes = null
             }
         }
-        require(layers.size<=DepthPlan.MAX_SLOTS && layers.sumOf { if(it.node.type==Kind.NINE) 9L else 1L }<=360) { "Visible component budget exceeded" }
+        require(layers.size<=DepthPlan.MAX_SLOTS && layers.sumOf { it.cost }<=360) { "Visible component budget exceeded" }
         if (screen.animated.getValue(page) && engine != null) {
             // Ambiguous shared names fall back to normal stable identities.
             val shared = layers.mapNotNull { it.node.transitions.sharedKey }.groupingBy { it }.eachCount()
@@ -263,7 +265,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
         }
     }
     private fun interactive(n: Node) = (n.type.control && n.meter == null) || n.action != null ||
-        !n.tooltip.isNullOrEmpty() || n.tooltipVisual != null || n.tooltipStack != null ||
+        n.hint != null || !n.tooltip.isNullOrEmpty() || n.tooltipVisual != null || n.tooltipStack != null ||
         n.type == Kind.SCROLL || n.repeat != null || n.id in tips
 
     // A single background quad cannot know that a higher target covers it. Fall back
@@ -368,6 +370,9 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
         // culling mask of a full-size canvas; local panes still clip to their own boxes.
         val bleed = screen.fullscreen && n.type == Kind.CANVAS && width == DESIGN.w && height == DESIGN.h && n.padding == 0
         val visible = r.intersect(clip)
+        if (visible == null && outside != null && !bleed && path.none { id ->
+                layers.any { it.node.id == id && (it.node.type == Kind.SCROLL || it.node.type == Kind.CANVAS) }
+            }) outside(n.id)
         visible?.box(screen.fullscreen)?.let {
             // Reuse the actor at each template slot. Input still addresses the stable data row.
             val key = if (prefix.isEmpty() || prefix.substringBefore('/') in screen.movingLists) n.id else "${source.id}/@$viewportIndex"

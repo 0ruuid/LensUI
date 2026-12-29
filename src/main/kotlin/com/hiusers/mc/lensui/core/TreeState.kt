@@ -704,6 +704,15 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         return null
     }
 
+    fun changeState(key: String, value: String): Boolean {
+        if (closing || field != null || !validState(screen.stateDefaults[key],value)) return false
+        if (bindings.state[key] == value) return true
+        bindings.state[key] = value
+        presented = null
+        layout = arrange(layout)
+        return true
+    }
+
     fun click(allowTarget: (Node) -> Boolean = { true }): Effect? {
         if(field!=null || closing) return null
         if (canvases.dragging) return null
@@ -759,6 +768,14 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         when(mode) {
             "close" -> return dismiss()
             "page","replace","reset","back" -> { navigate(action.substringBefore(':'),arg); return null }
+            "toggle" -> {
+                changeState(arg,(!bindings.state.getValue(arg).toBoolean()).toString())
+                return null
+            }
+            "set" -> {
+                changeState(arg.substringBefore(':'),arg.substringAfter(':'))
+                return null
+            }
             "retry" -> return Effect.Retry(arg)
             "kether" -> return Effect.Script(arg)
             "select" -> bindings.choices[page]=n.id

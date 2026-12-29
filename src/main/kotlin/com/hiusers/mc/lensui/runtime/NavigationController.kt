@@ -57,7 +57,10 @@ internal class NavigationController(
             if (session.isOpen) session.event(PAGE_LEAVE, page = change.from, next = state.page)
             if (session.isOpen) session.event(PAGE_ENTER, old = change.from)
             if (session.isOpen) session.event(NAVIGATE, action = change.mode, old = change.from, next = state.page)
-            if (session.isOpen) ready()
+            if (session.isOpen) {
+                session.sound("page")
+                ready()
+            }
             return true
         } finally {
             dispatching = false

@@ -72,7 +72,10 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
         val rich = focus?.tooltipVisual as? TextSnapshot
         val item = focus?.tooltipStack as? StackSnapshot
         val message = (tip?.text?.let { state.bindings.expand(it,source=tip) } ?: focus?.tooltip)?.takeIf(String::isNotEmpty)
-        val switched = tooltip.focus(focus?.id, message != null || rich != null || item != null)
+        val hint = focus?.hint
+        val hasHint = hint != null && (hint.title != null || hint.lines.isNotEmpty() || !hint.material.isNullOrEmpty())
+        val switched = tooltip.focus(focus?.id, message != null || rich != null || item != null || hasHint,
+            hint?.delay ?: 5)
         val layout = state.layout
         val damage = layout.damage
         if (hoverTarget != focus?.id) {
@@ -153,7 +156,9 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
             if (tooltip.visible && target != null) {
                 tooltipSpec = focus?.transitions?.tooltip
                 val size = tip?.size ?: 0.93
-                drawTooltip = if (item != null || rich != null) {
+                drawTooltip = if (hint != null) {
+                    stage.cards(hint, item, rich, message, pointer)
+                } else if (item != null || rich != null) {
                     val lines = item?.let(stage::itemTooltip).orEmpty()
                     val suffix = rich?.component ?: message?.let(net.kyori.adventure.text.Component::text)
                     val content = lines + listOfNotNull(suffix)

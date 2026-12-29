@@ -367,6 +367,12 @@ internal class PacketStage(private val player: Player, config: TreeScreen, targe
         return result
     }
 
+    fun materialTooltip(name: String?): StackSnapshot? {
+        if (name == null || !materialName.matches(name)) return null
+        val type = Material.getMaterial(name)?.takeIf { it.isItem && it != Material.AIR } ?: return null
+        return StackSnapshot(org.bukkit.inventory.ItemStack(type))
+    }
+
     override fun itemTooltip(snapshot: StackSnapshot) = packetTooltip(snapshot.bukkit, player)
 
     override fun flush(full: Boolean) {

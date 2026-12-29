@@ -72,6 +72,7 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
         // No shared mutable RowStore or implicit access to the parent's large lists.
         return Bindings(child, user, child.defaults.withOrigin(row).merge(data), placeholder)
     }
+    val state = screen.stateDefaults.mapValues { it.value.toString() }.toMutableMap()
     val values = mutableMapOf<String,String>()
     val pages = mutableMapOf<String,Int>()
     val choices = mutableMapOf<String,String>()
@@ -295,6 +296,7 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
         put("itemId",row["id"].orEmpty()); put("selectedId",selectedId.orEmpty())
         put("value",this@Bindings.values[node?.id].orEmpty()); put("viewer",user)
         dataset.fields.forEach { (k,v) -> put("data_$k",v) }
+        state.forEach { (k,v) -> put("state_$k",v) }
         status.forEach { (k,v) -> if (!k.startsWith("@")) put("ui_${k.replace('.','_')}",v) }
         this@Bindings.values.forEach { (k,v) -> put("field_$k",v) }
         row.forEach { (k,v) -> put("item_$k",v) }
@@ -318,6 +320,8 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
         }
         key == "page.busy" -> status["@page/$current/busy"] ?: "false"
         key == "player" -> user
+        key == "viewport.layout" -> screen.layoutId
+        key.startsWith("state.") -> state[key.drop(6)].orEmpty()
         key == "selected" -> selectedKey?.let { "true" } ?: "false"
         key.startsWith("choice.") -> {
             val path=key.substringAfter('.')
@@ -352,7 +356,21 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             }
         }.take(256)
 
-    fun visible(n: Node, row: Row) = condition(n.visibleWhen,row,n)
+    private fun matches(rule: Predicate?, n: Node, row: Row): Boolean {
+        if (rule == null) return true
+        var valid = true
+        val result = rule.test { token ->
+            val match = binding.matchEntire(token)
+            if (match == null) token else {
+                val key = match.groupValues[1]
+                val actual = value(key,row)
+                if (n.propRules[key]?.valid(actual) == false) { propFallbacks++; valid = false }
+                actual
+            }
+        }
+        return valid && result
+    }
+    fun visible(n: Node, row: Row) = condition(n.visibleWhen,row,n) && matches(n.visibleIf,n,row)
     fun condition(expression: String, row: Row, source: Node? = null): Boolean {
         val inverted=expression.startsWith('!')
         val token = expression.removePrefix("!")
@@ -394,8 +412,15 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
 
     fun resolve(n: Node, row: Row, prefix: String): Node {
         if (prefix.isEmpty() && !n.bound) return n
-        return n.copy(id=prefix+n.id, text=expand(n.text,row,n), tooltip=n.tooltip?.let { expand(it,row,n) },
-            color=color(n,row),
+        val variant = n.variants.firstOrNull { matches(it.condition,n,row) }
+        fun bind(text: String) = if ('$' in text) expand(text,row,n) else text
+        fun runs(input: List<TextRun>) = input.map { it.copy(text=bind(it.text)) }
+        return n.copy(id=prefix+n.id, text=bind(variant?.text ?: n.text), tooltip=n.tooltip?.let(::bind),
+            flow=n.flow?.let { it.copy(runs=runs(it.runs)) },
+            hint=n.hint?.let { it.copy(title=it.title?.let(::bind), lines=runs(it.lines),
+                compareTitle=bind(it.compareTitle), comparison=visual(it.compareItem,row),
+                material=n.tooltipItem?.let(::bind),compareMaterial=it.compareItem?.let(::bind)) },
+            color=variant?.color ?: color(n,row), background=variant?.background ?: n.background,
             tooltipVisual=visual(n.tooltip,row), tooltipStack=visual(n.tooltipItem,row),
             visual=if (n.type == Kind.ITEM) visual(n.src,row) else null,
             appearance=n.appearance?.let { a ->
@@ -405,7 +430,7 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
             },
             actionContext=n.actionContext?.let { expand(it,row,n) },
             src=n.src?.let { expand(it,row,n) }, placeholder=expand(n.placeholder,row,n),
-            enabled=condition(n.enabledWhen,row,n), itemId=row["id"],
+            enabled=condition(n.enabledWhen,row,n) && matches(n.enabledIf,n,row), itemId=row["id"],
             value=n.meter?.let { expand(it,row,n).toDoubleOrNull()?.takeIf(Double::isFinite)?.let(n::snap) } ?: n.value)
     }
 }

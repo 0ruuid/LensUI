@@ -150,6 +150,8 @@ internal class ComponentCompiler(private val library: ComponentLibrary) {
     }
 
     private fun scalar(v: Any, key: String, scope: Scope, rules: MutableMap<String,DynamicProp>? = null): Any {
+        if (v is List<*> && key in setOf("runs","variants","visibleIf","enabledIf","hint"))
+            return v.map { scalar(requireNotNull(it),key,scope,rules) }
         if (v is Map<*, *>) return v.document(key).mapValues { (_, value) -> scalar(value,key,scope,rules) }
         if (v !is String) return v
         if (v.startsWith('@') && !scope.local)
@@ -178,6 +180,7 @@ internal class ComponentCompiler(private val library: ComponentLibrary) {
             }
             val parts = token.split('.').toMutableList()
             val at = when {
+                parts.first() in setOf("state","viewport") -> return match.value
                 parts.first() in setOf("field","input","active") -> 1
                 parts.getOrNull(1) in listFields -> 0
                 else -> return match.value
@@ -210,9 +213,9 @@ internal class ComponentCompiler(private val library: ComponentLibrary) {
         private val componentId = Regex("[a-z][a-z0-9_-]{0,47}")
         private val localActions = setOf("focus","clear","prev","next","scroll-to")
         private val listFields = setOf("count","page","pages","next","prev","empty","firstVisible","preview","zoom","multiplier","dragging")
-        private val instanceKeys = setOf("id","use","children","props","slots","x","y","w","h","z","anchor","pivot","grow","visible","enabled")
+        private val instanceKeys = setOf("visibleIf","enabledIf","sounds","hint","id","use","children","props","slots","x","y","w","h","z","anchor","pivot","grow","visible","enabled")
         private val stringFields = setOf("text","placeholder","tooltip")
-        private val propFields = stringFields + setOf("props","src","skin","equipment","font","color","background","outline",
+        private val propFields = stringFields + setOf("runs","variants","visibleIf","enabledIf","hint","props","src","skin","equipment","font","color","background","outline",
             "states","visible","enabled","meter","value","checked","x","y","w","h","size","bold","padding","gap","actionContext","tooltipItem")
     }
 }

@@ -12,6 +12,7 @@ internal class BindingIndex(root: Node) {
     private val boundaries = mutableMapOf<String, String>()
     private val unsafe = hashSetOf<String>()
     val scheduler = Invalidation(this)
+    val stateKeys get() = (targets.keys + structural).filter { it.startsWith("state.") }.map { it.drop(6) }
 
     init { visit(root, null, null) }
 
@@ -48,6 +49,19 @@ internal class BindingIndex(root: Node) {
         index(n.canvas?.focusOn, true)
         n.replayOn?.let { structural += it; unsafe += it }
         index(n.enabledWhen, n.type.container || n.hover.duration > 0 || n.press.duration > 0)
+        n.visibleIf?.dependencies?.forEach { index(it,true,parent?.id) }
+        n.enabledIf?.dependencies?.forEach { index(it,n.type.container || n.hover.duration>0 || n.press.duration>0) }
+        n.variants.forEach { rule ->
+            rule.condition.dependencies.forEach { index(it) }
+            index(rule.text)
+        }
+        n.flow?.runs?.forEach { index(it.text) }
+        n.hint?.let { tip ->
+            index(tip.title)
+            index(tip.compareItem)
+            index(tip.compareTitle)
+            tip.lines.forEach { index(it.text) }
+        }
         index(n.text)
         index(n.colorBinding)
         index(n.placeholder)

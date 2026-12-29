@@ -5,6 +5,7 @@ import com.github.retrooper.packetevents.util.PEVersion
 import com.hiusers.mc.lensui.assets.*
 import com.hiusers.mc.lensui.command.LensCommands
 import com.hiusers.mc.lensui.core.SessionTimeout
+import com.hiusers.mc.lensui.core.forViewport
 import com.hiusers.mc.lensui.integration.*
 import com.hiusers.mc.lensui.official.OfficialPacks
 import com.hiusers.mc.lensui.official.OfficialScreens
@@ -111,8 +112,9 @@ internal object LensPlugin : Plugin(), Listener, LensProvider {
         accepting = true
         LensCommands(
             catalog = { active.bundle },
-            open = { player, id ->
+            open = { player, id, layout ->
                 open(player, id) { options ->
+                    layout?.let(options::layout)
                     val bundle = active.bundle
                     OfficialScreens.command(id, bundle.screens.getValue(id), bundle.art, player, options)
                 }
@@ -326,7 +328,8 @@ internal object LensPlugin : Plugin(), Listener, LensProvider {
             if (!accepting || active !== installed) return failure(LensOpenFailure.NOT_READY)
             if (!player.isOnline) return failure(LensOpenFailure.PLAYER_UNAVAILABLE)
             val openedHash = installed.bundle.sha1
-            val created = ScreenSession(player, screen, definition, installed.bundle.art, enhanced, viewer, options,
+            val layout = definition.forViewport(options.viewportHint, options.layoutHint)
+            val created = ScreenSession(player, screen, layout, installed.bundle.art, enhanced, viewer, options,
                 installed.books.getValue(screen), host.logger, workers, timeout) { reason -> close(player.uniqueId,reason=reason) }
             session = created
             if (sessions.putIfAbsent(created.id, created) != null) return failure(LensOpenFailure.ALREADY_OPEN)

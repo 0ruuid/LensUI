@@ -95,7 +95,7 @@ internal class AnimationEngine {
         return null
     }
 
-    private fun contentChanged(a: Node, b: Node) = a.text != b.text || a.src != b.src ||
+    private fun contentChanged(a: Node, b: Node) = a.text != b.text || a.flow != b.flow || a.src != b.src ||
         a.visual != b.visual || a.appearance != b.appearance || a.translate != b.translate
 
     fun plan(previous: Layout, next: List<Placed>) {

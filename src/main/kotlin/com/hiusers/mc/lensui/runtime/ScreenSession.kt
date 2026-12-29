@@ -109,7 +109,10 @@ internal class ScreenSession(private val player: Player, override val screenId: 
             if (patch.isNotEmpty()) {
                 if (layer == null) update(patch) else { layer.tree.refresh(snapshots(patch)); repaint() }
             }
+        }.onSuccess {
+            sound("success",(layer?.tree ?: view.root).layout.node(intent.componentId))
         }.onFailure { error ->
+            sound("failure",(layer?.tree ?: view.root).layout.node(intent.componentId))
             event(ACTION_FAILED, intent.componentId, action = intent.action, rowId = intent.rowId, layer = layer)
             log.warning("LensUI $screenId action ${intent.action} failed: ${(error.cause ?: error).javaClass.simpleName}")
         }
@@ -214,6 +217,27 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     internal fun editorRendered(finished: Boolean) {
         if (finished) lastClick = age
         dirty = false
+    }
+
+    override fun uiState(key: String): String? { live(); return view.state.bindings.state[key] }
+    override fun setUiState(key: String, value: String): Boolean {
+        live()
+        applyUpdates()
+        if (closed || !view.state.changeState(key,value)) return false
+        dirty = true
+        return true
+    }
+
+    private val soundGate = SoundGate()
+    internal fun sound(event: String, node: Node? = null) {
+        val cue = node?.sounds?.get(event) ?: config.sounds[event] ?: return
+        if (closed || !player.isOnline || !soundGate.accept(event,cue,age)) return
+        player.playSound(player,cue.id,org.bukkit.SoundCategory.MASTER,cue.volume,cue.pitch)
+    }
+
+    override fun feedback(success: Boolean) {
+        live()
+        sound(if (success) "success" else "failure")
     }
 
     override fun refresh() {
@@ -549,6 +573,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
         if (!closed) callbacks[name]?.let { callback ->
             try { callback.accept(intent) } catch (ex: Exception) {
                 log.warning("LensUI action $name failed: ${ex.message}")
+                sound("failure",tree.layout.node(id))
                 event(ACTION_FAILED,id,action=name,rowId=itemId)
                 return
             }
