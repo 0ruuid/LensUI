@@ -23,6 +23,7 @@ import org.bukkit.event.Listener
 import org.bukkit.event.entity.EntityDamageEvent
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.inventory.InventoryOpenEvent
+import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.player.*
 import org.bukkit.event.server.PluginDisableEvent
 import org.bukkit.event.server.PluginEnableEvent
@@ -293,7 +294,9 @@ internal object LensPlugin : Plugin(), Listener, LensProvider {
         if (!player.isOnline || player.isDead || player.gameMode == org.bukkit.GameMode.SPECTATOR)
             return failure(LensOpenFailure.PLAYER_UNAVAILABLE)
         if (sessions.containsKey(player.uniqueId) || opening.contains(player.uniqueId)) return failure(LensOpenFailure.ALREADY_OPEN)
-        if (inventoryType.invoke(player.openInventory) != org.bukkit.event.inventory.InventoryType.CRAFTING || player.itemOnCursor.type != Material.AIR)
+        val open = inventoryType.invoke(player.openInventory)
+        // Creative mode reports the player's own inventory as CREATIVE instead of CRAFTING.
+        if ((open != InventoryType.CRAFTING && open != InventoryType.CREATIVE) || player.itemOnCursor.type != Material.AIR)
             return failure(LensOpenFailure.INVENTORY_OPEN)
         if (player.isInsideVehicle || player.isSleeping || player.isGliding || (!player.isOnGround && !player.isFlying))
             return failure(LensOpenFailure.UNSTABLE_POSITION)
