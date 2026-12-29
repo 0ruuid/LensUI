@@ -178,7 +178,18 @@ class MotionFixtureTest {
         val rows = bindings.rows(list)
         assertEquals(10_000,rows.size)
         val limit = layout.limits.getValue(id)
-        val paintKeys = mutableSetOf<String>()
+        // Smooth scroll keys follow the row across viewport boundaries. Only live
+        // groups are retained; accumulating every key ever seen counts data IDs.
+        val template = requireNotNull(list.repeat).template.walk()
+        val capacity = 8 * template.size
+        var peak = 0
+        fun keys(offset: Int) = Layout(screen,page,10,mapOf(id to offset),bindings=bindings)
+            .layers.filter { it.node.itemId != null }.associate { it.node.id to it.paintKey }
+        val before = keys(0)
+        val after = keys(23)
+        val shared = before.keys.intersect(after.keys)
+        assertTrue(shared.isNotEmpty())
+        shared.forEach { assertEquals(before[it],after[it]) }
         val samples = LongArray(500)
         repeat(samples.size + 50) { i ->
             val offset = (i * 7919) % limit
@@ -191,14 +202,32 @@ class MotionFixtureTest {
             val visible = result.layers.filter { it.node.itemId != null }
             assertTrue(visible.size <= 8 * 4)
             assertTrue(visible.any { it.node.itemId == rows[offset/23]["id"] } || offset%23 >= 21)
-            for (p in visible) paintKeys += p.paintKey
+            val keys = visible.map { it.paintKey }.toSet()
+            assertEquals(visible.size,keys.size)
+            peak = maxOf(peak,keys.size)
         }
-        assertTrue(paintKeys.size <= 8 * 4)
+        assertTrue(peak in 1..capacity)
         samples.sort()
-        println("10k virtual list: 500 layouts, median=${samples[250]/1000}us p95=${samples[474]/1000}us, ${paintKeys.size} row paint keys")
+        println("10k virtual list: 500 layouts, median=${samples[250]/1000}us p95=${samples[474]/1000}us, $peak peak live row keys")
         val idle = layoutCount
         repeat(100) { assertFalse(advance()) }
         assertEquals(idle,layoutCount)
+    }
+
+    @Test fun instantScrollReusesViewportKeysAcrossTheEntireDataset() {
+        val source = File("src/test/fixtures/screens/motion.json").readText()
+        val instant = TreeParser.parse(TreeParser.load(source.replace("""smoothTicks":3""", """smoothTicks":0""")))
+            .copy(defaults=screen.defaults)
+        val bindings = Bindings(instant)
+        val id = "store-bins"
+        assertFalse(id in instant.movingLists)
+        val limit = Layout(instant,"warehouse",10,emptyMap(),bindings=bindings).limits.getValue(id)
+        val keys = mutableSetOf<String>()
+        repeat(500) { i ->
+            val frame = Layout(instant,"warehouse",10,mapOf(id to i * 7919 % limit),bindings=bindings)
+            frame.layers.filter { it.node.itemId != null }.forEach { keys += it.paintKey }
+        }
+        assertTrue(keys.size in 1..8 * 4)
     }
 
     @Test fun sortSwitchRequiresAnActualLocalCheckboxAndSortKey() {
