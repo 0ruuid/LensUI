@@ -62,14 +62,19 @@ internal fun PacketStage.tooltip(lines: List<Component>, size: Double, pointer: 
     val visible = lines.take((246 / (10 * size)).toInt().coerceAtLeast(1))
     val w = visible.maxOf(::width).coerceAtMost(320)
     val h = visible.size * 10
-    val text = Component.text()
-    if (local) text.append(Component.text(" \n"))
-    visible.forEachIndexed { i, line ->
-        if (i != 0) text.append(Component.newline())
-        text.append(Component.space()).append(line).append(Component.space())
-    }
-    if (local) text.append(Component.text("\n "))
-    val content = text.build()
+    // Adventure 4 and 5 expose different JVM return types for Builder.build().
+    // Use the shared Component.children(List) signature, preserving rich item lines.
+    val root: Component = Component.empty()
+    val content = root.children(buildList<Component> {
+        if (local) add(Component.text(" \n"))
+        visible.forEachIndexed { i, line ->
+            if (i != 0) add(Component.newline())
+            add(Component.space())
+            add(line)
+            add(Component.space())
+        }
+        if (local) add(Component.text("\n "))
+    })
     return {
         val box = pointerTooltipBox(pointer,ceil((w+6)*size).toInt(),ceil((h+4)*size).toInt())
         tooltipText(content,box.cx - 0.5*size,box.y + (h + if (local) 7 else -5)*size,size,328)
