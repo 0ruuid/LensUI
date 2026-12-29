@@ -87,6 +87,7 @@ tasks.test {
     inputs.dir("src/test/fixtures")
     outputs.dirs(layout.buildDirectory.dir("verification/scene"), layout.buildDirectory.dir("verification/shaders"),
         layout.buildDirectory.dir("verification/client"))
+    outputs.dir(layout.buildDirectory.dir("verification/render"))
     inputs.dir("pack")
     inputs.dir(".agents/skills/lensui-design/assets/library")
     inputs.files(".agents/skills/lensui-design/assets/patterns.json", ".agents/skills/lensui-design/assets/auction.json")

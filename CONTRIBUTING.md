@@ -69,6 +69,10 @@ build/cursor-test
 
 </details>
 
+## 渲染基准
+
+执行 `./gradlew :test --tests '*RenderBenchmarkTest' --rerun-tasks`，查看 `build/verification/render/benchmark.txt`。基准使用 80 个标签，预热 100 帧、采样 500 帧，逐帧对照完整布局。CI 只断言渲染一致性和重复计算次数，不把机器负载敏感的耗时作为门槛。
+
 ## 持续集成和发布
 
 向 `dev`、`main` 推送或提交 PR 时，GitHub Actions 检查 Schema、执行测试并打包插件、API 和设计 Skill。普通构建不发布版本。
