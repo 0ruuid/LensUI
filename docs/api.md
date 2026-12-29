@@ -4,18 +4,18 @@
 
 ## 依赖
 
-1. 在 LensUI 仓库执行 `./gradlew :api:jar`。将 `api/build/libs/lensui-api-0.25.1.jar` 复制到调用项目的 `libs/`。
+1. 在 LensUI 仓库执行 `./gradlew :api:jar`。将 `api/build/libs/lensui-api-0.26.0.jar` 复制到调用项目的 `libs/`。
 2. 在 `build.gradle.kts` 中添加编译依赖，在 `plugin.yml` 中声明 `depend: [LensUI]`。
 
 ```kotlin
 dependencies {
-    compileOnly(files("libs/lensui-api-0.25.1.jar"))
+    compileOnly(files("libs/lensui-api-0.26.0.jar"))
 }
 ```
 
 运行时由 LensUI 提供 API。不要将 API JAR 放入 `plugins/`，也不要把 LensUI 或 TabooLib 打进调用项目。
 
-也可执行 `./gradlew :api:publishToMavenLocal`，通过 `mavenLocal()` 引用 `com.hiusers.mc.lensui:lensui-api:0.25.1`。
+也可执行 `./gradlew :api:publishToMavenLocal`，通过 `mavenLocal()` 引用 `com.hiusers.mc.lensui:lensui-api:0.26.0`。
 
 ## 打开与关闭
 

@@ -13,7 +13,7 @@
 
 ## 安装插件
 
-将 `LensUI-0.25.1.jar`（[构建方法](../CONTRIBUTING.md#构建)）和 [PacketEvents 2.15.1（Spigot 版）](https://github.com/retrooper/packetevents/releases/tag/v2.15.1) 放入 `plugins/`，启动服务器。控制台显示 `LensUI ready` 后，按以下方式之一分发资源包。
+将 `LensUI-0.26.0.jar`（[构建方法](../CONTRIBUTING.md#构建)）和 [PacketEvents 2.15.1（Spigot 版）](https://github.com/retrooper/packetevents/releases/tag/v2.15.1) 放入 `plugins/`，启动服务器。控制台显示 `LensUI ready` 后，按以下方式之一分发资源包。
 
 ### 独立部署
 
