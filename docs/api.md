@@ -4,18 +4,18 @@
 
 ## 依赖
 
-1. 在 LensUI 仓库执行 `./gradlew :api:jar`。将 `api/build/libs/lensui-api-0.26.0.jar` 复制到调用项目的 `libs/`。
+1. 在 LensUI 仓库执行 `./gradlew :api:jar`。将 `api/build/libs/lensui-api-0.27.0.jar` 复制到调用项目的 `libs/`。
 2. 在 `build.gradle.kts` 中添加编译依赖，在 `plugin.yml` 中声明 `depend: [LensUI]`。
 
 ```kotlin
 dependencies {
-    compileOnly(files("libs/lensui-api-0.26.0.jar"))
+    compileOnly(files("libs/lensui-api-0.27.0.jar"))
 }
 ```
 
 运行时由 LensUI 提供 API。不要将 API JAR 放入 `plugins/`，也不要把 LensUI 或 TabooLib 打进调用项目。
 
-也可执行 `./gradlew :api:publishToMavenLocal`，通过 `mavenLocal()` 引用 `com.hiusers.mc.lensui:lensui-api:0.26.0`。
+也可执行 `./gradlew :api:publishToMavenLocal`，通过 `mavenLocal()` 引用 `com.hiusers.mc.lensui:lensui-api:0.27.0`。
 
 ## 打开与关闭
 
@@ -89,6 +89,12 @@ LensUI.open(player, "augments:main") { options ->
 ```
 
 `emit:choose` 先触发 [LensActionEvent](../api/src/main/kotlin/com/hiusers/mc/lensui/LensActionEvent.kt)，会话仍开放时再调用回调。**只在一个入口执行写操作**。发放奖励前，在服务端核对权限、轮次和选项并去重。
+
+## 视口与界面状态
+
+打开时可用 `options.viewport(1920, 1080, 3)` 提供已知窗口像素与实际 GUI 缩放，或用 `options.layout("compact")` 指定布局。未提供时使用默认布局；不猜测客户端设置。
+
+用 `session.uiState("details")`、`session.setUiState("details", "true")` 读写配置中声明的当前层状态。业务完成后可调用 `session.feedback(true)` 或 `session.feedback(false)` 播放已配置音效。参见[完整示例](../.agents/skills/lensui-design/references/presentation.md)。
 
 ## 动态数据
 
