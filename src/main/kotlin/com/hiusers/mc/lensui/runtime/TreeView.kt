@@ -67,7 +67,7 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
         val tip = focus?.let { state.bindings.screen.tips[it.id] }
         val rich = focus?.tooltipVisual as? TextSnapshot
         val item = focus?.tooltipStack as? StackSnapshot
-        val message = (tip?.text?.let { state.bindings.expand(it) } ?: focus?.tooltip)?.takeIf(String::isNotEmpty)
+        val message = (tip?.text?.let { state.bindings.expand(it,source=tip) } ?: focus?.tooltip)?.takeIf(String::isNotEmpty)
         val switched = tooltip.focus(focus?.id, message != null || rich != null || item != null)
         val layout = state.layout
         val damage = layout.damage

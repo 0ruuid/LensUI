@@ -13,7 +13,8 @@ internal class ComponentCompiler(private val library: ComponentLibrary) {
         val owner: ComponentLibrary, val local: Boolean = true,
         val prefix: String = "", val ids: Map<String, String> = emptyMap(),
         val props: Document = emptyMap(), val slots: Map<String, Slot> = emptyMap(),
-        val stack: List<String> = emptyList()
+        val stack: List<String> = emptyList(),
+        val contracts: Map<String,DynamicProp> = emptyMap()
     )
     private var budget = 0
     private var work = 0
@@ -87,7 +88,12 @@ internal class ComponentCompiler(private val library: ComponentLibrary) {
             val merged = base + overrides + ("id" to id)
             val ids = collectIds(merged, "$id-").toMutableMap()
             (base["id"] as? String)?.let { ids[it] = id }
-            val inner = Scope(owner, inline != null || alias != null, "$id-", ids, args, slots, scope.stack + key)
+            val contracts = def?.props?.mapValues { (name, value) ->
+                val property = value.document(name)
+                val fallback = property["default"]?.toString()?.takeUnless(binding::matches)
+                DynamicProp(property["type"] as String, fallback)
+            }.orEmpty()
+            val inner = Scope(owner, inline != null || alias != null, "$id-", ids, args, slots, scope.stack + key, contracts)
             return if ("use" in base) expand(merged,inner.copy(prefix=""),path,depth)
                 else node(merged,inner,path,depth)
         }
@@ -97,16 +103,18 @@ internal class ComponentCompiler(private val library: ComponentLibrary) {
     private fun node(raw: Document, scope: Scope, path: String, depth: Int): Document {
         require(++budget <= 512) { "$path: tree budget exceeded" }
         val out = linkedMapOf<String, Any>()
-        if (!scope.local) origins[out] = scope.owner
+        val rules = mutableMapOf<String,DynamicProp>()
         for ((key, value) in raw) {
             out[key] = when (key) {
                 "children" -> children(value,scope,path,depth)
                 // Design will prefix the whole template with the final list ID once.
                 "template" -> expand(value.document(path),scope.copy(prefix=""),"$path.template",depth+1)
-                else -> scalar(value,key,scope)
+                else -> scalar(value,key,scope,rules)
             }
         }
-        return out
+        val result = if (rules.isEmpty()) out else TypedNode(out,rules.toMap())
+        if (!scope.local) origins[result] = scope.owner
+        return result
     }
 
     private fun children(value: Any, scope: Scope, path: String, depth: Int): List<Document> = buildList {
@@ -141,8 +149,8 @@ internal class ComponentCompiler(private val library: ComponentLibrary) {
         collect(root)
     }
 
-    private fun scalar(v: Any, key: String, scope: Scope): Any {
-        if (v is Map<*, *>) return v.document(key).mapValues { (_, value) -> scalar(value,key,scope) }
+    private fun scalar(v: Any, key: String, scope: Scope, rules: MutableMap<String,DynamicProp>? = null): Any {
+        if (v is Map<*, *>) return v.document(key).mapValues { (_, value) -> scalar(value,key,scope,rules) }
         if (v !is String) return v
         if (v.startsWith('@') && !scope.local)
             return scope.owner.theme[v.drop(1)] ?: error("${scope.owner.id}: unknown token $v")
@@ -157,7 +165,16 @@ internal class ComponentCompiler(private val library: ComponentLibrary) {
             val token = match.groupValues[1]
             if (token.startsWith("props.") && scope.stack.isNotEmpty()) {
                 require(key in propFields) { "Props cannot supply $key" }
-                return scope.props[token.drop(6)] ?: error("Unknown $token in ${scope.stack.last()}")
+                val name = token.drop(6)
+                val argument = scope.props[name] ?: error("Unknown $token in ${scope.stack.last()}")
+                val field = (argument as? String)?.let(binding::matchEntire)?.groupValues?.get(1)
+                if (field != null && rules != null) {
+                    val rule = scope.contracts.getValue(name)
+                    require(rules.getOrPut(field) { rule } == rule) {
+                        "Conflicting component prop contracts for $field in ${scope.stack.last()}"
+                    }
+                }
+                return argument
             }
             val parts = token.split('.').toMutableList()
             val at = when {

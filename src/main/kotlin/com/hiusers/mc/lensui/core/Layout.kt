@@ -275,7 +275,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
             count * (repeat.rowHeight + n.gap).toDouble() - n.gap
         } else {
             val heights = n.flowChildren.asSequence()
-                .filter { validating || bindings.condition(it.visibleWhen,row) }
+                .filter { validating || bindings.visible(it,row) }
                 .map { if (it.fitContent) fittedHeight(it,row) else it.h?.toDouble() ?: 0.0 }
                 .filter { it > 0.0 }.toList()
             if (n.type == Kind.STACK) heights.maxOrNull() ?: 0.0
@@ -286,7 +286,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
 
     private fun visit(source: Node, slot: Rect, clip: Rect, zoom: Double, path: List<String>, flexW: Double?=null, flexH: Double?=null,
                       row: Row=emptyMap(), prefix: String="", opacity: Double=1.0, enabled: Boolean=true, viewportIndex: Int=0, passive: Boolean=false) {
-        if (source.type == Kind.TOOLTIP || (!validating && !bindings.condition(source.visibleWhen,row))) return
+        if (source.type == Kind.TOOLTIP || (!validating && !bindings.visible(source,row))) return
         val bound = bindings.resolve(source,row,prefix)
         val n = if(enabled) bound else bound.copy(enabled=false)
         val entry = n.motion.at(when {
@@ -385,7 +385,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
             }
             return
         }
-        val active = n.flowChildren.filter { validating || bindings.condition(it.visibleWhen,row) }
+        val active = n.flowChildren.filter { validating || bindings.visible(it,row) }
         val fitted = active.filter { it.fitContent }.associate { it.id to fittedHeight(it,row) }
         val children = active.filterNot { fitted[it.id]==0.0 }
         if (children.isEmpty()) {

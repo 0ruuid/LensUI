@@ -31,6 +31,6 @@ internal class Design(raw: Map<*,*>) {
             result["children"]=children.mapIndexed { i,c-> expand(c,"$path[$i]",depth+1,prefix) }
         }
         if ("template" in result) result["template"]=expand(result["template"],"$path.template",depth+1,"$prefix$id-")
-        return result
+        return if (raw is TypedNode) raw.rewrite(result) else result
     }
 }

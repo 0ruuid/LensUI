@@ -305,6 +305,7 @@ internal object TreeParser {
                 if (surface !in listOf("raised", "inset", "flat")) bad("surface")
                 val boundColor = (data["color"] as? String)?.takeIf(binding::matches)
                 return Node(
+                    propRules = (data as? TypedNode)?.rules.orEmpty(),
                     id = key, type = type, children = children, align = align, bold = bool("bold"), surface = surface,
                     x = int("x", 0), y = int("y", 0),
                     w = if (ratio("w")!=null) null else int("w", 0, 1..2048).takeIf { it > 0 },

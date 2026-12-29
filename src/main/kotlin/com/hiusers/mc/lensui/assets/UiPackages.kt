@@ -1,5 +1,6 @@
 package com.hiusers.mc.lensui.assets
 
+import com.hiusers.mc.lensui.core.TypedNode
 import com.hiusers.mc.lensui.core.ComponentCompiler
 import com.hiusers.mc.lensui.core.ComponentLibrary
 import com.hiusers.mc.lensui.core.ScreenScripts
@@ -58,6 +59,13 @@ internal class UiPackage(
     val screens: Map<String, Map<*, *>> = freezeScreens(screens)
     val art: Map<String, ByteArray> get() = artPaths.mapValues { (_, path) -> source.getValue(path).copyOf() }
 
+    // Lowered nodes may have identical text but different runtime prop contracts.
+    fun sameDefinitions(other: UiPackage): Boolean {
+        val paths = source.keys.filter { it.endsWith(".json") }
+        return paths.size == other.source.keys.count { it.endsWith(".json") } &&
+            paths.all { source.getValue(it).contentEquals(other.source[it]) }
+    }
+
     internal val sourceBytes = source.values.sumOf { it.size.toLong() }
 
     // Recompile dependents from the last accepted bytes, not uncommitted filesystem edits.
@@ -86,6 +94,9 @@ internal class UiPackage(
     private fun freezeScreens(screens: Map<String, Map<*, *>>): Map<String, Map<*, *>> {
         val frozen = IdentityHashMap<Any, Any>()
         fun freeze(value: Any?): Any? = when (value) {
+            is TypedNode -> frozen.getOrPut(value) {
+                value.rewrite(Collections.unmodifiableMap(value.mapValues { requireNotNull(freeze(it.value)) }))
+            }
             is Map<*, *> -> frozen.getOrPut(value) { Collections.unmodifiableMap(value.mapValues { freeze(it.value) }) }
             is List<*> -> frozen.getOrPut(value) { Collections.unmodifiableList(value.map(::freeze)) }
             else -> value
@@ -463,7 +474,7 @@ private class ScreenAssets(
             }
         }
         effective("template")?.let { rewritten["template"] = rewriteNode(it, "$path.template", depth + 1) }
-        return rewritten
+        return if (node is TypedNode) node.rewrite(rewritten) else rewritten
     }
 
     private fun qualify(raw: Any?, kind: UiAssetKind, path: String, origin: ComponentLibrary): String {

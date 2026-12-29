@@ -67,7 +67,8 @@ internal data class Node(
     val tooltipItem: String? = null, val tooltipVisual: Visual? = null, val tooltipStack: Visual? = null,
     val fitContent: Boolean = false, val actionContext: String? = null, val selectOnEmit: Boolean? = null,
     val replayOn: String? = null, val transitions: Transitions = Transitions(), val canvas: CanvasSpec? = null, val blockInput: Boolean = false, val outline: Int? = null,
-    val colorBinding: String? = null
+    val colorBinding: String? = null,
+    val propRules: Map<String,DynamicProp> = emptyMap()
 ) {
     val bound = colorBinding != null || appearance!=null || meter!=null || tooltipItem!=null || actionContext!=null || listOfNotNull(text, src, tooltip, placeholder, enabledWhen).any { '$' in it } || enabledWhen != "true"
     // A node's flow and paint order are independent of time and player input.

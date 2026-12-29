@@ -89,7 +89,7 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
         it.id == component.substringBefore('/')
     }?.repeat?.let { spec -> id?.let { store(spec.source).get(it) } } ?: selected.takeIf { it["id"] == id }.orEmpty()
     var changedRows = 0L; private set
-    fun stats() = "rows_changed=$changedRows sorts=${stores.values.sumOf { it.sorts }} filters=${stores.values.sumOf { it.scans }}"
+    fun stats() = "prop_fallbacks=$propFallbacks rows_changed=$changedRows sorts=${stores.values.sumOf { it.sorts }} filters=${stores.values.sumOf { it.scans }}"
 
     private val slots = mutableMapOf<String,String>()
     private val previews = mutableMapOf<String,Visual>()
@@ -338,11 +338,38 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
         key.startsWith("papi.") -> placeholders.getOrPut(key) { placeholder(key.substringAfter('.')).take(256) }
         else -> status[key] ?: slots[key] ?: dataset.fields[key].orEmpty()
     }
-    fun expand(text: String, row: Row = emptyMap()): String = if ('$' !in text) text else
-        binding.replace(text) { value(it.groupValues[1],row) }.take(256)
-    fun condition(expression: String, row: Row): Boolean {
+    var propFallbacks = 0L
+        private set
+
+    fun expand(text: String, row: Row = emptyMap(), source: Node? = null): String = if ('$' !in text) text else
+        binding.replace(text) {
+            val key = it.groupValues[1]
+            val actual = value(key,row)
+            val rule = source?.propRules?.get(key)
+            if (rule == null || rule.valid(actual)) actual else {
+                propFallbacks++
+                rule.safeValue()
+            }
+        }.take(256)
+
+    fun visible(n: Node, row: Row) = condition(n.visibleWhen,row,n)
+    fun condition(expression: String, row: Row, source: Node? = null): Boolean {
         val inverted=expression.startsWith('!')
-        val test=expand(expression.removePrefix("!"),row)
+        val token = expression.removePrefix("!")
+        if (source != null && source.propRules.isNotEmpty()) {
+            val key = binding.matchEntire(token)?.groupValues?.get(1)
+            val rule = key?.let(source.propRules::get)
+            if (key != null && rule != null) {
+                val actual = value(key,row)
+                // Negation must not turn invalid input into permission to click.
+                if (!rule.valid(actual)) {
+                    propFallbacks++
+                    return false
+                }
+                if (rule.type == "boolean") return inverted xor (actual == "true")
+            }
+        }
+        val test=expand(token,row,source)
         if (expression.removePrefix("!").startsWith("\${field.") && screen.inputs.contains(expression.substringAfter("field.").dropLast(1))) {
             return inverted xor test.isNotEmpty()
         }
@@ -360,25 +387,25 @@ internal class Bindings(val screen: TreeScreen, private val user: String = "", d
     }
     fun color(n: Node, row: Row = emptyMap()): Int? {
         val binding = n.colorBinding ?: return n.color
-        val hex = expand(binding,row).removePrefix("#")
+        val hex = expand(binding,row,n).removePrefix("#")
         return if (hex.length == 6 && hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' })
             hex.toInt(16) else n.color
     }
 
     fun resolve(n: Node, row: Row, prefix: String): Node {
         if (prefix.isEmpty() && !n.bound) return n
-        return n.copy(id=prefix+n.id, text=expand(n.text,row), tooltip=n.tooltip?.let { expand(it,row) },
+        return n.copy(id=prefix+n.id, text=expand(n.text,row,n), tooltip=n.tooltip?.let { expand(it,row,n) },
             color=color(n,row),
             tooltipVisual=visual(n.tooltip,row), tooltipStack=visual(n.tooltipItem,row),
             visual=if (n.type == Kind.ITEM) visual(n.src,row) else null,
             appearance=n.appearance?.let { a ->
-                a.copy(skin=a.skin?.let { expand(it,row) }, profile=visual(a.skin,row),
-                    equipment=a.equipment.mapValues { expand(it.value,row) },
+                a.copy(skin=a.skin?.let { expand(it,row,n) }, profile=visual(a.skin,row),
+                    equipment=a.equipment.mapValues { expand(it.value,row,n) },
                     stacks=buildMap { for ((k,v) in a.equipment) visual(v,row)?.let { put(k,it) } })
             },
-            actionContext=n.actionContext?.let { expand(it,row) },
-            src=n.src?.let { expand(it,row) }, placeholder=expand(n.placeholder,row),
-            enabled=condition(n.enabledWhen,row), itemId=row["id"],
-            value=n.meter?.let { expand(it,row).toDoubleOrNull()?.takeIf(Double::isFinite)?.let(n::snap) } ?: n.value)
+            actionContext=n.actionContext?.let { expand(it,row,n) },
+            src=n.src?.let { expand(it,row,n) }, placeholder=expand(n.placeholder,row,n),
+            enabled=condition(n.enabledWhen,row,n), itemId=row["id"],
+            value=n.meter?.let { expand(it,row,n).toDoubleOrNull()?.takeIf(Double::isFinite)?.let(n::snap) } ?: n.value)
     }
 }

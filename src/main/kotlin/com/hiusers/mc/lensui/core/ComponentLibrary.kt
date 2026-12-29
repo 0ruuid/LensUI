@@ -62,7 +62,7 @@ internal class ComponentDefinition(val name: String, raw: Document) {
         val valid = when (field["type"]) {
             "string" -> value is String
             "boolean" -> value is Boolean
-            "number" -> value is Number
+            "number" -> value is Number && value.toDouble().isFinite()
             "item" -> value is String && materialName.matches(value)
             "color" -> value is String && rgb.matches(value)
             else -> false

@@ -79,7 +79,7 @@ internal class ScreenLoader(
                 before === next -> false
                 before == null || next == null -> true
                 else -> before.version != next.version || before.dependencies != next.dependencies ||
-                    before.screens != next.screens || !sameArtwork(before.art, next.art)
+                    !before.sameDefinitions(next) || before.screens != next.screens || !sameArtwork(before.art, next.art)
             }
         }
         val snapshots = old.values + packages.values
