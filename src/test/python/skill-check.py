@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as folder:
         screen.write_text(source_text.replace(old,new,1))
         result = subprocess.run([sys.executable,str(skill/'scripts/check.py'),str(screen),'--schema-only'],capture_output=True,text=True)
         assert result.returncode == (1 if old else 0), (new,result.stderr)
-for source in (Path('src/test/fixtures/screens/catalog.json'),Path('src/test/fixtures/screens/kether.json'),Path('src/test/fixtures/screens/motion.json'),skill/'assets/patterns.json'):
+for source in (Path('src/test/fixtures/screens/catalog.json'),Path('src/test/fixtures/screens/kether.json'),Path('src/test/fixtures/screens/motion.json'),skill/'assets/patterns.json',skill/'assets/journey.json'):
     subprocess.run([sys.executable,str(skill/'scripts/check.py'),str(source),'--schema-only'],check=True)
 for name in ('hub', 'folio'):
     source = Path('src/test/fixtures/screens') / (name + '.json')
@@ -140,4 +140,4 @@ for name, patch in {
 check_scroll('static-row-height', {'rowHeight': 20}, False, static_scroll | {'smoothTicks': 0, 'snapToItems': False})
 check_scroll('static-on-end', {'onEnd': 'emit:load-more'}, False, static_scroll | {'smoothTicks': 0, 'snapToItems': False})
 
-print('Schema synchronized: 13 valid documents accepted, 30 mutations rejected; scroll and transition contracts verified')
+print('Schema synchronized: 14 valid documents accepted, 30 mutations rejected; scroll and transition contracts verified')

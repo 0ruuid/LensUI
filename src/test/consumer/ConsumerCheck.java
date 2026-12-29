@@ -48,3 +48,15 @@ final class AuctionConsumer {
         session.getPageScope().delay(1, s -> s.getSources().get("auction").refresh());
     }
 }
+
+final class PresentationConsumer {
+    LensSession open(Player player) {
+        return LensUI.open(player, "journey", options -> options.viewport(1280, 720, 3));
+    }
+
+    void result(LensSession session, boolean ok) {
+        if (session.setUiState("details", "true") && "true".equals(session.uiState("details"))) {
+            session.feedback(ok);
+        }
+    }
+}
