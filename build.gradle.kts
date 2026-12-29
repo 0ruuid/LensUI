@@ -90,6 +90,7 @@ tasks.test {
     outputs.dir(layout.buildDirectory.dir("verification/render"))
     inputs.dir("pack")
     inputs.dir(".agents/skills/lensui-design/assets/library")
+    inputs.file(".agents/skills/lensui-design/assets/journey.json")
     inputs.files(".agents/skills/lensui-design/assets/patterns.json", ".agents/skills/lensui-design/assets/auction.json")
 }
 tasks.withType<Zip>().configureEach {
@@ -272,8 +273,8 @@ val verifyLensDistribution by tasks.registering {
             val root = "lensui-design/"
             verifyLicense(zip, root + "LICENSE")
             for (file in listOf("SKILL.md", "agents/openai.yaml", "scripts/check.py", "scripts/schema.py", "scripts/catalog.py",
-                "references/component.schema.json", "references/library.md",
-                "assets/patterns.json", "assets/auction.json", "references/screen.schema.json",
+                "references/component.schema.json", "references/library.md", "references/presentation.md",
+                "assets/patterns.json", "assets/auction.json", "assets/journey.json", "references/screen.schema.json",
                 "references/overlays.md", "references/api.md", "references/data-sources.md", "references/events.md", "references/lifecycle.md",
                 "references/incremental-updates.md", "references/performance.md", "references/pagination.md", "references/folia.md",
                 "references/pack.schema.json", "references/bindings.md", "references/ore.md", "references/styles.md",

@@ -145,7 +145,11 @@ def main():
     mode.add_argument('--schema-only', action='store_true')
     mode.add_argument('--preview', action='store_true', help='Also build standalone layout reports')
     parser.add_argument('--strict', action='store_true', help='Fail on preview warnings')
+    mode.add_argument('--audit', action='store_true', help='Generate HTML + audit JSON and fail on findings')
     args = parser.parse_args()
+    if args.audit:
+        args.preview = True
+        args.strict = True
     if args.strict and not args.preview:
         parser.error('--strict requires --preview')
     if args.pack and args.art:

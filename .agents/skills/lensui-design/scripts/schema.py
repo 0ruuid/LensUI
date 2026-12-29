@@ -33,14 +33,14 @@ flow = 'background children padding'
 fields = {
     'stack': flow+' clip fitContent action', 'panel': flow+' clip action', 'flex': flow+' clip gap direction fitContent', 'grid': flow+' clip gap columns rows items template filter searchFields match sort sortType descending',
     'canvas': 'background items template capacity minZoom maxZoom focusOn focusAnchor onReset',
-    'scroll': flow+' gap direction rowHeight itemWidth smoothTicks snapToItems onEnd scrollbar fitContent resetOn items template filter searchFields match sort sortType descending', 'text': caption+' outline', 'button': caption+' action background',
+    'scroll': flow+' gap direction rowHeight itemWidth smoothTicks snapToItems onEnd scrollbar fitContent resetOn items template filter searchFields match sort sortType descending', 'text': caption+' outline wrap runs maxLines lineHeight overflow valign', 'button': caption+' action background',
     'input': caption+' placeholder background onInput debounceTicks', 'checkbox': caption+' checked background',
     'slider': 'min max value step color background meter', 'image nine': 'src action', 'icon': 'src action text color size font',
     'item': 'src action', 'player': 'action chest skin model equipment inheritEquipment', 'tooltip': caption+' target background',
 }
 need = {'canvas':['items','template'],'text': ['text'], 'button': ['text','action'], 'tooltip': ['text','target'],
         'image nine': ['src'], 'icon': ['src'], 'item': ['src']}
-common = 'blockInput id type x y w h anchor pivot z grow tooltip tooltipItem actionContext selectOnEmit layoutTransition stateTransition contentTransition tooltipTransition enter leave sharedKey keyframes replayOn visible enabled hover press loop states surface on condition denied cooldown'.split()
+common = 'sounds variants visibleIf enabledIf hint blockInput id type x y w h anchor pivot z grow tooltip tooltipItem actionContext selectOnEmit layoutTransition stateTransition contentTransition tooltipTransition enter leave sharedKey keyframes replayOn visible enabled hover press loop states surface on condition denied cooldown'.split()
 text = dict(type='string', maxLength=96, pattern=r'^[^\u0000-\u001f\u007f-\u009f§]*$')
 props = dict(id=ref('id'), w=ref('extent'), h=ref('extent'), anchor=ref('point'), pivot=ref('point'),
              grow=number(0,100,'number'), tooltip=ref('text'), keyframes=ref('motion'),
@@ -49,7 +49,7 @@ props = dict(id=ref('id'), w=ref('extent'), h=ref('extent'), anchor=ref('point')
              children=dict(type='array',maxItems=127,items=ref('node')), text=ref('text'),
              font=ref('id'), size=number(.5,4,'number'), checked={'type':'boolean'}, placeholder=ref('text'),
              step=number(1,2000000), target=ref('id'), src=ref('id'),
-             action=dict(type='string',pattern='^(close|select|back|dismiss|(modal|popover|resolve|page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):'+identifier+'|scroll-to:'+identifier+'/'+identifier+')$'))
+             action=dict(type='string',pattern='^(close|select|back|dismiss|toggle:'+identifier+'|set:'+identifier+':[^:]{1,96}|(modal|popover|resolve|page|replace|reset|retry|emit|prev|next|clear|focus|kether|canvas-(home|fit|in|out|actual|map|zoom)):'+identifier+'|scroll-to:'+identifier+'/'+identifier+')$'))
 expr = r'\$\{[a-zA-Z0-9_.-]+\}'
 condition = {'anyOf':[{'type':'boolean'},dict(type='string', pattern='^!?'+expr+'$')]}
 token = dict(type='string',pattern='^@[a-zA-Z0-9_.-]+$')
@@ -96,12 +96,45 @@ for k in ('min','max','value'):
 props['type'] = {'enum': ' '.join(fields).split()}
 for k in 'x y w h gap padding z columns rows grow size value min max step'.split():
     props[k]={'anyOf':[props[k],token]}
+long_text = dict(type='string',maxLength=1024,pattern=r'^[^\u0000-\u0009\u000b-\u001f\u007f-\u009f§]*$')
+rgb = dict(type='string',pattern='^#?[a-fA-F0-9]{6}$')
+runs = dict(type='array',minItems=1,maxItems=32,items=closed({
+    'text':long_text,'bold':{'type':'boolean'},'color':rgb},['text']))
+scalar={'type':['string','boolean','number']}
+pair=dict(type='array',minItems=2,maxItems=2,items=scalar)
+logic=dict(type='array',minItems=1,maxItems=16,items=ref('predicate'))
+predicate={**closed({'all':logic,'any':logic,'not':ref('predicate'),
+    **{op:pair for op in ('eq','ne','gt','gte','lt','lte')}}),'minProperties':1,'maxProperties':1}
+sound_id=dict(type='string',maxLength=128,pattern=r'^(?:[a-z0-9._-]+:)?[a-z0-9_./-]{1,100}$')
+cue={'oneOf':[sound_id,closed({'id':sound_id,'volume':number(0,1,'number'),
+     'pitch':number(.5,2,'number'),'cooldown':number(0,200)},['id'])]}
+sounds=closed({k:ref('cue') for k in ('hover','click','page','success','failure')})
+hint=closed({'title':text,'lines':runs,'compareItem':dict(type='string',pattern='^'+expr+'$'),
+             'compareTitle':text,'background':rgb,'color':rgb,'border':rgb,
+             'size':number(.5,1.5,'number'),'delay':number(0,40),'maxWidth':number(48,320)})
+variants=dict(type='array',minItems=1,maxItems=12,items={**closed({
+    'when':ref('predicate'),'text':text,'color':rgb,'background':rgb},['when']),'minProperties':2})
+props.update(text=long_text,wrap={'type':'boolean'},maxLines=number(1,24),
+    lineHeight=number(9,40),overflow={'enum':['clip','ellipsis']},valign={'enum':['top','center','bottom']},
+    runs=ref('runs'),hint=ref('hint'),sounds=ref('sounds'),enabledIf=ref('predicate'),
+    visibleIf=ref('predicate'),variants=ref('variants'))
+overrides = {**closed({key:props[key] for key in
+    'x y w h anchor pivot gap padding grow columns direction size align visible maxLines lineHeight valign wrap'.split()}),
+    'minProperties':1}
+thresholds = {prefix+axis:number(.01,65535,'number') for prefix in ('min','max')
+              for axis in ('Width','Height','GuiScale','Aspect')}
+breakpoint = {**closed({'id':ref('id'),**thresholds,'overrides':dict(type='object',minProperties=1,
+    maxProperties=128,propertyNames=ref('id'),additionalProperties=overrides)},['id','overrides']),'minProperties':3}
 node = closed(props, ['id','type'])
-node['allOf'] = []
+node['allOf'] = [{'if': {'anyOf':[{'required':[k]} for k in ('wrap','maxLines','lineHeight','valign','overflow','runs')]},
+                  'then': {'not':{'anyOf':[{'required':['outline']},{'required':['translate'],'properties':{'translate':{'const':True}}}]}}}]
 for group, attrs in fields.items():
     rule = {'propertyNames': {'enum':common + attrs.split()}}
     if group in need:
         rule['required'] = need[group]
+    if group == 'text':
+        rule.pop('required')
+        rule['oneOf'] = [{'required':['text']},{'required':['runs']}]
     if group == 'input':
         rule['properties'] = {'text': {'maxLength':50}}
     if group == 'item':
@@ -116,6 +149,8 @@ for group, attrs in fields.items():
         rule.setdefault('properties', {})['direction'] = {'enum':['column','row'], 'default':'row'}
     if group == 'scroll':
         rule.setdefault('properties', {})['direction'] = {'enum':['column','row'], 'default':'column'}
+    if group != 'text' and 'text' in attrs.split():
+        rule.setdefault('properties',{}).setdefault('text',{})['maxLength']=50 if group=='input' else 96
     node['allOf'].append({'if': {'properties':{'type':{'enum':group.split()}}}, 'then':rule})
 
 node['allOf'].append({
@@ -158,6 +193,7 @@ node['allOf'].append({
 })
 props['src'] = {'type':'string'}
 node['dependentSchemas']={
+    'hint':{'if':{'properties':{'hint':{'required':['compareItem']}}},'then':{'required':['tooltipItem']}},
     'replayOn':{'required':['keyframes'],'properties':{'loop':{'const':False}}},
     'model':{'required':['skin'],'properties':{'skin':{'pattern':'^pack:'}}},
     'selectOnEmit':{'required':['action'],'properties':{'action':{'pattern':'^emit:'+identifier+'$'}}},
@@ -165,7 +201,6 @@ node['dependentSchemas']={
 }
 node['dependentRequired']={'sortType':['sort','items'],'searchFields':['filter','items'],'debounceTicks':['onInput'],'denied':['condition'],'match':['items'],'items':['template'],'template':['items']}
 
-scalar={'type':['string','boolean','number']}
 props['color'] = {'anyOf':[ref('color'), dict(type='string',pattern='^'+expr+'$')]}
 prop_id = dict(type='string',pattern='^[A-Za-z_][A-Za-z0-9_-]{0,47}$')
 arguments = dict(type='object',maxProperties=64,propertyNames=prop_id,additionalProperties=scalar)
@@ -216,6 +251,8 @@ def overlays(popover):
 
 
 root = {'$schema':'https://json-schema.org/draft/2020-12/schema','title':'LensUI screen v1', **closed({
+    'state':dict(type='object',maxProperties=64,propertyNames=ref('id'),additionalProperties=scalar),
+    'breakpoints':dict(type='array',minItems=1,maxItems=8,items=breakpoint),'sounds':ref('sounds'),
     'clientInterpolation':dict(type='boolean',default=True),
     'overlayLimit':number(1,3,default=3), 'modals':overlays(False), 'popovers':overlays(True),
     'scripts':dict(type='object',maxProperties=128,propertyNames=ref('id'),additionalProperties={
@@ -238,7 +275,8 @@ root['$defs'] = dict(id=dict(type='string',pattern='^'+identifier+'$'), text=tex
     extent={'anyOf':[number(1,2048),dict(type='string',pattern='^([1-9][0-9]?|100)%$')]},offset=number(-2048,2048),value=number(-1000000,1000000),
     point=dict(type='array',minItems=2,maxItems=2,items=number(0,1,'number')),
     color={'anyOf':[dict(type='string',pattern='^#?[a-fA-F0-9]{6}$'),token]},motion=frames(True),node={'oneOf':[node,instance]})
-root['$defs'].update(body=body,part=part,component=component)
+root['$defs'].update(body=body,part=part,component=component,cue=cue,sounds=sounds,
+                     hint=hint,runs=runs,predicate=predicate,variants=variants)
 component_schema = {'$schema':root['$schema'],'title':'LensUI component',**component,
                     '$defs':{key:root['$defs'][key] for key in ('id','body','part')}}
 if __name__ == '__main__':

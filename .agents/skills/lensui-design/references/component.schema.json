@@ -249,6 +249,17 @@
             "tooltip"
           ]
         },
+        "wrap": {},
+        "maxLines": {},
+        "lineHeight": {},
+        "overflow": {},
+        "valign": {},
+        "runs": {},
+        "hint": {},
+        "sounds": {},
+        "enabledIf": {},
+        "visibleIf": {},
+        "variants": {},
         "use": {
           "type": "string",
           "pattern": "^([a-z][a-z0-9_-]{0,47}:)?[a-z][a-z0-9_-]{0,47}$"
