@@ -5,17 +5,14 @@
 ## 构建
 
 - **JDK 21**：运行仓库内的 Gradle Wrapper 和 Kotlin 编译工具链。完整构建还需 JDK 25 编译独立 API 的 Java 消费者测试，目标仍为 Java 21。
-- **Paper 26.2**：统一编译基线，不是唯一运行版本。[运行版本和 Java 要求](docs/deployment.md#版本与资源包)。编译时使用本地已经初始化的 Paper 目录，不需要常驻的服务器进程。
+- **Paper 26.2**：统一编译基线，不是唯一运行版本。[运行版本和 Java 要求](docs/deployment.md#版本与资源包)。默认从 Maven 下载固定版本的 Paper API，无需启动服务器。
 - 可选：用 `uv` 运行 Python 验证脚本。修改官方素材时才需要 Node.js、Playwright Core 和 Chromium。
 
-`PAPER_HOME` 必须包含 `versions/26.2/paper-26.2.jar` 和 `libraries/`。不要提交服务器本体、登录凭据或测试世界。构建不启动 Minecraft。
-
 ```sh
-export PAPER_HOME=/path/to/paper-26.2
 ./gradlew clean build
 ```
 
-也可传入 `-PpaperHome=/path/to/paper-26.2`。Windows 使用 `gradlew.bat`。主插件和资源输出位于 `build/libs/`，独立 API 输出位于 `api/build/libs/`：
+可选：设置 `PAPER_HOME` 或 `-PpaperHome=/path/to/paper-26.2`，使用本地的 `versions/26.2/paper-26.2.jar` 和 `libraries/`。Windows 使用 `gradlew.bat`。主插件和资源输出位于 `build/libs/`，独立 API 输出位于 `api/build/libs/`：
 
 | 文件 | 用途 |
 | --- | --- |
@@ -71,6 +68,12 @@ build/cursor-test
 ```
 
 </details>
+
+## 持续集成和发布
+
+向 `dev`、`main` 推送或提交 PR 时，GitHub Actions 检查 Schema、执行测试并打包插件、API 和设计 Skill。普通构建不发布版本。
+
+发布时，先确认 `main` 的检查通过，且 `src/main/resources/lens-version.txt` 与新版本一致。只推送该提交的 `v主.次.修订` 标签。工作流校验标签及提交归属后创建 GitHub Release，不覆盖旧版本。
 
 ## 分支与提交
 

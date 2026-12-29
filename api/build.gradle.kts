@@ -8,9 +8,8 @@ group = rootProject.group
 version = rootProject.version
 base.archivesName.set("lensui-api")
 repositories { mavenCentral() }
-val paper = rootProject.file(providers.gradleProperty("paperHome").orElse(providers.environmentVariable("PAPER_HOME")).getOrElse("paper"))
 dependencies {
-    compileOnly(fileTree(paper.resolve("libraries")) { include("**/*.jar") })
+    compileOnly(files(configurations["paperLibraries"]))
 }
 kotlin { jvmToolchain(21) }
 java { withSourcesJar() }

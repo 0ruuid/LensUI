@@ -1,0 +1,73 @@
+name: LensUI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: Check schemas and package tooling
+        run: |
+          python3 -m venv "$RUNNER_TEMP/skill"
+          source "$RUNNER_TEMP/skill/bin/activate"
+          python -m pip install 'jsonschema>=4.18,<5'
+          python src/test/python/skill-check.py
+          python src/test/python/pack-skill-check.py
+      - name: Build, test and verify distributions
+        run: ./gradlew --no-daemon --console=plain -Porg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME" build
+      - name: Stage verified assets
+        run: |
+          version=$(cat src/main/resources/lens-version.txt)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            [[ $GITHUB_REF_NAME == "v$version" ]]
+          fi
+          mkdir dist
+          cp "build/libs/LensUI-$version.jar" "api/build/libs/lensui-api-$version.jar" build/libs/lensui-design.zip dist/
+          for file in dist/*; do unzip -tq "$file"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lensui
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == '0ruuid/LensUI'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lensui
+          path: dist
+      - name: Publish a new version from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status)
+          [[ $status == identical || $status == ahead ]]
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "LensUI ${GITHUB_REF_NAME#v}" --generate-notes dist/*
