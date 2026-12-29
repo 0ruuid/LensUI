@@ -29,7 +29,8 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
     private val bindings: Bindings = Bindings(screen), private val hover: String? = null,
     private val hoverTick: Int = 0, private val pressed: String? = null, private val pressTick: Int = 0,
     private val exitTick: Int? = null, private val replayTicks: Map<String, Int> = emptyMap(),
-    engine: AnimationEngine? = null, previous: Layout? = null, private val canvases: CanvasState = CanvasState(), layerBox: Box? = null) {
+    engine: AnimationEngine? = null, previous: Layout? = null, private val canvases: CanvasState = CanvasState(), layerBox: Box? = null,
+    reuse: Layout? = null, boundary: String? = null, composeOnly: Boolean = false) {
     val targets: List<Placed>
     private val inert = mutableSetOf<String>()
     private val placedById: MutableMap<String, Placed>
@@ -158,14 +159,63 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
     private val canvas = if (screen.fullscreen) OVERSCAN else DESIGN
     private val time = tick
     private val scroll = offsets
+    // Keep only solved child slots, never a chain of prior layouts. The slots
+    // are unscaled local units; clipping, motion and hit boxes remain frame-local.
+    private data class Flow(val children: List<Node>, val slots: List<Rect>, val order: List<Int>)
+    private data class Boundary(val source: Node, val slot: Rect, val clip: Rect, val zoom: Double,
+        val path: List<String>, val flexW: Double?, val flexH: Double?, val opacity: Double, val enabled: Boolean)
+    private val index = screen.bindingIndexes.getValue(page)
+    private val flows = if (index.fixed && !validating) mutableMapOf<String, Flow>() else null
+    private val entries = hashMapOf<String, Boundary>()
+    fun canReflow(id: String) = id in entries && placedById.containsKey(id) && targets === layers
+    private var priorFlow: Map<String, Flow>? = null
+    private var priorNodes: Map<String, Placed>? = null
+    var solvedFlows = 0
+        private set
+
+    private fun reflow(base: Layout, id: String) {
+        val edge = base.entries.getValue(id)
+        val at = base.layers.indexOfFirst { it.node.id == id }
+        check(at >= 0)
+        var end = at + 1
+        while (end < base.layers.size && id in base.layers[end].parents) end++
+        entries.putAll(base.entries.filterValues { id !in it.path })
+        flows?.putAll(base.flows.orEmpty())
+        // Invalidate hidden descendants too: their old slots must not return on reveal.
+        edge.source.walk().forEach { flows?.remove(it.id) }
+        layers.addAll(base.layers.subList(0,at))
+        visit(edge.source,edge.slot,edge.clip,edge.zoom,edge.path,edge.flexW,edge.flexH,
+            opacity=edge.opacity,enabled=edge.enabled)
+        layers.addAll(base.layers.subList(end,base.layers.size))
+    }
+
     init {
-        bindings.prepare(page, offsets)
+        if (reuse == null) bindings.prepare(page, offsets)
         val move = if (exitTick!=null) screen.exit.at(exitTick) else screen.transition.at(time)
         val origin = if (layerBox == null) DESIGN.copy(x = move.x, y = move.y) else Rect(
             layerBox.cx - layerBox.w * move.scale / 2 + move.x,
             layerBox.cy - layerBox.h * move.scale / 2 + move.y,
             layerBox.w.toDouble(), layerBox.h.toDouble())
-        visit(screen.pages.getValue(page), origin, canvas, move.scale, emptyList(), opacity=move.alpha)
+        when {
+            reuse != null && boundary != null -> reflow(reuse, boundary)
+            reuse != null && composeOnly -> {
+                // A FLIP track only changes the presented pose, not the solved targets.
+                layers.addAll(reuse.targets)
+                entries.putAll(reuse.entries)
+                flows?.putAll(reuse.flows.orEmpty())
+                limits.putAll(reuse.limits)
+                ranges.putAll(reuse.ranges)
+                stopValues.putAll(reuse.stopValues)
+                childStarts.putAll(reuse.childStarts)
+            }
+            else -> {
+                priorFlow = reuse?.flows
+                priorNodes = reuse?.takeIf { it.targets === it.layers }?.placedById
+                visit(screen.pages.getValue(page), origin, canvas, move.scale, emptyList(), opacity=move.alpha)
+                priorFlow = null
+                priorNodes = null
+            }
+        }
         require(layers.size<=DepthPlan.MAX_SLOTS && layers.sumOf { if(it.node.type==Kind.NINE) 9L else 1L }<=360) { "Visible component budget exceeded" }
         if (screen.animated.getValue(page) && engine != null) {
             // Ambiguous shared names fall back to normal stable identities.
@@ -287,7 +337,10 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
     private fun visit(source: Node, slot: Rect, clip: Rect, zoom: Double, path: List<String>, flexW: Double?=null, flexH: Double?=null,
                       row: Row=emptyMap(), prefix: String="", opacity: Double=1.0, enabled: Boolean=true, viewportIndex: Int=0, passive: Boolean=false) {
         if (source.type == Kind.TOOLTIP || (!validating && !bindings.visible(source,row))) return
-        val bound = bindings.resolve(source,row,prefix)
+        if (flows != null && path.isNotEmpty() && source.id in index.boundaryIds) {
+            entries[source.id] = Boundary(source,slot,clip,zoom,path,flexW,flexH,opacity,enabled)
+        }
+        val bound = priorNodes?.get(source.id)?.node ?: bindings.resolve(source,row,prefix)
         val n = if(enabled) bound else bound.copy(enabled=false)
         val entry = n.motion.at(when {
             n.replayOn != null -> replayTicks[source.id] ?: n.motion.duration
@@ -385,6 +438,27 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
             }
             return
         }
+        val solved = priorFlow?.get(n.id) ?: solveFlow(n,row,pw,ph)
+        flows?.put(n.id,solved)
+        val children = solved.children
+        val slots = solved.slots
+        // A zoom rail is a stationary click target; its children decorate the live
+        // value. Slide them without moving the track itself or its clipping mask.
+        val thumbOffset = if (n.type == Kind.STACK && n.action?.startsWith("canvas-zoom:") == true)
+            (canvases.view(n.action.substringAfter(':'))?.zoomFraction ?: 0.0)*pw else 0.0
+        // A subtree is a stacking context; sorting never changes flex/grid allocation.
+        val flow=n.type==Kind.FLEX || n.type==Kind.SCROLL
+        val order = solved.order
+        for (i in order) {
+            val s=slots[i]
+            visit(children[i],s.copy(x=left+(s.x+thumbOffset)*scale,y=top+s.y*scale),childClip,scale,ancestry,
+                s.w.takeIf { flow && !n.column },s.h.takeIf { flow && n.column },row,prefix,alpha,n.enabled,viewportIndex,passive)
+        }
+    }
+
+    private fun solveFlow(n: Node, row: Row, pw: Double, ph: Double): Flow {
+        solvedFlows++
+        val gap = n.gap.toDouble()
         val active = n.flowChildren.filter { validating || bindings.visible(it,row) }
         val fitted = active.filter { it.fitContent }.associate { it.id to fittedHeight(it,row) }
         val children = active.filterNot { fitted[it.id]==0.0 }
@@ -393,7 +467,7 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
                 limits[n.id] = 0
                 stopValues[n.id] = listOf(0)
             }
-            return
+            return Flow(emptyList(), emptyList(), emptyList())
         }
         val slots = when (n.type) {
             Kind.GRID -> {
@@ -437,18 +511,8 @@ internal class Layout(private val screen: TreeScreen, page: String, tick: Int, o
             }
             else -> List(children.size) { Rect(0.0,0.0,pw,ph) }
         }
-        // A zoom rail is a stationary click target; its children decorate the live
-        // value. Slide them without moving the track itself or its clipping mask.
-        val thumbOffset = if (n.type == Kind.STACK && n.action?.startsWith("canvas-zoom:") == true)
-            (canvases.view(n.action.substringAfter(':'))?.zoomFraction ?: 0.0)*pw else 0.0
-        // A subtree is a stacking context; sorting never changes flex/grid allocation.
-        val flow=n.type==Kind.FLEX || n.type==Kind.SCROLL
         val order=if(children.size==n.flowChildren.size) n.paintOrder else children.indices.sortedBy { children[it].z }
-        for (i in order) {
-            val s=slots[i]
-            visit(children[i],s.copy(x=left+(s.x+thumbOffset)*scale,y=top+s.y*scale),childClip,scale,ancestry,
-                s.w.takeIf { flow && !n.column },s.h.takeIf { flow && n.column },row,prefix,alpha,n.enabled,viewportIndex,passive)
-        }
+        return Flow(children,slots,order)
     }
 }
 

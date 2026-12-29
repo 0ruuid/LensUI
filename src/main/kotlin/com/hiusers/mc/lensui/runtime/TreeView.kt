@@ -21,7 +21,11 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
     private var nanos=0L
     private var frames=0L
     private val renderMicros = MetricSamples()
-    fun stats()="layout_us_p95=${state.layoutMicros.p95()} content_passes=${state.contentPasses} layouts=${state.layoutCount} draws=$redraws retained=$retained sparse_frames=$sparseFrames inspected=$inspected render_us=${nanos/1000/maxOf(1L,frames)} render_us_p95=${renderMicros.p95()}"
+    fun stats() = "layout_us_p95=${state.layoutMicros.p95()} content_passes=${state.contentPasses} " +
+        "layouts=${state.layoutCount} local_layouts=${state.localLayouts} local_us_p95=${state.localMicros.p95()} " +
+        "transform_us_p95=${state.transformMicros.p95()} transform_passes=${state.transformPasses} " +
+        "flow_solves=${state.flowSolves} draws=$redraws retained=$retained sparse_frames=$sparseFrames " +
+        "inspected=$inspected render_us=${nanos/1000/maxOf(1L,frames)} render_us_p95=${renderMicros.p95()}"
     val finished get()=root.finished
     override val pointer get()=state.pointer
     private var tooltip = TooltipState()

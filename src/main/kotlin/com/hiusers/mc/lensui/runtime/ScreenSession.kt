@@ -226,7 +226,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
     }
     internal fun applyUpdates() {
         updates.drain()?.let {
-            val before = view.root.layoutCount + view.root.contentPasses
+            val before = view.root.renderRevision
             view.root.applyUpdates(it.patch,it.keys,it.edits)
             if (it.edits.isNotEmpty()) paging.edit(it.edits)
             if (closed) return
@@ -235,7 +235,7 @@ internal class ScreenSession(private val player: Player, override val screenId: 
                 names.addAll(it.patch?.lists?.keys.orEmpty())
                 names.forEach { name -> event(ROWS_CHANGED,source=name) }
             }
-            if (view.root.layoutCount+view.root.contentPasses!=before) dirty=true
+            if (view.root.renderRevision!=before) dirty=true
         }
     }
 
