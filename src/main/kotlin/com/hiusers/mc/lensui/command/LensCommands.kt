@@ -8,7 +8,7 @@ import org.bukkit.entity.Player
 /** Resolve IDs against the live catalog, including after a scoped package reload. */
 internal class LensCommands(
     private val catalog: () -> ScreenBundle,
-    private val open: (Player, String) -> Unit,
+    private val open: (Player, String, String?) -> Unit,
     private val close: (Player) -> Unit,
     private val reload: (CommandSender, String?) -> Unit,
     private val export: (CommandSender, String) -> Unit,
@@ -21,6 +21,9 @@ internal class LensCommands(
         }
         command.setTabCompleter { sender, _, _, args ->
             val bundle = catalog()
+            if (args.size == 3 && args[0].equals("open",true))
+                return@setTabCompleter bundle.screens[args[1]]?.breakpoints.orEmpty()
+                    .map { "--layout=" + it.id }.filter { it.startsWith(args[2]) }
             LensCommand.complete(args, sender.hasPermission(ADMIN), bundle.screens.keys, bundle.packages.keys)
         }
     }
@@ -33,8 +36,13 @@ internal class LensCommands(
         }
         when (request) {
             LensCommand.Help -> LensCommand.help(label, admin).forEach { sender.sendMessage(it) }
-            is LensCommand.Open -> if (sender is Player) open(sender, request.screen)
-                else sender.sendMessage("请在游戏内使用 /$label open <界面名>")
+            is LensCommand.Open -> when {
+                sender !is Player -> sender.sendMessage("请在游戏内使用 /$label open <界面名>")
+                request.layout != null && request.layout != "default" &&
+                    catalog().screens[request.screen]?.breakpoints.orEmpty().none { it.id == request.layout } ->
+                    sender.sendMessage("LensUI · 未知布局：${request.layout}")
+                else -> open(sender,request.screen,request.layout)
+            }
             LensCommand.Close -> if (sender is Player) close(sender)
                 else sender.sendMessage("请在游戏内使用 /$label close")
             is LensCommand.Reload -> reload(sender, request.pack)

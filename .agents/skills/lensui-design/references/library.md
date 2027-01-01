@@ -51,3 +51,9 @@ uv run "$SKILL/scripts/check.py" "$LIB/journal" --pack --dependencies "$LIB" --p
 ```
 
 检查 `build/previews/common-ui/components/stat.html` 和 `build/previews/journal/main.html`。发布时分别打包库和使用方，并对最终 ZIP 校验。不要把目录索引、预览或源素材打进运行包。
+
+### 运行时参数（0.26 起）
+
+动态参数沿用数据绑定的标量格式。数字必须有限，颜色为六位 RGB，物品名遵循大写材质标识符格式，布尔值仅接受 `true` 或 `false`。显示值不合法时使用声明的常量默认值；未声明时数字取 0、颜色取白色、物品取 AIR。无效的显示条件或启用条件始终不生效，即使条件带有取反符号。原始业务数据不会被改写。
+
+不要让同一节点对同一字段声明冲突的参数类型或默认值。动态值由服务端读取时校验，Schema 不能代替实际数据验证。涉及权限、扣款和物品发放仍由业务插件在操作时校验。

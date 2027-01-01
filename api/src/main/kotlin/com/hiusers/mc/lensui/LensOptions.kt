@@ -10,6 +10,20 @@ internal class SourceSpec(val timeoutMillis: Long, val load: Supplier<out Map<St
 
 /** Per-open configuration. One-shot and paged sources share a namespace. */
 class LensOptions {
+    internal var viewportHint: LensViewport? = null
+    internal var layoutHint: String? = null
+
+    /** Select a responsive layout for this opening; vanilla clients do not report these values. */
+    fun viewport(width: Int, height: Int, guiScale: Int) = apply {
+        viewportHint = LensViewport(width,height,guiScale)
+    }
+
+    /** Explicit preference takes precedence over metrics. Use "default" for the base layout. */
+    fun layout(name: String) = apply {
+        require(name.matches(Regex("[a-z][a-z0-9_-]{0,47}")))
+        layoutHint = name
+    }
+
     internal val fields = linkedMapOf<String, Any>()
     internal val callbacks = mutableMapOf<String, Consumer<LensActionEvent>>()
     internal val sources = linkedMapOf<String, SourceSpec>()

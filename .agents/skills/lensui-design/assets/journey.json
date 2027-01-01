@@ -1,0 +1,77 @@
+{
+  "format": "lensui/v1",
+  "initial": "home",
+  "state": {"details": false, "section": "trail"},
+  "data": {"distance": 12, "limit": 8, "reward": "DIAMOND_SWORD", "held": "IRON_SWORD"},
+  "breakpoints": [
+    {
+      "id": "compact", "maxWidth": 480,
+      "overrides": {
+        "card": {"x": 82, "w": 316},
+        "heading": {"w": 248, "size": 1.12},
+        "body": {"w": 211, "size": 1.04},
+        "reward": {"x": 248}, "close": {"x": 280},
+        "action": {"x": 195, "w": 102}, "foot": {"w": 280}
+      }
+    },
+    {
+      "id": "wide", "minAspect": 2.0,
+      "overrides": {
+        "card": {"x": 45, "w": 390}, "body": {"w": 285},
+        "reward": {"x": 322}, "close": {"x": 354},
+        "action": {"x": 245, "w": 126}, "foot": {"w": 350}
+      }
+    }
+  ],
+  "sounds": {
+    "hover": {"id": "minecraft:ui.button.click", "pitch": 1.35, "volume": 0.16, "cooldown": 4},
+    "click": "minecraft:ui.button.click",
+    "page": "minecraft:item.book.page_turn",
+    "success": "minecraft:entity.experience_orb.pickup",
+    "failure": "minecraft:block.note_block.bass"
+  },
+  "pages": {
+    "home": {
+      "type": "stack", "id": "home", "children": [
+        {
+          "id": "card", "type": "panel", "x": 66, "y": 44, "w": 348, "h": 182,
+          "background": "#212636", "surface": "flat",
+          "children": [
+            {"id": "heading", "type": "text", "x": 16, "y": 12, "w": 260, "h": 22,
+             "align": "left", "size": 1.2, "runs": [
+               {"text": "远行手记  ", "color": "#ffc978", "bold": true},
+               {"text": "/  雪脊山口", "color": "#e1e6ff"}
+             ]},
+            {"id": "close", "type": "button", "x": 312, "y": 10, "w": 20, "h": 20, "text": "×", "action": "close"},
+            {"id": "body", "type": "text", "x": 16, "y": 45, "w": 236, "h": 55, "wrap": true,
+             "maxLines": 4, "lineHeight": 13, "align": "left", "valign": "top", "runs": [
+               {"text": "沿着山脊上行，穿过两座石桥，在最后一盏灯旁点燃营火。\n", "color": "#dfe4f0"},
+               {"text": "已行进 ", "color": "#a9b5d2"},
+               {"text": "${distance} km", "color": "#ffd18b", "bold": true}
+             ]},
+            {"id": "reward", "type": "item", "x": 275, "y": 44, "w": 46, "h": 46,
+             "src": "${reward}", "tooltipItem": "${reward}",
+             "hint": {"title": "远行奖励", "compareItem": "${held}", "compareTitle": "当前装备",
+               "background": "#161c2b", "border": "#d3a464", "delay": 3,
+               "lines": [{"text": "仅用于预览", "color": "#e4b675"}]}},
+            {"id": "details", "type": "button", "x": 18, "y": 111, "w": 102, "h": 24,
+             "text": "展开提示", "action": "toggle:details",
+             "variants": [{"when": {"eq": ["${state.details}",true]}, "text": "收起提示", "background": "#ffca82"}]},
+            {"id": "action", "type": "button", "x": 211, "y": 111, "w": 118, "h": 24, "text": "下一页",
+             "enabledIf": {"all": [{"gte": ["${distance}","${limit}"]},{"eq": ["${state.section}","trail"]}]},
+             "action": "page:notes"},
+            {"id": "foot", "type": "text", "x": 16, "y": 146, "w": 310, "h": 18,
+             "visibleIf": {"eq": ["${state.details}",true]}, "text": "提示：将光标放在奖励上查看物品说明。", "align": "left", "color": "#e4b675"}
+          ]
+        }
+      ]
+    },
+    "notes": {
+      "type": "stack", "id": "notes", "children": [
+        {"id": "summary", "type": "text", "x": 120, "y": 80, "w": 240, "h": 42, "wrap": true,
+         "text": "旅途记录已更新。\n当前布局：${viewport.layout}", "lineHeight": 14},
+        {"id": "back", "type": "button", "x": 188, "y": 144, "w": 104, "h": 24, "text": "返回", "action": "back"}
+      ]
+    }
+  }
+}

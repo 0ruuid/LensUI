@@ -36,6 +36,11 @@ interface LensSession : LensData, LensNavigation {
     fun sourceState(id: String): LensLoadState?
     fun retry(id: String): Boolean
     fun reloadSource(id: String): Boolean
+    /** State belongs to the current page tree or top overlay, never to another viewer. */
+    fun uiState(key: String): String?
+    fun setUiState(key: String, value: String): Boolean
+    /** Explicit business feedback; emitting an intent alone does not imply success. */
+    fun feedback(success: Boolean)
     fun refresh()
     fun refresh(key: String)
     fun close()

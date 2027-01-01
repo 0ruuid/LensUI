@@ -9,7 +9,11 @@ internal data class TreeScreen(
     val sources: Map<String,PageDeclaration> = emptyMap(),
     val overlays: Map<String, OverlaySpec> = emptyMap(),
     val overlayLimit: Int = 3,
-    val clientInterpolation: Boolean = true
+    val clientInterpolation: Boolean = true,
+    val layoutId: String = "default",
+    val breakpoints: List<Breakpoint> = emptyList(),
+    val stateDefaults: Document = emptyMap(),
+    val sounds: Map<String,SoundCue> = emptyMap()
 ) {
     // Reserve overlay space once, not by moving player models on every push.
     private val reserved = overlays.values.map { it.plan.span + 0.038 }.sortedDescending()
@@ -67,9 +71,15 @@ internal data class Node(
     val tooltipItem: String? = null, val tooltipVisual: Visual? = null, val tooltipStack: Visual? = null,
     val fitContent: Boolean = false, val actionContext: String? = null, val selectOnEmit: Boolean? = null,
     val replayOn: String? = null, val transitions: Transitions = Transitions(), val canvas: CanvasSpec? = null, val blockInput: Boolean = false, val outline: Int? = null,
-    val colorBinding: String? = null
+    val colorBinding: String? = null,
+    val flow: TextFlow? = null, val hint: Hint? = null,
+    val visibleIf: Predicate? = null, val enabledIf: Predicate? = null,
+    val variants: List<Variant> = emptyList(),
+    val sounds: Map<String,SoundCue> = emptyMap(),
+    val propRules: Map<String,DynamicProp> = emptyMap()
 ) {
-    val bound = colorBinding != null || appearance!=null || meter!=null || tooltipItem!=null || actionContext!=null || listOfNotNull(text, src, tooltip, placeholder, enabledWhen).any { '$' in it } || enabledWhen != "true"
+    val bound = flow != null || hint != null || enabledIf != null || variants.isNotEmpty() || colorBinding != null || appearance!=null || meter!=null || tooltipItem!=null || actionContext!=null || listOfNotNull(text, src, tooltip, placeholder, enabledWhen).any { '$' in it } || enabledWhen != "true"
+    val displayCost get() = if (type == Kind.NINE) 9 else flow?.maxLines ?: 1
     // A node's flow and paint order are independent of time and player input.
     val flowChildren = children.filterNot { it.type == Kind.TOOLTIP }
     val paintOrder = flowChildren.indices.sortedBy { flowChildren[it].z }

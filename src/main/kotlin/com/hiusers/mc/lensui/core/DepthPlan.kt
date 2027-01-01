@@ -23,7 +23,7 @@ internal class DepthPlan(root: Node, private val reserved: Double = 0.0) {
         if (count > MAX_SLOTS || n.type == Kind.TOOLTIP) return
         slots.getOrPut(n.id) { mutableListOf() }.add(count)
         if (n.type == Kind.PLAYER) players.add(count)
-        cost += if (n.type == Kind.NINE) 9 else 1
+        cost += n.displayCost
         count++
         val spec = n.repeat
         if (spec != null) {

@@ -8,11 +8,11 @@ internal class TooltipState {
     private var delay = -1
     val visible get() = delay == 0
 
-    fun focus(id: String?, hasTip: Boolean): Boolean {
+    fun focus(id: String?, hasTip: Boolean, ticks: Int = 5): Boolean {
         val next = id.takeIf { hasTip }
         if (next == target) return false
         target = next
-        delay = if (hasTip) 5 else -1
+        delay = if (hasTip) ticks else -1
         return true
     }
 
@@ -78,5 +78,19 @@ internal class TooltipFade {
         alpha = from + (end-from)*spec.progress(++tick)
         if (tick >= spec.ticks) motion = null
         return true
+    }
+}
+
+/** Comparison cards are kept together, never overlapping and never accepting input. */
+internal fun hintBoxes(pointer: Pointer, sizes: List<Pair<Int,Int>>): List<Box> {
+    require(sizes.size in 1..2)
+    val gap = 4
+    val limit = if (sizes.size == 1) 476 else (476-gap)/2
+    val widths = sizes.map { it.first.coerceIn(1,limit) }
+    val frame = pointerTooltipBox(pointer,widths.sum() + gap*(sizes.size-1),
+        sizes.maxOf { it.second }.coerceIn(1,266))
+    var x = frame.x
+    return sizes.mapIndexed { i, size ->
+        Box(x,frame.y,widths[i],size.second.coerceIn(1,frame.h)).also { x += widths[i] + gap }
     }
 }

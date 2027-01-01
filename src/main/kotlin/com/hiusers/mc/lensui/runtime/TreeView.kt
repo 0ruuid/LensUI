@@ -21,7 +21,11 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
     private var nanos=0L
     private var frames=0L
     private val renderMicros = MetricSamples()
-    fun stats()="layout_us_p95=${state.layoutMicros.p95()} content_passes=${state.contentPasses} layouts=${state.layoutCount} draws=$redraws retained=$retained sparse_frames=$sparseFrames inspected=$inspected render_us=${nanos/1000/maxOf(1L,frames)} render_us_p95=${renderMicros.p95()}"
+    fun stats() = "layout_us_p95=${state.layoutMicros.p95()} content_passes=${state.contentPasses} " +
+        "layouts=${state.layoutCount} local_layouts=${state.localLayouts} local_us_p95=${state.localMicros.p95()} " +
+        "transform_us_p95=${state.transformMicros.p95()} transform_passes=${state.transformPasses} " +
+        "flow_solves=${state.flowSolves} draws=$redraws retained=$retained sparse_frames=$sparseFrames " +
+        "inspected=$inspected render_us=${nanos/1000/maxOf(1L,frames)} render_us_p95=${renderMicros.p95()}"
     val finished get()=root.finished
     override val pointer get()=state.pointer
     private var tooltip = TooltipState()
@@ -67,8 +71,11 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
         val tip = focus?.let { state.bindings.screen.tips[it.id] }
         val rich = focus?.tooltipVisual as? TextSnapshot
         val item = focus?.tooltipStack as? StackSnapshot
-        val message = (tip?.text?.let { state.bindings.expand(it) } ?: focus?.tooltip)?.takeIf(String::isNotEmpty)
-        val switched = tooltip.focus(focus?.id, message != null || rich != null || item != null)
+        val message = (tip?.text?.let { state.bindings.expand(it,source=tip) } ?: focus?.tooltip)?.takeIf(String::isNotEmpty)
+        val hint = focus?.hint
+        val hasHint = hint != null && (hint.title != null || hint.lines.isNotEmpty() || !hint.material.isNullOrEmpty())
+        val switched = tooltip.focus(focus?.id, message != null || rich != null || item != null || hasHint,
+            hint?.delay ?: 5)
         val layout = state.layout
         val damage = layout.damage
         if (hoverTarget != focus?.id) {
@@ -149,7 +156,9 @@ internal class TreeView(private val stage: PacketStage, private val screen: Tree
             if (tooltip.visible && target != null) {
                 tooltipSpec = focus?.transitions?.tooltip
                 val size = tip?.size ?: 0.93
-                drawTooltip = if (item != null || rich != null) {
+                drawTooltip = if (hint != null) {
+                    stage.cards(hint, item, rich, message, pointer)
+                } else if (item != null || rich != null) {
                     val lines = item?.let(stage::itemTooltip).orEmpty()
                     val suffix = rich?.component ?: message?.let(net.kyori.adventure.text.Component::text)
                     val content = lines + listOfNotNull(suffix)

@@ -60,7 +60,10 @@ internal class InteractionController(
             hovered?.let { session.event(HOVER_LEAVE, it) }
             if (!session.isOpen || state.page != page) return
             hovered = target
-            target?.let { session.event(HOVER_ENTER, it) }
+            target?.let {
+                state.layout.node(it)?.takeIf { n -> n.enabled }?.let { n -> session.sound("hover",n) }
+                session.event(HOVER_ENTER, it)
+            }
         }
         if (!session.isOpen || state.page != page) return
         if (state.canvases.dragging || state.draggingScrollbar) {
@@ -122,7 +125,10 @@ internal class InteractionController(
         if (!node.enabled || !session.accepts(node) || !cooldowns.accept(node,age)) return false
         val guard = node.behavior.condition ?: return true
         val passed = scripts.immediate(guard,view.state.bindings.variables(node,"condition"))
-        if (!passed && session.isOpen) session.fire("denied",node,node.behavior.denied)
+        if (!passed && session.isOpen) {
+            session.sound("failure", node)
+            session.fire("denied",node,node.behavior.denied)
+        }
         return passed && session.isOpen
     }
 
@@ -151,6 +157,7 @@ internal class InteractionController(
         }
         if (!session.isOpen || layer != view.stack.generation) return
         accepted?.let { node ->
+            session.sound("click",node)
             session.event(CLICK,node.id,button=LensButton.LEFT,page=session.pageId)
             if (!session.isOpen) return
             if (lastTarget==node.id && age-lastTargetTick in 3..7) {

@@ -1,5 +1,7 @@
 # lensui/v1 组件规范
 
+[断点、多行富文本、条件、局部状态、对比提示与事件音效](presentation.md)
+
 ```json
 {
   "format": "lensui/v1",
@@ -43,7 +45,7 @@
 
 | type | 关键字段及行为 |
 |---|---|
-| text | `text` 必填；支持 `{player}`。`font` 为素材名；`size` 0.5–4；`color` 为引号内 RRGGBB 或 #RRGGBB。单行居中，长文按预算省略。 |
+| text | `text` 或 `runs` 二选一；支持 `{player}`。`font` 为素材名；`size` 0.5–4；`color` 为引号内 RRGGBB 或 #RRGGBB。默认单行居中。长文可开启 `wrap` 并指定 `maxLines` 和 `valign`。 |
 | image / icon | `src: dusk` 或 `src: compass`，按目标矩形拉伸，保持原比例需自己设置宽高。 |
 | nine | `src: frame` 取 `frame.8.png`，四边各 8 个单位，角不拉伸。 |
 | item / player | `item.src` 支持大写材质或完整 ItemStack 绑定，`surface: "flat"` 隐藏默认悬停底框。`player` 不写 src，支持 `skin`、`model`、`equipment` 与 `inheritEquipment`，见[接入规范](runtime.md)。为模型留足纵深和边距，不跨层叠放。 |

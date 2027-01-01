@@ -5,7 +5,7 @@ description: 用自然语言、参考截图或现有项目为 Minecraft Java 的
 
 # LensUI 界面设计
 
-为 LensUI 0.25.1 制作界面。默认交付可编辑的源目录和可安装的独立界面包。自行完成布局、素材整理和 JSON 配置。先确认服务端平台、PacketEvents 2.15.1 和客户端版本（1.20.1–1.21.11、26.1–26.1.2、26.2、26.3、26.4），同一份界面源跨版本使用，环境差异由引擎处理。
+为 LensUI 0.27.0 制作界面。默认交付可编辑的源目录和可安装的独立界面包。自行完成布局、素材整理和 JSON 配置。先确认服务端平台、PacketEvents 2.15.1 和客户端版本（1.20.1–1.21.11、26.1–26.1.2、26.2、26.3、26.4），同一份界面源跨版本使用，环境差异由引擎处理。
 
 ## 先理解玩家要做的事
 
@@ -24,6 +24,10 @@ description: 用自然语言、参考截图或现有项目为 Minecraft Java 的
 
 先确认[数据源](references/data-sources.md)是本地、一次性加载还是[分页](references/pagination.md)。使用 [API](references/api.md) 和[行补丁](references/incremental-updates.md)定义交付契约；按[事件](references/events.md)、[生命周期](references/lifecycle.md)、[Folia](references/folia.md)与[性能](references/performance.md)检查交互。可参考 [交易所测试样例](assets/auction.json)，不要把它当作官方包或真实交易逻辑。预览时覆盖首屏、追加、失败、无结果、搜索、禁用、忙碌和末页。
 
+## 布局、排版和反馈
+
+使用[自适应与反馈](references/presentation.md)规划默认布局和断点；参考[远行手记](assets/journey.json)制作多行富文本、局部状态、物品对比与可选音效。没有视口信息时，默认布局仍须可用。先保证可读与点击安全，再加装饰。
+
 ## 制作
 
 1. 新建独立工作目录，例如 `ui/handbook/`。根部放 `manifest.json`，入口放 `screens/main.json`，运行时素材放 `assets/`。示例入口为 `handbook:main`。设计源、预览、日志和成品 ZIP 放在包目录外。使用 [包规范](references/packs.md)、[清单 Schema](references/pack.schema.json) 和[屏幕 Schema](references/screen.schema.json)。
@@ -39,10 +43,10 @@ description: 用自然语言、参考截图或现有项目为 Minecraft Java 的
 - 有可信的 LensUI 源码和 JDK 21 时，执行完整校验和预览（可选设置 `PAPER_HOME` 使用本地 Paper 26.2）：
 
   ```sh
-  uv run "$SKILL/scripts/check.py" ui/handbook --pack --project "$LENSUI" --preview --strict --dist dist
+  uv run "$SKILL/scripts/check.py" ui/handbook --pack --project "$LENSUI" --audit --dist dist
   ```
 
-  有跨包引用时追加 `--dependencies <依赖包目录>`。检查 `$LENSUI/build/previews/handbook/main.html`，必要时截图给用户。HTML 不运行 Kether，物品和玩家只是占位。只看设计时不加 `--dist`。
+  有跨包引用时追加 `--dependencies <依赖包目录>`。先读 `build/previews/handbook/main.audit.json`，按节点修正问题并重跑；再检查 `$LENSUI/build/previews/handbook/main.html`，必要时截图给用户。HTML 不运行 Kether，物品和玩家只是占位。只看设计时不加 `--dist`。
 - 只有独立 Skill 时，执行 `uv run "$SKILL/scripts/check.py" ui/handbook --pack --schema-only --dist dist`。这只能确认结构及打包结果，**不能**声称引擎校验、离线渲染或实机已通过。缺工具时说明未测项；需要视觉评审时可另做明确标注的设计稿。
 - `--dist` 对实际 ZIP 校验通过后才写出 `dist/handbook.zip`。如果文件已经存在，改用新的交付目录，不要覆盖旧版。修正问题后再校验。校验已有 ZIP 时直接传入 ZIP 路径，不加 `--dist`。
 - 未经明确授权，不改服务器文件、不重载、不启动服务端或客户端。获准后按[实机清单](references/acceptance.md)验收。启动完成后询问用户验收后是否关闭，尊重已有指示。

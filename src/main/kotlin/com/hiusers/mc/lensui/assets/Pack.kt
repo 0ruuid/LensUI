@@ -159,6 +159,7 @@ internal class Art(files: Map<String, ByteArray>, cache: ArtCache = ArtCache()) 
         return maxOf(1,width).also { advances[key]=it }
     }
     fun validate(screen: TreeScreen) {
+        screen.breakpoints.forEach { validate(it.screen) }
         screen.overlays.values.forEach { validate(it.screen) }
         // Keep the engine font out of the shader-only base and other packs. A scoped
         // reload can remove the last reference without leaving a stale font behind.
@@ -172,6 +173,7 @@ internal class Art(files: Map<String, ByteArray>, cache: ArtCache = ArtCache()) 
         fun cost(n:Node,viewportHeight:Int?=null): Int {
             val own=when {
                 n.type.bitmap -> sprites[n.src]?.pieces?.size ?: 1
+                n.flow!=null -> n.flow.maxLines
                 n.outline!=null -> 5
                 n.type==Kind.SLIDER -> 4
                 n.type.control -> 2

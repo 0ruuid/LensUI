@@ -68,26 +68,41 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
     private val pendingEffects = ArrayDeque<Effect>()
     var contentPasses = 0L; private set
     val layoutMicros = MetricSamples()
+    val transformMicros = MetricSamples()
+    val localMicros = MetricSamples()
     var layoutCount = 0L; private set
+    var transformPasses = 0L; private set
+    var localLayouts = 0L; private set
+    var flowSolves = 0L; private set
+    val renderRevision get() = layoutCount + contentPasses + transformPasses + localLayouts
+    private val index get() = screen.bindingIndexes.getValue(page)
+    private val busy get() = field != null || closing || animations.active || tweenFrom != null
     var layout = arrange(); private set
 
     private fun node(id: String): Node? = layout.node(id)
 
     private fun scrollNodes(): List<Node> = layout.limits.keys.mapNotNull(layout::node)
 
-    private fun arrange(previous: Layout? = null): Layout {
+    private fun arrange(previous: Layout? = null, reuse: Layout? = null,
+                        boundary: String? = null, composeOnly: Boolean = false): Layout {
         val started = System.nanoTime()
-        layoutCount++
         bindings.editing = field
         bindings.status["session.page"] = page
         bindings.status["session.canBack"] = canGoBack.toString()
         bindings.status["session.depth"] = trail.size.toString()
         val next = Layout(screen,page,frame,regions.mapValues { it.value.offset },bindings=bindings,hover=hover,hoverTick=hoverAge,
-            pressed=pressed,pressTick=pressAge,exitTick=exitTick,replayTicks=animations.replayTicks,engine=animations,previous=previous,canvases=canvases,layerBox=layerBox)
+            pressed=pressed,pressTick=pressAge,exitTick=exitTick,replayTicks=animations.replayTicks,engine=animations,previous=previous,canvases=canvases,layerBox=layerBox,
+            reuse=reuse,boundary=boundary,composeOnly=composeOnly)
+        flowSolves += next.solvedFlows
         // Layout already clamps its input while calculating boxes. Keep the state clamped too;
         // do not build a second layout just to normalize an offset.
         for ((id, limit) in next.limits) regions[id]?.clamp(limit)
-        layoutMicros.add((System.nanoTime()-started)/1000)
+        val elapsed = (System.nanoTime()-started)/1000
+        when {
+            boundary != null -> { localLayouts++; localMicros.add(elapsed) }
+            reuse != null -> { transformPasses++; transformMicros.add(elapsed) }
+            else -> { layoutCount++; layoutMicros.add(elapsed) }
+        }
         return next
     }
 
@@ -258,20 +273,24 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
 
     /** No anchor capture or list scan for ordinary values. A full refresh always wins. */
     private fun applyFields(patch: Dataset): Boolean {
-        if (patch.lists.isNotEmpty()) return false
-        val old = bindings.dataset.fields
-        val keys = patch.fields.keys.filterTo(linkedSetOf()) {
-            old[it] != patch.fields[it] || old.visuals()[it] != patch.fields.visuals()[it]
-        }
-        if (keys.isEmpty()) return true
-        if (keys.any { it in screen.structuralFields || it in bindings.dataset.lists }) return false
-        val affected = screen.bindingIndexes.getValue(page).affected(keys) ?: return false
-        if (affected.isNotEmpty() && (field != null || closing || animations.active || tweenFrom != null)) return false
-        bindings.mergeFields(patch)
-        if (affected.isNotEmpty()) when (layout.repaintFields(affected)) {
-            Layout.Repaint.UNCHANGED -> Unit
-            Layout.Repaint.PATCHED -> contentPasses++
-            Layout.Repaint.REFLOW -> layout = arrange(layout)
+        val plan = index.scheduler.fields(bindings.dataset,patch,screen.structuralFields,busy)
+        when (plan.work) {
+            Work.NONE -> if (plan.dataChanged) bindings.mergeFields(patch)
+            Work.PAINT, Work.INTERACTION -> {
+                bindings.mergeFields(patch)
+                when (layout.repaintFields(plan.targets)) {
+                    Layout.Repaint.UNCHANGED -> Unit
+                    Layout.Repaint.PATCHED -> contentPasses++
+                    Layout.Repaint.REFLOW -> layout = arrange(layout)
+                }
+            }
+            Work.LAYOUT -> {
+                val id = plan.boundary ?: return false
+                if (screen.animated.getValue(page) || !layout.canReflow(id)) return false
+                bindings.mergeFields(patch)
+                layout = arrange(reuse=layout, boundary=id)
+            }
+            else -> return false
         }
         return true
     }
@@ -296,10 +315,13 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         if (edits.isNotEmpty()) {
             changed += bindings.edit(edits, layout.visibleRows)
             if (patch==null && invalidations.isEmpty()) {
-                if (changed.isEmpty()) return
-                if (field==null && !animations.active && bindings.contentOnly && layout.repaintRows(changed,edits)) {
-                    contentPasses++
-                    return
+                when (index.scheduler.rows(changed,bindings.contentOnly,busy)) {
+                    Work.NONE -> return
+                    Work.INTERACTION -> if (layout.repaintRows(changed,edits)) {
+                        contentPasses++
+                        return
+                    }
+                    else -> Unit
                 }
             }
         }
@@ -489,10 +511,14 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             layout = arrange()
             return true
         }
-        var dirty=updateScrollbarDrag()
-        if (!closing && canvases.advance(layout,pointer)) dirty=true
-        if (animations.advance(screen.replays.getValue(page))) dirty=true
-        if(settleSmooth()) dirty=true
+        var structural = updateScrollbarDrag()
+        if (!closing && canvases.advance(layout,pointer)) structural = true
+        val replaying = animations.replayTicks.isNotEmpty()
+        val advanced = animations.advance(screen.replays.getValue(page))
+        if (settleSmooth()) structural = true
+        // Track-only frames can compose from the previous targets. Keyframe,
+        // hover and page motion still project fresh geometry from solved slots.
+        var dirty = replaying && advanced
         if(exitTick!=null) { exitTick=exitTick!!+1; dirty=true }
         else if(frame<screen.durations.getValue(page) || screen.looping.getValue(page)) { frame++; dirty=true }
         val hit=focus(); val previous=hover
@@ -512,11 +538,19 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
             }
         }
         val visibilityChanged = advanceScrollbarTimers()
-        if (dirty) {
-            layout = arrange()
-            layout.damage.rebuild(DirtyFlag.TRANSFORM)
+        val work = index.scheduler.frame(structural,dirty || advanced,visibilityChanged || styleChanged)
+        when (work) {
+            Work.NONE -> return false
+            Work.PAINT -> return true
+            Work.TRANSFORM -> {
+                val composeOnly = advanced && !dirty && !replaying
+                layout = if (composeOnly || index.fixed) arrange(reuse=layout,composeOnly=composeOnly)
+                    else arrange()
+            }
+            else -> layout = arrange()
         }
-        return dirty || visibilityChanged || styleChanged
+        layout.damage.rebuild(DirtyFlag.TRANSFORM)
+        return true
     }
 
     private fun filter(id: String, value: String) {
@@ -670,6 +704,15 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         return null
     }
 
+    fun changeState(key: String, value: String): Boolean {
+        if (closing || field != null || !validState(screen.stateDefaults[key],value)) return false
+        if (bindings.state[key] == value) return true
+        bindings.state[key] = value
+        presented = null
+        layout = arrange(layout)
+        return true
+    }
+
     fun click(allowTarget: (Node) -> Boolean = { true }): Effect? {
         if(field!=null || closing) return null
         if (canvases.dragging) return null
@@ -725,6 +768,14 @@ internal class TreeState(private val screen: TreeScreen, val bindings: Bindings 
         when(mode) {
             "close" -> return dismiss()
             "page","replace","reset","back" -> { navigate(action.substringBefore(':'),arg); return null }
+            "toggle" -> {
+                changeState(arg,(!bindings.state.getValue(arg).toBoolean()).toString())
+                return null
+            }
+            "set" -> {
+                changeState(arg.substringBefore(':'),arg.substringAfter(':'))
+                return null
+            }
             "retry" -> return Effect.Retry(arg)
             "kether" -> return Effect.Script(arg)
             "select" -> bindings.choices[page]=n.id

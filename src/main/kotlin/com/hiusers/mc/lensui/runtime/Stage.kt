@@ -122,16 +122,17 @@ internal abstract class Stage(scale: Double, protected val clientTarget: Minecra
         glyph(key, Glyph(translationKey, rgb, 0, x, y, size, size, z, font, textOpacity(), bold, translate = true))
     }
 
-    fun tooltipText(text: Any, x: Double, lastLineY: Double, size: Double, lineWidth: Int) {
+    fun tooltipText(text: Any, x: Double, lastLineY: Double, size: Double, lineWidth: Int,
+                    key: String = "hint.text", custom: Boolean = false) {
         val depth = 1.82
         // Alpha marks the tooltip quad. Green and blue carry the projected glyph size
         // in world units so the shader can add padding at the same scale as the text.
         val glyphUnit = (size * depth * unit * 65536 + 0.5).toInt().coerceIn(1, 65535)
         // Red stores the fade independently of the marker and the glyph projection scale.
         val fade = (opacity * 255).toInt().coerceIn(1,255)
-        val background = if (local) 0xa6000000.toInt() or (fade shl 16) or glyphUnit
+        val background = if (custom) 0 else if (local) 0xa6000000.toInt() or (fade shl 16) or glyphUnit
             else ((opacity * 240).toInt() shl 24) or 0x100611
-        glyph("hint.text", Glyph("", 0xffffff, background, x, lastLineY, size, size, depth,
+        glyph(key, Glyph("", 0xffffff, background, x, lastLineY, size, size, depth,
             component = text, lineWidth = lineWidth, opacity = textOpacity()))
     }
 
@@ -180,7 +181,11 @@ internal abstract class Stage(scale: Double, protected val clientTarget: Minecra
             is DrawCommand.Panel -> panel(command.key,command.box,command.rgb,command.depth,
                 command.feedback,command.surface,command.bounds)
             is DrawCommand.Text -> {
-                if (command.translate) translatedLabel(command.key,command.text,command.x,command.y,command.rgb,
+                if (command.runs.isNotEmpty()) {
+                    val content = richLine(command.runs,command.rgb,command.font,command.bold)
+                    glyph(command.key,Glyph("",command.rgb,0,command.x,command.y,command.size,command.size,
+                        command.depth,opacity=textOpacity(),component=content,lineWidth=8192))
+                } else if (command.translate) translatedLabel(command.key,command.text,command.x,command.y,command.rgb,
                     command.size,command.depth,command.font,command.bold)
                 else label(command.key,command.text,command.x,command.y,command.rgb,
                     command.size,command.depth,command.font,command.bold)

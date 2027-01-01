@@ -7,7 +7,7 @@ import java.io.File
 internal object TreeParser {
     private val id = Regex("[a-z][a-z0-9_-]{0,47}")
     private val columnName = Regex("[a-zA-Z_][a-zA-Z0-9_.-]{0,63}")
-    private val common = "blockInput id type x y w h anchor pivot z grow tooltip tooltipItem actionContext selectOnEmit layoutTransition stateTransition contentTransition tooltipTransition enter leave sharedKey keyframes replayOn visible enabled hover press loop states surface on condition denied cooldown"
+    private val common = "visibleIf enabledIf variants sounds hint blockInput id type x y w h anchor pivot z grow tooltip tooltipItem actionContext selectOnEmit layoutTransition stateTransition contentTransition tooltipTransition enter leave sharedKey keyframes replayOn visible enabled hover press loop states surface on condition denied cooldown"
     private val caption = "text font size color align bold translate"
     private fun keys(k: Kind) = when(k) {
         Kind.STACK -> "background children padding clip fitContent action"
@@ -16,7 +16,7 @@ internal object TreeParser {
         Kind.GRID -> "background children padding clip gap columns rows items template filter searchFields match sort sortType descending"
         Kind.SCROLL -> "background children padding gap direction items template filter searchFields match sort sortType descending rowHeight itemWidth smoothTicks snapToItems onEnd scrollbar fitContent resetOn"
         Kind.CANVAS -> "background items template capacity minZoom maxZoom focusOn focusAnchor onReset"
-        Kind.TEXT -> "$caption outline"
+        Kind.TEXT -> "$caption outline wrap maxLines lineHeight valign overflow runs"
         Kind.BUTTON -> "$caption action background"
         Kind.INPUT -> "$caption placeholder background onInput debounceTicks"
         Kind.CHECKBOX -> "$caption checked background"
@@ -144,6 +144,9 @@ internal object TreeParser {
         val resetOn = if ("resetOn" in data) binding.matchEntire(str("resetOn"))?.groupValues?.get(1) ?: bad("resetOn") else null
         return ScrollSpec(int("smoothTicks", 0, 0..12), bool("snapToItems"), onEnd, style, resetOn)
     }
+    private fun validStateValue(default: Any?, raw: String) =
+        raw.isNotEmpty() && ':' !in raw && '$' !in raw && validState(default,raw)
+
     fun read(file: File): String {
         require(file.length() in 1..524288) { "${file.name}: size must be 1..524288" }
         return file.readText()
@@ -153,15 +156,29 @@ internal object TreeParser {
     fun parse(source: Map<*,*>): TreeScreen {
         val raw = if ("components" in source) ComponentCompiler(ComponentLibrary("",emptyMap()))
             .compile(source.document("screen")) else source
+        val base = parseLayout(raw,"default",emptyMap())
+        val variants = Breakpoint.compile(raw["breakpoints"]) { name, patches ->
+            parseLayout(raw,name,patches,base.defaults)
+        }
+        return if (variants.isEmpty()) base else base.copy(breakpoints=variants)
+    }
+
+    private fun parseLayout(raw: Map<*,*>, layoutId: String, patches: Map<String,Document>, shared: Dataset? = null): TreeScreen {
+        val unmatched = patches.keys.toMutableSet()
         val root=Fields(raw,"screen")
-        root.check("format initial pages transition scale sensitivity localSensitivity data sources components theme exit scripts on requiresPack fullscreen font modals popovers overlayLimit clientInterpolation")
+        root.check("format initial pages transition scale sensitivity localSensitivity data sources components theme exit scripts on requiresPack fullscreen font modals popovers overlayLimit clientInterpolation breakpoints state sounds")
+        val state = raw.document("screen").section("state")
+        require(state.size <= 64 && state.all { (key, value) ->
+            id.matches(key) && (value is Number || value is Boolean ||
+                value is String && value.length <= 128 && value.none { it.isISOControl() })
+        }) { "Invalid state declaration" }
         val scripts = ScreenScripts.parse(raw)
         require(root.str("format")=="lensui/v1") { "expected format: lensui/v1" }
         val pages=raw["pages"] as? Map<*,*> ?: root.bad("pages")
         if (pages.size !in 1..16 || pages.keys.any { it !is String || !id.matches(it) }) root.bad("pages")
         val design=Design(raw)
         val defaultFont = if ("font" in raw) root.asset("font") else null
-        val defaults=Dataset.read(if ("data" in raw) raw["data"] as? Map<*,*> ?: root.bad("data") else emptyMap<String,Any>())
+        val defaults = shared ?: Dataset.read(if ("data" in raw) raw["data"] as? Map<*,*> ?: root.bad("data") else emptyMap<String,Any>())
         fun declarations(key: String): Map<*, *> {
             if (key !in raw) return emptyMap<String, Any>()
             val defs = raw[key] as? Map<*, *> ?: root.bad(key)
@@ -174,7 +191,15 @@ internal object TreeParser {
         var overlay = false
         val names=mutableSetOf<String>()
         fun node(v:Any?,path:String,depth:Int,viewportHeight:Int?=null,inFlow:Boolean=false,parent:Transitions=Transitions()):Node {
-            val f=Fields(v as? Map<*,*> ?: error("$path: expected mapping"),path)
+            val original = v.document(path)
+            val nodeId = original["id"] as? String ?: error("$path: missing id")
+            val patch = patches[nodeId]
+            val fields = if (patch == null) original else {
+                require(unmatched.remove(nodeId)) { "$layoutId: ambiguous override for $nodeId" }
+                val updated = original + patch
+                if (original is TypedNode) original.rewrite(updated) else updated
+            }
+            val f=Fields(fields,path)
             with(f) {
                 val key=name("id")
                 require(names.add(key)) { "$path: duplicate id $key" }
@@ -260,11 +285,17 @@ internal object TreeParser {
                 if (action == "dismiss" && !overlay) bad("action")
                 if (action != null && action !in setOf("close","select","back","dismiss")) {
                     val argument = action.substringAfter(':', "")
-                    if (action.startsWith("scroll-to:")) {
+                    if (action.startsWith("set:")) {
+                        val field = argument.substringBefore(':')
+                        val value = argument.substringAfter(':',"")
+                        if (!validStateValue(state[field],value)) bad("action")
+                    } else if (action.startsWith("scroll-to:")) {
                         val parts = argument.split('/')
                         if (parts.size!=2 || !parts.all(id::matches)) bad("action")
                     } else if (!id.matches(argument)) bad("action")
                     when (action.substringBefore(':')) {
+                        "toggle" -> if (state[argument] !is Boolean) bad("action")
+                        "set" -> Unit
                         "modal" -> if (argument !in modals) bad("action")
                         "popover" -> if (argument !in popovers) bad("action")
                         "resolve" -> if (!overlay) bad("action")
@@ -297,14 +328,41 @@ internal object TreeParser {
                 val min=int("min",0,-1000000..1000000); val max=int("max",100,-1000000..1000000)
                 val step=int("step",1,1..2000000); val value=int("value",min,-1000000..1000000)
                 if(max<=min || (max-min)%step!=0 || value !in min..max || (value-min)%step!=0) bad("value")
-                val text=str("text","",if(type==Kind.INPUT) 50 else 96)
-                if(type in listOf(Kind.TEXT,Kind.BUTTON,Kind.TOOLTIP) && text.isBlank()) bad("text")
+                val advanced = type == Kind.TEXT && (listOf("runs","wrap","maxLines","lineHeight","valign","overflow").any { it in data } ||
+                    (data["text"] as? String)?.let { it.length > 96 || '\n' in it } == true)
+                val flow = if (!advanced) null else {
+                    val runs = parseRuns(data["runs"],"$path.runs")
+                    if (runs.isNotEmpty() && "text" in data || bool("translate") || "outline" in data) bad("runs")
+                    val vertical = str("valign","center")
+                    val overflow = str("overflow","ellipsis")
+                    if (vertical !in setOf("top","center","bottom")) bad("valign")
+                    if (overflow !in setOf("clip","ellipsis")) bad("overflow")
+                    val wrap = bool("wrap")
+                    val explicitLines = (runs.sumOf { run -> run.text.count { it == '\n' } } +
+                        (data["text"] as? String).orEmpty().count { it == '\n' } + 1).coerceAtMost(24)
+                    TextFlow(wrap,int("maxLines",if (wrap) maxOf(8,explicitLines) else explicitLines,1..24),int("lineHeight",11,9..40),
+                        vertical,overflow=="ellipsis",runs)
+                }
+                val text = if (advanced) plainText(data["text"] ?: "",path) else str("text","",if(type==Kind.INPUT) 50 else 96)
+                if(type in listOf(Kind.TEXT,Kind.BUTTON,Kind.TOOLTIP) && text.isBlank() && flow?.runs.isNullOrEmpty()) bad("text")
+                val variants = Variant.parse(data["variants"],"$path.variants")
+                if (variants.any { it.text != null } && (type !in setOf(Kind.BUTTON,Kind.TEXT,Kind.CHECKBOX) ||
+                    !flow?.runs.isNullOrEmpty())) bad("variants")
+                val hint = Hint.parse(data["hint"],"$path.hint")
+                if (hint?.compareItem != null && "tooltipItem" !in data) bad("hint.compareItem")
+                if (hint != null && "tooltip" !in data && "tooltipItem" !in data &&
+                    hint.title.isNullOrBlank() && hint.lines.isEmpty()) bad("hint")
                 val align = str("align", "center")
                 if (align !in listOf("left", "center", "right")) bad("align")
                 val surface = str("surface", if (type == Kind.INPUT || type == Kind.SCROLL) "inset" else "raised")
                 if (surface !in listOf("raised", "inset", "flat")) bad("surface")
                 val boundColor = (data["color"] as? String)?.takeIf(binding::matches)
                 return Node(
+                    flow = flow, hint = hint, variants = variants,
+                    visibleIf = data["visibleIf"]?.let { Predicate.parse(it,"$path.visibleIf") },
+                    enabledIf = data["enabledIf"]?.let { Predicate.parse(it,"$path.enabledIf") },
+                    sounds = SoundCue.parse(data["sounds"],"$path.sounds"),
+                    propRules = (data as? TypedNode)?.rules.orEmpty(),
                     id = key, type = type, children = children, align = align, bold = bool("bold"), surface = surface,
                     x = int("x", 0), y = int("y", 0),
                     w = if (ratio("w")!=null) null else int("w", 0, 1..2048).takeIf { it > 0 },
@@ -343,6 +401,7 @@ internal object TreeParser {
             root.num("sensitivity",5.0,1.0..16.0), root.int("localSensitivity",10,7..16),
             defaults, root.motion("exit"), scripts, design.accent, root.bool("requiresPack") || fullscreen, fullscreen,
             PageDeclaration.parse(raw["sources"],trees),
+            layoutId = layoutId, stateDefaults = state, sounds = SoundCue.parse(raw["sounds"],"sounds"),
             clientInterpolation = "clientInterpolation" !in raw || root.bool("clientInterpolation"))
         overlay = true
         val specs = linkedMapOf<String, OverlaySpec>()
@@ -358,7 +417,7 @@ internal object TreeParser {
                 val content = node(design.expand(f.data["content"], "$path.content"), "$path.content", 1)
                 require(content.w in 1..480 && content.h in 1..270 && content.type.container &&
                     content.anchor == Point() && content.pivot == Point() && content.x == 0 && content.y == 0 &&
-                    content.visibleWhen == "true") { "$path: use a fixed-size container; position it via the overlay" }
+                    content.visibleIf == null && content.visibleWhen == "true") { "$path: use a fixed-size container; position it via the overlay" }
                 val color = f.str("backdrop", if (popover) "#00000000" else "#88000000")
                 if (!color.matches(Regex("#[0-9a-fA-F]{8}"))) f.bad("backdrop")
                 val position = f.str("placement", "bottom-start")
@@ -394,6 +453,7 @@ internal object TreeParser {
                 }
             }
         }
+        require(unmatched.isEmpty()) { "$layoutId: unknown override targets $unmatched" }
         validate(screen)
         return screen
     }
@@ -401,8 +461,11 @@ internal object TreeParser {
     private fun validate(screen: TreeScreen) {
         for((page,tree) in screen.pages) {
             val nodes=tree.walk()
+            for (key in screen.bindingIndexes.getValue(page).stateKeys) {
+                require(key in screen.stateDefaults) { "$page: undeclared state $key" }
+            }
             require(tree.type.container && nodes.size<=128 && nodes.count { it.type==Kind.PLAYER }<=4 &&
-                nodes.sumOf { if(it.type==Kind.NINE) 9L else 1L }<=200) { "$page: container root and page budget required" }
+                nodes.sumOf { it.displayCost }<=200) { "$page: container root and page budget required" }
             val byId=nodes.associateBy { it.id }
             for (n in nodes) {
                 val action=n.action.orEmpty()

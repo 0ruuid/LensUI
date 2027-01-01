@@ -26,6 +26,6 @@ $lensui-design 参考截图的配色，制作新手手册，入口为 handbook:m
 
 ## 预览与安装
 
-先用 HTML 预览检查布局和文字裁剪。人物、物品、输入和脚本效果以游戏内为准。
+让 AI 运行 [自动检查](../.agents/skills/lensui-design/references/presentation.md#自动验收)，再查看 HTML 中的各个布局和交互状态。人物、物品、输入和脚本效果以游戏内为准。
 
 确认后，按[界面包安装步骤](deployment.md#更新界面包)加载 `handbook.zip`。保留源文件，便于后续修改。
